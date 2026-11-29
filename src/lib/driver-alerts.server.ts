@@ -18,10 +18,7 @@ type DispatchDatabase = {
   };
 };
 
-type DispatchTarget =
-  | { mode: "offer"; driverId: string }
-  | { mode: "no_offer" }
-  | { mode: "not_installed" };
+type DispatchTarget = { mode: "offer"; driverId: string } | { mode: "no_offer" } | { mode: "not_installed" };
 
 /** Resolve only the driver holding the current, unexpired offer. */
 async function getDispatchTarget(
