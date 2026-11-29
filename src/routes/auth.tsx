@@ -96,8 +96,8 @@ function AuthPage() {
           </p>
           {MINIPORT_TEST_MODE && (
             <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              <strong>TESTING MODE:</strong> SMS is bypassed. Use a valid Indian mobile number;
-              the test OTP is <strong>{TEST_OTP}</strong>.
+              <strong>TESTING MODE:</strong> SMS is bypassed. Use a valid Indian mobile number; the
+              test OTP is <strong>{TEST_OTP}</strong>.
             </div>
           )}
 
