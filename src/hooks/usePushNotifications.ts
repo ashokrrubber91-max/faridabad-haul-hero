@@ -66,7 +66,7 @@ export function usePushNotifications() {
       await navigator.serviceWorker.ready;
 
       const [{ initializeApp, getApps, getApp }, { getMessaging, getToken, onMessage }] =
-        await Promise.all([import("firebase/app"), import("firebase/messaging")]);
+        await Promise.all([import("@firebase/app"), import("@firebase/messaging")]);
 
       const app = getApps().length > 0 ? getApp() : initializeApp(push.config);
       const messaging = getMessaging(app);
