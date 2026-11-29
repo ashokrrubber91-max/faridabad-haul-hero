@@ -23,7 +23,7 @@ function normalise(raw: string): string | null {
 
 function normaliseTestingPhone(raw: string): string | null {
   const phone = normalise(raw);
-  if (!INDIAN_MOBILE.test(phone)) return null;
+  if (!phone || !INDIAN_MOBILE.test(phone)) return null;
   // Keep test OTP available, but reject obvious dummy/placeholder numbers.
   if (/^(\d)\1{9}$/.test(phone) || /^[6-9]0{8,9}$/.test(phone)) return null;
   return phone;
