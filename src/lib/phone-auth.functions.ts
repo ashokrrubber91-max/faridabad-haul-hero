@@ -129,27 +129,27 @@ export const verifyPhoneOtp = createServerFn({ method: "POST" })
       await import("@/lib/phone-auth.server");
 
     const { checkVerification } = await import("@/lib/twilio-verify.server");
-      if (!(await registerCheck(supabaseAdmin, phone))) {
-        return {
-          ok: false as const,
-          message: "Too many incorrect codes for this number. Please try again later.",
-        };
-      }
+    if (!(await registerCheck(supabaseAdmin, phone))) {
+      return {
+        ok: false as const,
+        message: "Too many incorrect codes for this number. Please try again later.",
+      };
+    }
 
-      const result = await checkVerification(`+91${phone}`, data.code.replace(/\D/g, ""));
-      if (result.outcome !== "approved") {
-        const message =
-          result.outcome === "expired"
-            ? "That code has expired. Please ask for a new one."
-            : result.outcome === "too_many_attempts"
-              ? "Too many incorrect codes for this number. Please try again later."
-              : result.outcome === "not_configured"
-                ? "Number verification is not switched on for this app yet."
-                : result.outcome === "invalid_code"
-                  ? "That code is not correct. Please check and try again."
-                  : "We could not check that code right now. Please try again in a moment.";
-        return { ok: false as const, message };
-      }
+    const result = await checkVerification(`+91${phone}`, data.code.replace(/\D/g, ""));
+    if (result.outcome !== "approved") {
+      const message =
+        result.outcome === "expired"
+          ? "That code has expired. Please ask for a new one."
+          : result.outcome === "too_many_attempts"
+            ? "Too many incorrect codes for this number. Please try again later."
+            : result.outcome === "not_configured"
+              ? "Number verification is not switched on for this app yet."
+              : result.outcome === "invalid_code"
+                ? "That code is not correct. Please check and try again."
+                : "We could not check that code right now. Please try again in a moment.";
+      return { ok: false as const, message };
+    }
 
     if (data.intent === "signup" && data.referralCode) {
       const { data: referrer, error: referralError } = await supabaseAdmin
