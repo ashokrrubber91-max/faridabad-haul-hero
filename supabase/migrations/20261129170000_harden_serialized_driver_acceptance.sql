@@ -35,10 +35,13 @@ BEGIN
     RAISE EXCEPTION 'Driver must be online and verified';
   END IF;
 
-  SELECT COALESCE(cash_balance, 0)
-    INTO v_balance
-    FROM public.wallet_accounts
-   WHERE user_id = auth.uid();
+  -- COALESCE the scalar subquery as well: SELECT INTO with no wallet row
+  -- otherwise assigns NULL, and a NULL comparison would not reject the driver.
+  SELECT COALESCE(
+    (SELECT cash_balance FROM public.wallet_accounts WHERE user_id = auth.uid()),
+    0
+  )
+  INTO v_balance;
 
   IF v_balance < 100 THEN
     RAISE EXCEPTION 'Minimum wallet balance of INR 100 is required to accept rides';
