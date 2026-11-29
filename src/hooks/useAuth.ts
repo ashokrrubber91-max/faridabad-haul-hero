@@ -426,7 +426,13 @@ export function normalisePhone(raw: string): string {
 }
 
 export function isValidIndianMobile(raw: string): boolean {
-  return INDIAN_MOBILE.test(normalisePhone(raw));
+  const phone = normalisePhone(raw);
+  // Reject obvious placeholders used in previews and automated form filling.
+  // A real subscriber check still requires SMS verification outside test mode.
+  if (!INDIAN_MOBILE.test(phone)) return false;
+  if (/^(\d)\1{9}$/.test(phone)) return false;
+  if (/^[6-9]0{8,9}$/.test(phone)) return false;
+  return true;
 }
 
 export const PHONE_ERROR =

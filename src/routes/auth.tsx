@@ -96,8 +96,8 @@ function AuthPage() {
           </p>
           {MINIPORT_TEST_MODE && (
             <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              <strong>TESTING MODE:</strong> SMS is bypassed. Any phone number can be tested and the
-              universal OTP is <strong>{TEST_OTP}</strong>.
+              <strong>TESTING MODE:</strong> SMS is bypassed. Use a valid Indian mobile number; the
+              test OTP is <strong>{TEST_OTP}</strong>.
             </div>
           )}
 
@@ -128,7 +128,11 @@ function AuthPage() {
               <SocialAuthButtons />
             </TabsContent>
             <TabsContent value="signup" className="pt-5 space-y-5">
-              <SignUpForm defaultRole={search.as ?? "customer"} referralCode={search.ref} />
+              <SignUpForm
+                key={`${search.as ?? "customer"}:${search.ref ?? ""}`}
+                defaultRole={search.as ?? "customer"}
+                referralCode={search.ref}
+              />
               <OrDivider />
               <SocialAuthButtons />
             </TabsContent>
@@ -445,6 +449,24 @@ function SignUpForm({
   );
   const [cooldown, setCooldown] = useCooldown();
 
+  const resetSignupForRole = (nextRole: "customer" | "driver") => {
+    setRole(nextRole);
+    setName("");
+    setPhone("");
+    setCode("");
+    setStep("details");
+    setAgreed(false);
+    setReferralCode(initialReferralCode?.toUpperCase() ?? "");
+    setReferralStatus("idle");
+    setCooldown(0);
+  };
+
+  useEffect(() => {
+    resetSignupForRole(defaultRole);
+    // A changed auth destination must not retain the previous role's form data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultRole]);
+
   const validateReferral = async (code: string) => {
     if (!code) {
       setReferralStatus("idle");
@@ -490,7 +512,11 @@ function SignUpForm({
       }
       setStep("verify");
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      toast.success(`Verification code sent to +91 ${normalisePhone(phone)}`);
+      toast.success(
+        MINIPORT_TEST_MODE
+          ? `Test OTP ready: ${TEST_OTP}`
+          : `Verification code sent to +91 ${normalisePhone(phone)}`,
+      );
     } catch {
       toast.error("Network problem — please check your connection and try again.");
     } finally {
@@ -586,7 +612,7 @@ function SignUpForm({
         <Label>I want to</Label>
         <RadioGroup
           value={role}
-          onValueChange={(v) => setRole(v as "customer" | "driver")}
+          onValueChange={(v) => resetSignupForRole(v as "customer" | "driver")}
           className="mt-2 grid grid-cols-2 gap-2"
         >
           <label
@@ -709,7 +735,7 @@ function SignUpForm({
       </Button>
       <p className="text-center text-xs text-muted-foreground">
         {MINIPORT_TEST_MODE
-          ? `Testing mode: enter ${TEST_OTP}; no SMS is sent.`
+          ? `Test mode: enter ${TEST_OTP}; SMS is not sent.`
           : "We text a one-time code to confirm your number before the account is created."}
       </p>
     </form>
