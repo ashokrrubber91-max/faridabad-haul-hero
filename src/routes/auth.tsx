@@ -128,7 +128,11 @@ function AuthPage() {
               <SocialAuthButtons />
             </TabsContent>
             <TabsContent value="signup" className="pt-5 space-y-5">
-              <SignUpForm defaultRole={search.as ?? "customer"} referralCode={search.ref} />
+              <SignUpForm
+                key={`${search.as ?? "customer"}:${search.ref ?? ""}`}
+                defaultRole={search.as ?? "customer"}
+                referralCode={search.ref}
+              />
               <OrDivider />
               <SocialAuthButtons />
             </TabsContent>
@@ -445,6 +449,24 @@ function SignUpForm({
   );
   const [cooldown, setCooldown] = useCooldown();
 
+  const resetSignupForRole = (nextRole: "customer" | "driver") => {
+    setRole(nextRole);
+    setName("");
+    setPhone("");
+    setCode("");
+    setStep("details");
+    setAgreed(false);
+    setReferralCode(initialReferralCode?.toUpperCase() ?? "");
+    setReferralStatus("idle");
+    setCooldown(0);
+  };
+
+  useEffect(() => {
+    resetSignupForRole(defaultRole);
+    // A changed auth destination must not retain the previous role's form data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultRole]);
+
   const validateReferral = async (code: string) => {
     if (!code) {
       setReferralStatus("idle");
@@ -586,7 +608,7 @@ function SignUpForm({
         <Label>I want to</Label>
         <RadioGroup
           value={role}
-          onValueChange={(v) => setRole(v as "customer" | "driver")}
+          onValueChange={(v) => resetSignupForRole(v as "customer" | "driver")}
           className="mt-2 grid grid-cols-2 gap-2"
         >
           <label
