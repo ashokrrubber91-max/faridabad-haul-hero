@@ -20,7 +20,6 @@ import {
 } from "@/hooks/useAuth";
 import { recordConsent } from "@/lib/legal";
 import { checkReferralCode, startPhoneOtp, verifyPhoneOtp } from "@/lib/phone-auth.functions";
-import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
 
 /** Kept in step with the server-side cooldown; only used for the countdown UI. */
 const RESEND_COOLDOWN_SECONDS = 45;
@@ -94,12 +93,6 @@ function AuthPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             Sign in with your phone number and password.
           </p>
-          {MINIPORT_TEST_MODE && (
-            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-              <strong>TESTING MODE:</strong> SMS is bypassed. Any phone number can be tested and the
-              universal OTP is <strong>{TEST_OTP}</strong>.
-            </div>
-          )}
 
           <Tabs
             value={tab}
@@ -107,16 +100,14 @@ function AuthPage() {
             className="mt-5"
           >
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="otp">{MINIPORT_TEST_MODE ? "Test OTP" : "OTP"}</TabsTrigger>
+              <TabsTrigger value="otp">OTP</TabsTrigger>
               <TabsTrigger value="signin">Password</TabsTrigger>
               <TabsTrigger value="signup">Sign up</TabsTrigger>
             </TabsList>
             <TabsContent value="otp" className="pt-5 space-y-5">
               \n{" "}
               <p className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                {MINIPORT_TEST_MODE
-                  ? `Testing mode: enter ${TEST_OTP}. No SMS is sent.`
-                  : "SMS verification uses the configured phone provider."}
+                SMS verification uses the configured phone provider.
               </p>
               <OtpSignInForm />
               <OrDivider />
@@ -135,9 +126,7 @@ function AuthPage() {
           </Tabs>
         </div>
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          {MINIPORT_TEST_MODE
-            ? `Testing mode is active — universal OTP ${TEST_OTP}`
-            : "Password sign-in is available now."}
+          Password sign-in is available now.
         </p>
       </main>
     </div>
@@ -178,19 +167,15 @@ function OtpSignInForm() {
     setBusy(true);
     try {
       const res = await start({
-        data: { phone: MINIPORT_TEST_MODE ? phone : normalisePhone(phone), intent: "signin" },
+        data: { phone: normalisePhone(phone), intent: "signin" },
       });
       if (!res.ok) {
         toast.error(res.message);
         return;
       }
       setSent(true);
-      setCooldown(MINIPORT_TEST_MODE ? 0 : RESEND_COOLDOWN_SECONDS);
-      toast.success(
-        MINIPORT_TEST_MODE
-          ? `Test OTP ready: ${TEST_OTP}`
-          : `Code sent to +91 ${normalisePhone(phone)}`,
-      );
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+      toast.success(`Code sent to +91 ${normalisePhone(phone)}`);
     } catch {
       toast.error("Network problem — please check your connection and try again.");
     } finally {
@@ -204,7 +189,7 @@ function OtpSignInForm() {
     setBusy(true);
     try {
       const res = await verify({
-        data: { phone: MINIPORT_TEST_MODE ? phone : normalisePhone(phone), code, intent: "signin" },
+        data: { phone: normalisePhone(phone), code, intent: "signin" },
       });
       if (!res.ok || !("tokenHash" in res)) {
         toast.error(res.ok ? "Please try again." : res.message);
@@ -271,7 +256,7 @@ function OtpSignInForm() {
           maxLength={6}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          placeholder={MINIPORT_TEST_MODE ? TEST_OTP : "••••••"}
+          placeholder="••••••"
           className="text-center text-lg tracking-[0.4em]"
           required
         />
@@ -482,7 +467,7 @@ function SignUpForm({
     setBusy(true);
     try {
       const res = await start({
-        data: { phone: MINIPORT_TEST_MODE ? phone : normalisePhone(phone), intent: "signup" },
+        data: { phone: normalisePhone(phone), intent: "signup" },
       });
       if (!res.ok) {
         toast.error(res.message);
@@ -550,7 +535,7 @@ function SignUpForm({
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder={MINIPORT_TEST_MODE ? TEST_OTP : "••••••"}
+            placeholder="••••••"
             className="text-center text-lg tracking-[0.4em]"
             required
           />
@@ -708,9 +693,7 @@ function SignUpForm({
         {busy ? "Sending code\u2026" : "Send verification code"}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        {MINIPORT_TEST_MODE
-          ? `Testing mode: enter ${TEST_OTP}; no SMS is sent.`
-          : "We text a one-time code to confirm your number before the account is created."}
+        We text a one-time code to confirm your number before the account is created.
       </p>
     </form>
   );
