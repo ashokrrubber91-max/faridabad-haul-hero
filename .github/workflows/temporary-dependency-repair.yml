@@ -24,7 +24,7 @@ jobs:
           bun-version: 1.4.5
       - name: Upgrade vulnerable dependencies within declared ranges
         run: |
-          bun install --frozen-lockfile
+          bun install
           bun audit fix || true
           bun install --frozen-lockfile
       - name: Verify code and security
