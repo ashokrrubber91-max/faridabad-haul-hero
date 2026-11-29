@@ -156,3 +156,117 @@ BEGIN
   RETURN v_booking;
 END;
 $function$;
+
+
+-- Keep the administrative assignment path consistent with driver acceptance:
+-- lock the driver before checking active trips, and enforce the approved vehicle.
+CREATE OR REPLACE FUNCTION public.admin_assign_driver(_booking_id uuid, _driver_id uuid)
+RETURNS public.bookings
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_booking public.bookings%ROWTYPE;
+  v_driver public.profiles%ROWTYPE;
+  v_vehicle_type text;
+BEGIN
+  IF auth.uid() IS NULL
+     OR NOT public.has_role(auth.uid(), 'admin'::public.app_role) THEN
+    RAISE EXCEPTION 'Only the operations team can assign drivers';
+  END IF;
+
+  -- Share the same per-driver mutex used by accept_booking.
+  SELECT *
+    INTO v_driver
+    FROM public.profiles
+   WHERE id = _driver_id
+   FOR UPDATE;
+
+  IF NOT FOUND
+     OR NOT public.has_role(_driver_id, 'driver'::public.app_role)
+     OR v_driver.kyc_status <> 'approved'::public.kyc_status
+     OR v_driver.is_online IS NOT TRUE THEN
+    RAISE EXCEPTION 'Driver must be online and approved to take trips';
+  END IF;
+
+  SELECT COALESCE(
+    (
+      SELECT dp.vehicle_type
+        FROM public.driver_profiles dp
+        JOIN public.vehicle_types vt
+          ON vt.id = dp.vehicle_type
+         AND vt.active IS TRUE
+       WHERE dp.user_id = _driver_id
+    ),
+    (
+      SELECT dk.vehicle_id
+        FROM public.driver_kyc dk
+        JOIN public.vehicle_types vt
+          ON vt.id = dk.vehicle_id
+         AND vt.active IS TRUE
+       WHERE dk.driver_id = _driver_id
+         AND dk.status = 'approved'::public.kyc_status
+       ORDER BY dk.updated_at DESC
+       LIMIT 1
+    )
+  )
+  INTO v_vehicle_type;
+
+  IF EXISTS (
+    SELECT 1
+      FROM public.bookings b
+     WHERE b.driver_id = _driver_id
+       AND b.status IN (
+         'accepted'::public.booking_status,
+         'in_progress'::public.booking_status
+       )
+       AND b.id <> _booking_id
+       AND b.cancelled_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'That driver is already on a trip';
+  END IF;
+
+  SELECT *
+    INTO v_booking
+    FROM public.bookings
+   WHERE id = _booking_id
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Trip not found';
+  END IF;
+
+  IF v_booking.status <> 'pending'::public.booking_status
+     OR v_booking.cancelled_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Trip is no longer searching for a driver';
+  END IF;
+
+  IF v_booking.service_zone IS DISTINCT FROM v_driver.service_zone THEN
+    RAISE EXCEPTION 'Driver is outside the trip service zone';
+  END IF;
+
+  IF v_vehicle_type IS NULL
+     OR v_vehicle_type IS DISTINCT FROM v_booking.vehicle_type::text THEN
+    RAISE EXCEPTION 'Driver vehicle does not match the booking';
+  END IF;
+
+  UPDATE public.bookings
+     SET driver_id = _driver_id,
+         status = 'accepted'::public.booking_status,
+         updated_at = now()
+   WHERE id = _booking_id
+  RETURNING * INTO v_booking;
+
+  INSERT INTO public.audit_logs (actor_id, action, table_name, row_id, new_data)
+  VALUES (
+    auth.uid(),
+    'admin_assign_driver',
+    'bookings',
+    _booking_id,
+    jsonb_build_object('driver_id', _driver_id)
+  );
+
+  RETURN v_booking;
+END;
+$function$;
