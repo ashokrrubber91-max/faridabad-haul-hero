@@ -23,11 +23,13 @@ Real booking end to end, driver pop-ups and push alerts, chat between two device
 ## Missing or broken, by priority
 
 ### P0 – blocks a safe pilot
+
 1. **Ride acceptance ignores the 20-second offer turn.** Today any nearby online driver can accept a ride, even with the wrong vehicle, and old offers stay open. The offer table and the next-driver function do not exist live. Fix: one database update that creates the offer table with access rules, `dispatch_next_driver`, and an `accept_booking` that accepts only the current offered driver within the window and with a matching vehicle, closes the winning offer and skips the others. Keep the current distance fallback only when no offer exists.
 2. **Drift between repo and live database.** 52 update files are not applied, and some of them reference PostGIS, which is not installed. Fix: compare every unapplied file with the live database and sort it into: already applied, safe to apply, or replace with a new forward update. Never edit an applied file and never drop anything.
 3. **Driver vehicle types are wrong.** Some drivers have a number plate stored as their vehicle type, and `driver_profiles.vehicle_type` is empty, so those drivers get no pop-ups. Fix: an admin-reviewed correction screen, or a mapping you approve. No automatic rewrite.
 
 ### P1 – needed for a full product
+
 4. Scheduled rides: a timed job that releases rides 30 minutes before pickup and sends a 24-hour reminder (needs `pg_cron`, or a protected timed server route). Scheduled rides must have a secured online payment before they go to drivers.
 5. Razorpay: check signature verification, duplicate-event handling, and that the amount matches the booking, using test mode only.
 6. Waiting charges: one shared 90-minute allowance for loading plus unloading, then ₹2 per minute, settled on the server. Also bring back the extra-stop codes and the waiting-charges card on the trip screen.
@@ -36,6 +38,7 @@ Real booking end to end, driver pop-ups and push alerts, chat between two device
 9. Notifications: check that push device tokens register and that failed SMS/WhatsApp messages retry.
 
 ### P2 – quality
+
 10. Fix the 17 lint warnings, trim broad `select('*')` reads, and run a fresh security scan and database linter, then fix what they find.
 11. Database tests for the key access rules: customers cannot see other customers' rides, drivers see the PIN only at the right stage, users cannot give themselves roles, and wallet changes are all-or-nothing.
 
