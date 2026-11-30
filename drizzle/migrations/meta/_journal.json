@@ -127,6 +127,20 @@
       "when": 1793728477892,
       "tag": "0017_fix_share_link_random_bytes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796025882225,
+      "tag": "0018_exclusive_20s_dispatch_offers",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796025935354,
+      "tag": "0019_close_direct_ride_claim_and_trigger_rpcs",
+      "breakpoints": true
     }
   ]
 }

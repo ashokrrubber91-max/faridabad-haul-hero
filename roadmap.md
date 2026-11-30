@@ -1,5 +1,14 @@
 # MiniPort roadmap
 
+## P0 dispatch safety + database drift (30 November 2026)
+
+- [x] Exclusive 20-second offer applied live: nearest suitable driver (online, verified, same zone, right vehicle, wallet >= INR 100, no current trip) gets the ride alone; others are blocked; vehicle checked on every accept; competing offers close on acceptance; passing hands the turn to the next driver. Tested in an always-undone transaction (all 8 checks passed) before applying.
+- [x] Closed a direct ride-claim path: drivers could set themselves on a waiting ride by editing it, skipping the accept checks. Locked three internal referral helpers away from outside callers.
+- [x] Database-update drift classified: the history table records updates only up to 3 Oct; later files were applied directly. By object check, all their tables and functions exist except the old offer design (needs PostGIS and pg_cron, now replaced) and the scheduled automation/reminder files (need pg_cron). Do not apply those. Bodies were not compared line by line.
+- [x] Offline acceptance rule tests added; 72 tests pass, typecheck and build OK.
+- [ ] After a 20-second turn runs out with no pass, no scheduler hands the ride to the next driver (pg_cron absent); it opens to the nearest-first distance window instead, still with vehicle checks. Needs a scheduler decision.
+- [ ] Signed-in driver check on a real phone.
+
 ## Monitoring follow-up — source/preview only (9 November 2026)
 
 - [x] Restore driver sender/receiver calling from participant-scoped pickup/drop stop records, including single-stop trips; keep intermediate-stop verification and historical note contacts working. Endpoint records are excluded from stop OTP/completion checks.

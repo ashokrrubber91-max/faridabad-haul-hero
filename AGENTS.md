@@ -28,3 +28,4 @@
 
 - Voice booking parses speech on-device with a deterministic parser (src/lib/voice-booking.ts) and books only through the normal createBooking mutation after a cancellable countdown, so it costs no AI credits and never bypasses server pricing, payment or dispatch.
 - Driver sender/receiver calls use participant-scoped pickup/drop stop contacts with a historical-note fallback; only intermediate stops enter the stop-verification workflow, so endpoint contacts cannot block completion.
+- Ride acceptance goes only through accept_booking: a live 20-second offer in booking_dispatch_offers is exclusive, vehicle type always matches; drivers cannot claim rides by direct update, so dispatch rules cannot be bypassed.
