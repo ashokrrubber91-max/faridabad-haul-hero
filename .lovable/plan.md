@@ -42,4 +42,5 @@
 - Checks: typecheck, full lint, `bun test tests`, build, a browser pass over the empty and loading states, and the security scan.
 
 ## Pilot note
+
 You chose forms only for now: nothing in the database changes during the pilot. The saved database rules and access-rule fixes are applied only when you ask, after the pilot.
