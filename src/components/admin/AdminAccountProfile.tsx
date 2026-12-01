@@ -105,7 +105,7 @@ export function AdminAccountProfile() {
         <Button
           variant="ghost"
           className="w-full justify-start text-destructive"
-          onClick={() => void signOutEverywhere(qc)}
+          onClick={() => void signOutEverywhere(qc, "/admin/login")}
         >
           <LogOut className="h-4 w-4" /> Log out of admin
         </Button>

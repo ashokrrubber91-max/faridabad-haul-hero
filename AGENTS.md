@@ -28,3 +28,5 @@
 
 - Voice booking parses speech on-device with a deterministic parser (src/lib/voice-booking.ts) and books only through the normal createBooking mutation after a cancellable countdown, so it costs no AI credits and never bypasses server pricing, payment or dispatch.
 - Driver sender/receiver calls use participant-scoped pickup/drop stop contacts with a historical-note fallback; only intermediate stops enter the stop-verification workflow, so endpoint contacts cannot block completion.
+
+- Admin auth is isolated: `/admin` runs `ssr:false` + `beforeLoad` server role check (getAdminSetupState) and redirects to `/admin/login`; admin screens link to no customer/driver page and admin logout goes to `/admin/login`. Why: separate staff entry point, no cached-role trust.

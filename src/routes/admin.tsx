@@ -1,5 +1,5 @@
 import type { AnyRow } from "@/lib/rows";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { processSmsQueue } from "@/lib/notifications.functions";
 import { useEffect, useMemo, useState } from "react";
@@ -86,6 +86,24 @@ export const Route = createFileRoute("/admin")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  // The session lives in the browser, so the role check runs client-side
+  // against the server (never trusting cached roles) before anything renders.
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/admin/login", replace: true });
+    let state: { adminExists: boolean; isAdmin: boolean };
+    try {
+      state = await getAdminSetupState({});
+    } catch {
+      throw redirect({ to: "/admin/login", replace: true });
+    }
+    // Only the one-time first-admin setup may pass without the admin role.
+    if (!state.isAdmin && state.adminExists) {
+      await supabase.auth.signOut();
+      throw redirect({ to: "/admin/login", search: { denied: true }, replace: true });
+    }
+  },
   component: AdminGate,
   errorComponent: RouteErrorFallback,
 });
@@ -125,6 +143,7 @@ function AdminGate() {
  * one-time setup. The database refuses the setup call once any admin exists.
  */
 function AdminSetupOrDenied() {
+  const qc = useQueryClient();
   const setupState = useServerFn(getAdminSetupState);
   const claim = useServerFn(claimFirstAdmin);
   const [busy, setBusy] = useState(false);
@@ -194,8 +213,12 @@ function AdminSetupOrDenied() {
       <p className="mt-1 text-sm text-muted-foreground">
         This area is limited to MiniPort team accounts. Ask an existing admin to grant you access.
       </p>
-      <Button asChild variant="outline" className="mt-4 w-full">
-        <Link to="/">Back to home</Link>
+      <Button
+        variant="outline"
+        className="mt-4 w-full"
+        onClick={() => void signOutEverywhere(qc, "/admin/login")}
+      >
+        Sign out
       </Button>
     </div>
   );
@@ -420,16 +443,11 @@ function AdminPage() {
           <p className="text-sm text-muted-foreground">MiniPort operations · Faridabad</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" asChild>
-            <Link to="/account">
-              <UserRound className="h-3.5 w-3.5" /> Admin profile
-            </Link>
-          </Button>
           <Button
             size="sm"
             variant="outline"
             className="text-destructive"
-            onClick={() => void signOutEverywhere(qc)}
+            onClick={() => void signOutEverywhere(qc, "/admin/login")}
           >
             <LogOut className="h-3.5 w-3.5" /> Log out
           </Button>

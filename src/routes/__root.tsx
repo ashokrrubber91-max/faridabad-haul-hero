@@ -143,7 +143,10 @@ function RootComponent() {
   const router = useRouter();
   const location = useLocation();
   const { role, profile, loading: authLoading, syncError, retryAccountSync } = useAuth();
-  const isAdmin = role === "admin" && location.pathname.startsWith("/admin");
+  const isAdmin =
+    role === "admin" &&
+    location.pathname.startsWith("/admin") &&
+    !location.pathname.startsWith("/admin/login");
 
   useEffect(() => {
     let mounted = true;
@@ -166,7 +169,7 @@ function RootComponent() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    window.location.href = "/auth";
+    window.location.replace("/admin/login");
   };
 
   return (

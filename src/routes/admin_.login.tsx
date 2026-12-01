@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { phoneToEmail, useAuth } from "@/hooks/useAuth";
+import { useQueryClient } from "@tanstack/react-query";
 import { getAdminSetupState } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin_/login")({
@@ -28,6 +29,8 @@ export const Route = createFileRoute("/admin_/login")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { denied?: boolean } =>
+    s["denied"] === true || s["denied"] === "true" ? { denied: true } : {},
   component: AdminLoginPage,
 });
 
@@ -35,10 +38,12 @@ function AdminLoginPage() {
   const navigate = useNavigate();
   const { user, roles, loading } = useAuth();
   const checkAccess = useServerFn(getAdminSetupState);
-  const [phone, setPhone] = useState("");
+  const qc = useQueryClient();
+  const search = Route.useSearch();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [denied, setDenied] = useState(Boolean(search.denied));
 
   // An account that already holds the team role goes straight to the control room.
   useEffect(() => {
@@ -48,8 +53,11 @@ function AdminLoginPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (phone.replace(/\D/g, "").length < 10) {
-      toast.error("Enter the 10-digit phone number of your team account");
+    const id = email.trim();
+    // Team accounts created by phone sign in with their 10-digit number too.
+    const loginEmail = /^[\d\s+-]+$/.test(id) ? phoneToEmail(id) : id.toLowerCase();
+    if (!loginEmail.includes("@")) {
+      toast.error("Enter your team email address");
       return;
     }
     setBusy(true);
@@ -58,7 +66,7 @@ function AdminLoginPage() {
     try {
       const result = await Promise.race([
         supabase.auth.signInWithPassword({
-          email: phoneToEmail(phone),
+          email: loginEmail,
           password,
         }),
         new Promise<{ data: { user: null; session: null }; error: Error }>((resolve) =>
@@ -92,7 +100,11 @@ function AdminLoginPage() {
         navigate({ to: "/admin", replace: true });
         return;
       }
+      // Non-admins never keep a session from the admin entry point.
       setDenied(true);
+      await qc.cancelQueries();
+      qc.clear();
+      await supabase.auth.signOut();
     } catch {
       setBusy(false);
       toast.error("Could not confirm your access. Try again.");
@@ -110,9 +122,6 @@ function AdminLoginPage() {
             MINIPORT
           </span>
         </div>
-        <Link to="/" className="text-xs text-muted-foreground underline sm:text-sm">
-          Back to MiniPort
-        </Link>
       </header>
 
       <main className="mx-auto w-full max-w-md px-5 pb-12 pt-4">
@@ -121,10 +130,7 @@ function AdminLoginPage() {
           <h1 className="mt-2 font-display text-2xl tracking-wide text-secondary sm:text-3xl">
             Admin / Team sign in
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            For MiniPort operations staff only. Customers and drivers should use the normal sign-in
-            page.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">For MiniPort operations staff only.</p>
 
           {denied ? (
             <div className="mt-5 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
@@ -138,14 +144,15 @@ function AdminLoginPage() {
 
           <form onSubmit={submit} className="mt-5 space-y-4">
             <div>
-              <Label htmlFor="admin-phone">Phone number</Label>
+              <Label htmlFor="admin-email">Email</Label>
               <Input
-                id="admin-phone"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="98xxxxxxxx"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                id="admin-email"
+                type="text"
+                inputMode="email"
+                autoComplete="username"
+                placeholder="you@miniport.in"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
@@ -171,22 +178,7 @@ function AdminLoginPage() {
               )}
             </Button>
           </form>
-
-          {user && !denied ? (
-            <p className="mt-4 text-xs text-muted-foreground">
-              Signed in already?{" "}
-              <Link to="/admin" className="underline">
-                Open the control room
-              </Link>
-            </p>
-          ) : null}
         </div>
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          Not team staff?{" "}
-          <Link to="/auth" search={{ mode: "signin" }} className="underline">
-            Customer &amp; driver sign in
-          </Link>
-        </p>
       </main>
     </div>
   );
