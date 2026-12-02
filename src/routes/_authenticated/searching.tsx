@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -147,7 +148,7 @@ function SearchingPage() {
       await refresh();
       toast.success("Fare boost updated");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
   const changeVehicle = useMutation({
     mutationFn: async (id: string) => {
@@ -163,7 +164,7 @@ function SearchingPage() {
       setRecoveryOpen(false);
       toast.success("Vehicle updated — your same ride is still searching");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
   const canChange =
     searching &&

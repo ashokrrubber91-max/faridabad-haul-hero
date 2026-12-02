@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
+import { walletAmountError } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,9 +31,8 @@ export function DriverTopupDialog({ customerMode = false }: { customerMode?: boo
 
   const payOnline = async () => {
     const value = Number(amount);
-    if (!Number.isFinite(value) || value < 100)
-      return void toast.error("Minimum Add Money amount is ₹100");
-    if (value > 100000) return void toast.error("Maximum Add Money amount is ₹100,000");
+    const invalid = walletAmountError(amount);
+    if (invalid) return void toast.error(invalid);
     try {
       const config = await getPaymentConfig();
       if (!config.configured || !config.keyId)
@@ -62,7 +63,7 @@ export function DriverTopupDialog({ customerMode = false }: { customerMode?: boo
       setOpen(false);
       setAmount("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Payment failed. Please try again.");
+      toastError(e, "Payment failed. Please try again.");
     }
   };
 

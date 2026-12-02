@@ -2,6 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FileImage, Gift, Loader2, Save, ShieldCheck, Truck, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import {
+  firstIssue,
+  normalizeIndianMobile,
+  normalizeVehicleNumber,
+  personNameSchema,
+} from "@/lib/validation";
+import { toastError } from "@/lib/errors";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -64,15 +71,16 @@ export function DriverAccountProfile() {
 
   const save = async () => {
     if (!user) return;
-    const value = vehicleNumber.trim() || row?.vehicle_number || "";
-    if (value && (value.length < 4 || value.length > 20))
-      return toast.error("Enter a valid vehicle registration number");
+    const typed = vehicleNumber.trim();
+    const normalized = typed ? normalizeVehicleNumber(typed) : null;
+    if (typed && !normalized) return toast.error("Enter a valid vehicle number, e.g. HR51AB1234");
+    const value = normalized || row?.vehicle_number || "";
     const name = pocName.trim();
-    if (name && (name.length < 2 || name.length > 80))
-      return toast.error("Enter a valid contact person name");
-    const phoneDigits = pocPhone.replace(/\D/g, "");
-    if (phoneDigits && !/^[6-9]\d{9}$/.test(phoneDigits))
-      return toast.error("Enter a valid 10-digit contact phone number");
+    const nameCheck = name ? personNameSchema.safeParse(name) : null;
+    if (nameCheck && !nameCheck.success) return toast.error(firstIssue(nameCheck));
+    const phoneDigits = pocPhone.trim() ? normalizeIndianMobile(pocPhone) : "";
+    if (phoneDigits === null)
+      return toast.error("Enter a valid 10-digit mobile number (digits only)");
     setSaving(true);
     const { error } = await supabase.rpc("driver_update_account_profile", {
       _vehicle_number: value || undefined,
@@ -80,7 +88,7 @@ export function DriverAccountProfile() {
       _poc_phone: phoneDigits || undefined,
     });
     setSaving(false);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     toast.success("Driver profile saved");
     setVehicleNumber("");
     setPocName("");
@@ -110,7 +118,7 @@ export function DriverAccountProfile() {
       _poc_photo_url: key === "poc_photo_url" ? path : undefined,
     });
     setUploading(null);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     toast.success(`${DOCS.find(([k]) => k === key)?.[1] ?? "Document"} uploaded`);
     qc.invalidateQueries({ queryKey: ["driver-account-kyc", user.id] });
   };

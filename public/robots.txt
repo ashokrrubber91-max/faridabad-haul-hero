@@ -14,3 +14,5 @@ Disallow: /tasks
 Disallow: /wallet
 Disallow: /trip/
 Disallow: /api/
+
+Sitemap: https://faridabad-haul-hero.lovable.app/sitemap.xml

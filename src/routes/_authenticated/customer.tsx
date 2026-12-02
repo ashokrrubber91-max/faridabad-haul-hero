@@ -2,6 +2,7 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import {
   MapPin,
   ArrowRight,
@@ -486,7 +487,7 @@ function CustomerPage() {
     },
     onError: (e: Error) => {
       console.error("[MiniPort] Booking submission failed", e);
-      toast.error(e.message);
+      toastError(e);
       qc.invalidateQueries({ queryKey: ["my-bookings", user?.id] });
     },
   });
@@ -579,7 +580,7 @@ function CustomerPage() {
       setCancelNote("");
       qc.invalidateQueries({ queryKey: ["wallet", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const applyVoiceRide = useCallback((ride: VoiceRide) => {

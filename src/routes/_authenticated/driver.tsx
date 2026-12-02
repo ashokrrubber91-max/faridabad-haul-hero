@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import {
   Timer,
   ArrowRight,
@@ -244,7 +245,7 @@ function DriverPage() {
       throw new Error(error?.message ?? "Could not confirm driver online status.");
     },
     onSuccess: (next) => toast.success(next ? "You're online — receiving jobs" : "You're offline"),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const sweepStale = useServerFn(sweepStaleBookings);
@@ -446,7 +447,7 @@ function DriverPage() {
       toast.success("Ride passed");
       void qc.invalidateQueries({ queryKey: ["driver-feed", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   /**
@@ -473,7 +474,7 @@ function DriverPage() {
       toast.success(STAGE_MESSAGE[v.action]);
       void qc.invalidateQueries({ queryKey: ["driver-feed", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   // Codes are never sent to the browser: the database checks them, limits wrong
@@ -517,7 +518,7 @@ function DriverPage() {
       );
       void qc.invalidateQueries({ queryKey: ["driver-feed", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const pending = (queue.data ?? []).filter(
@@ -638,7 +639,7 @@ function DriverPage() {
       toast.success("Arrival confirmed — enter the stop OTP");
       void qc.invalidateQueries({ queryKey: ["driver-active-stops", activeJob?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const verifyStop = useMutation({
@@ -666,7 +667,7 @@ function DriverPage() {
       void qc.invalidateQueries({ queryKey: ["driver-active-stops", activeJob?.id] });
       void qc.invalidateQueries({ queryKey: ["driver-feed", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const cash = wallet.data ?? 0;

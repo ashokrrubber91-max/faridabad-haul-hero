@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import { Camera, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -135,7 +136,7 @@ export function TripDetailDialog({
     setSwitchingCash(true);
     const { error } = await supabase.rpc("switch_failed_payment_to_cod", { _booking_id: b.id });
     setSwitchingCash(false);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     toast.success("Payment switched to cash. Your same booking is still active.");
     onClose();
   };

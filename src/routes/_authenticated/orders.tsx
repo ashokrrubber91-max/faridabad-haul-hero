@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useDeferredValue } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import {
   ArrowRight,
   Download,
@@ -118,7 +119,7 @@ function OrdersPage() {
       setStars(5);
       qc.invalidateQueries({ queryKey: ["orders", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const all = useMemo(() => orders.data ?? [], [orders.data]);
@@ -224,6 +225,11 @@ function OrdersPage() {
           {search.trim()
             ? `No ${filter} rides match “${search.trim()}”.`
             : `No ${filter} rides yet.`}
+          {!search.trim() ? (
+            <Button asChild size="sm" className="mt-3">
+              <Link to="/customer">Book a ride</Link>
+            </Button>
+          ) : null}
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">

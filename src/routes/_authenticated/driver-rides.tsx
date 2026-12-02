@@ -5,6 +5,8 @@ import { ArrowRight, Camera, Loader2, MessageCircle, Package } from "lucide-reac
 import { memo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
@@ -99,8 +101,10 @@ function DriverRidesPage() {
         </p>
       </header>
       {rides.isLoading ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <div className="space-y-2 py-2" aria-busy="true">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
         </div>
       ) : rides.isError ? (
         <div className="surface-card p-8 text-center text-sm">
@@ -109,7 +113,7 @@ function DriverRidesPage() {
             We couldn&apos;t load your rides. Check your connection and try again.
           </p>
           <p className="mt-2 break-words text-xs text-muted-foreground">
-            {errorMessage(rides.error)}
+            {friendlyError(rides.error)}
           </p>
           <Button size="sm" variant="outline" className="mt-3" onClick={() => rides.refetch()}>
             Retry
@@ -118,7 +122,8 @@ function DriverRidesPage() {
       ) : list.length === 0 ? (
         <div className="surface-card p-8 text-center text-sm text-muted-foreground">
           <Package className="mx-auto mb-2 h-5 w-5" />
-          No rides yet.
+          <p className="font-medium text-secondary">No rides yet</p>
+          <p className="mt-1">Go online from the Home tab to start receiving ride requests.</p>
         </div>
       ) : (
         <div className="grid gap-3">

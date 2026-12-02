@@ -4,6 +4,8 @@ import { ReferralCard } from "@/components/referrals/ReferralCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { firstIssue, personNameSchema } from "@/lib/validation";
+import { toastError } from "@/lib/errors";
 import {
   Building2,
   CheckCircle2,
@@ -322,11 +324,16 @@ function AccountPage() {
   const saveName = useMutation({
     mutationFn: async (next: string) => {
       if (!user?.id) throw new Error("Please sign in again.");
-      const { error } = await supabase.from("profiles").update({ name: next }).eq("id", user.id);
+      const parsed = personNameSchema.safeParse(next);
+      if (!parsed.success) throw new Error(firstIssue(parsed));
+      const { error } = await supabase
+        .from("profiles")
+        .update({ name: parsed.data })
+        .eq("id", user.id);
       if (error) throw error;
     },
     onSuccess: () => toast.success("Profile updated"),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const addGstin = useMutation({
@@ -353,7 +360,7 @@ function AccountPage() {
       setBizAddr("");
       qc.invalidateQueries({ queryKey: ["gstins", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const setDefaultGstin = useMutation({
@@ -371,7 +378,7 @@ function AccountPage() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["gstins", user?.id] }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const removeGstin = useMutation({
@@ -384,7 +391,7 @@ function AccountPage() {
       toast.success("GSTIN removed");
       qc.invalidateQueries({ queryKey: ["gstins", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const removeAddress = useMutation({
@@ -397,7 +404,7 @@ function AccountPage() {
       toast.success("Address removed");
       qc.invalidateQueries({ queryKey: ["saved-addresses", user?.id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const signOut = () => void signOutEverywhere(qc);

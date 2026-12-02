@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import { Loader2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +55,7 @@ export function BecomeDriverCard({ userId }: { userId: string }) {
       toast.success("Application started — now add your documents");
       void qc.invalidateQueries({ queryKey: ["driver-application", userId] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   const status = application.data?.status ?? null;

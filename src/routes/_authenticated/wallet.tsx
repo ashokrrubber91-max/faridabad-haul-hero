@@ -4,6 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, Building2, Coins, Loader2, Plus, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import {
+  accountNumberSchema,
+  cleanText,
+  firstIssue,
+  ifscSchema,
+  personNameSchema,
+  upiSchema,
+  walletAmountError,
+} from "@/lib/validation";
+import { toastError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -363,20 +373,23 @@ function BankAccounts({
 
   const add = useMutation({
     mutationFn: async () => {
-      if (holder.trim().length < 2) throw new Error("Enter the account holder name");
-      if (bankName.trim().length < 2) throw new Error("Enter the bank name");
-      if (acc.trim().length < 8) throw new Error("Enter a valid account number");
-      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc.trim().toUpperCase()))
-        throw new Error("Enter a valid IFSC code");
-      const upiId = upi.trim();
-      if (upiId && !/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(upiId))
-        throw new Error("Enter a valid UPI ID");
+      const holderCheck = personNameSchema.safeParse(holder);
+      if (!holderCheck.success) throw new Error(`Account holder: ${firstIssue(holderCheck)}`);
+      const bank = cleanText(bankName, 80);
+      if (bank.length < 2) throw new Error("Enter the bank name");
+      const accCheck = accountNumberSchema.safeParse(acc);
+      if (!accCheck.success) throw new Error(firstIssue(accCheck));
+      const ifscCheck = ifscSchema.safeParse(ifsc);
+      if (!ifscCheck.success) throw new Error(firstIssue(ifscCheck));
+      const upiCheck = upi.trim() ? upiSchema.safeParse(upi) : null;
+      if (upiCheck && !upiCheck.success) throw new Error(firstIssue(upiCheck));
+      const upiId = upiCheck?.data ?? "";
       const { error } = await supabase.from("driver_bank_accounts").insert({
         driver_id: userId!,
-        account_holder: holder.trim(),
-        bank_name: bankName.trim(),
-        account_number: acc.trim(),
-        ifsc: ifsc.trim().toUpperCase(),
+        account_holder: holderCheck.data,
+        bank_name: bank,
+        account_number: accCheck.data,
+        ifsc: ifscCheck.data,
         upi_id: upiId || null,
         is_default: accounts.length === 0,
       });
@@ -394,7 +407,7 @@ function BankAccounts({
       setUpi("");
       qc.invalidateQueries({ queryKey: ["bank-accounts", userId] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   return (
@@ -525,11 +538,10 @@ function WithdrawDialog({
     mutationFn: async () => {
       const amt = Number(amount);
       const upi = upiId.trim();
-      if (!amt || amt < 100) throw new Error("Minimum withdrawal is ₹100");
       if (amt > cash) throw new Error("Amount exceeds your available balance");
-      if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9.-]{2,}$/.test(upi)) {
-        throw new Error("Enter a valid UPI ID");
-      }
+      const amountIssue = walletAmountError(amount);
+      if (amountIssue) throw new Error(amountIssue);
+      if (!upiSchema.safeParse(upi).success) throw new Error("Enter a valid UPI ID");
 
       const { error } = await supabase.rpc("request_wallet_withdrawal", {
         p_amount: amt,
@@ -544,7 +556,7 @@ function WithdrawDialog({
       setAmount("");
       onDone();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toastError(e),
   });
 
   return (

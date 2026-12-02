@@ -2,6 +2,7 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { firstIssue, personNameSchema } from "@/lib/validation";
 import { ArrowLeft, ArrowRight, Loader2, Upload, ShieldCheck, X, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,7 +114,8 @@ function DriverKycPage() {
 
   const submit = async () => {
     if (!user) return;
-    if (fullName.trim().length < 2) return toast.error("Enter your full name");
+    const nameCheck = personNameSchema.safeParse(fullName);
+    if (!nameCheck.success) return toast.error(`Full name: ${firstIssue(nameCheck)}`);
     if (!vehicleId) return toast.error("Choose your vehicle");
     for (const k of DOC_ORDER) {
       if (!files[k]) return toast.error(`Upload ${DOC_LABELS[k]}`);
@@ -135,7 +137,7 @@ function DriverKycPage() {
       // Submission goes through a server-side routine: the review columns
       // (status / reviewer / rejection reason) are not writable by drivers.
       const { error: insertErr } = await supabase.rpc("submit_driver_kyc", {
-        _full_name: fullName.trim(),
+        _full_name: nameCheck.data,
         _city: city.trim() || "Faridabad",
         _vehicle_id: vehicleId,
         _dl_front_url: urls.dl_front,

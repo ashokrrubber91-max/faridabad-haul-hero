@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock3, IndianRupee, ShieldCheck, Zap, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
@@ -82,7 +83,7 @@ export function DailyPassCard() {
       toast.success("₹99 Daily Pass activated for 24 hours");
       await Promise.all([pass.refetch(), wallet.refetch()]);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not activate Daily Pass");
+      toastError(e, "Could not activate Daily Pass");
     } finally {
       setBusy(false);
     }
@@ -99,7 +100,7 @@ export function DailyPassCard() {
       toast.success("Test recharge +₹500 added");
       await wallet.refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Test recharge failed");
+      toastError(e, "Test recharge failed");
     } finally {
       setRechargeBusy(false);
     }
