@@ -30,3 +30,4 @@
 - Driver sender/receiver calls use participant-scoped pickup/drop stop contacts with a historical-note fallback; only intermediate stops enter the stop-verification workflow, so endpoint contacts cannot block completion.
 
 - Admin auth is isolated: `/admin` runs `ssr:false` + `beforeLoad` server role check (getAdminSetupState) and redirects to `/admin/login`; admin screens link to no customer/driver page and admin logout goes to `/admin/login`. Why: separate staff entry point, no cached-role trust.
+- Form input rules live in `src/lib/validation.ts` and failed-request toasts go through `toastError` in `src/lib/errors.ts`; matching DB checks wait in `.lovable/post-pilot/input-limits.sql` until the pilot ends. Why: one rule set, no raw server errors, shared live DB.
