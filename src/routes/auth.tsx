@@ -149,10 +149,10 @@ function AuthPage() {
             : "Password sign-in is available now."}
         </p>
         <footer className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          <a href="/terms.html" className="underline">
+          <a href="/terms" className="underline">
             Terms &amp; Conditions
           </a>
-          <a href="/privacy.html" className="underline">
+          <a href="/privacy" className="underline">
             Privacy Policy
           </a>
           <a href="/delete-account.html" className="underline">
@@ -722,7 +722,7 @@ function SignUpForm({
         <span>
           I agree to the{" "}
           <a
-            href="/terms.html"
+            href="/terms"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline"
@@ -731,7 +731,7 @@ function SignUpForm({
           </a>{" "}
           and{" "}
           <a
-            href="/privacy.html"
+            href="/privacy"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline"
