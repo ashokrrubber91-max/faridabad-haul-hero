@@ -21,6 +21,7 @@ type TaxForm = {
   gst_rate: string;
   gst_inclusive: boolean;
   invoice_prefix: string;
+  ca_confirmed: boolean;
 };
 
 const emptyTax: TaxForm = {
@@ -32,6 +33,7 @@ const emptyTax: TaxForm = {
   gst_rate: "",
   gst_inclusive: true,
   invoice_prefix: "MP",
+  ca_confirmed: false,
 };
 
 const taxFields = [
@@ -54,6 +56,8 @@ export function BusinessTaxAdminTab() {
   const [saving, setSaving] = useState<string | null>(null);
   const [storageReady, setStorageReady] = useState(false);
   const [ownerVerified, setOwnerVerified] = useState(false);
+  const [termsPublished, setTermsPublished] = useState(false);
+  const [privacyPublished, setPrivacyPublished] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,15 +83,18 @@ export function BusinessTaxAdminTab() {
           gst_rate: taxData.gst_rate == null ? "" : String(taxData.gst_rate),
           gst_inclusive: taxData.gst_inclusive !== false,
           invoice_prefix: String(taxData.invoice_prefix ?? "MP"),
+          ca_confirmed: taxData.ca_confirmed === true,
         });
       }
       if (!termsResult.error) {
-        const value = termsResult.data as { content?: string } | null;
+        const value = termsResult.data as { content?: string; published?: boolean } | null;
         setTerms(value?.content ?? "");
+        setTermsPublished(value?.published === true);
       }
       if (!privacyResult.error) {
-        const value = privacyResult.data as { content?: string } | null;
+        const value = privacyResult.data as { content?: string; published?: boolean } | null;
         setPrivacy(value?.content ?? "");
+        setPrivacyPublished(value?.published === true);
       }
       if (!bankResult.error) {
         setOwnerVerified(true);
@@ -124,8 +131,9 @@ export function BusinessTaxAdminTab() {
     });
     setSaving(null);
     if (result.error) return toast.error(result.error.message);
+    setTax((old) => ({ ...old, ca_confirmed: false }));
     toast.success(
-      "Business and tax details saved. Tax invoicing remains disabled until owner verification.",
+      "Business and tax details saved as unverified. CA confirmation must be recorded again.",
     );
   };
 
@@ -137,7 +145,9 @@ export function BusinessTaxAdminTab() {
     });
     setSaving(null);
     if (result.error) return toast.error(result.error.message);
-    toast.success(key === "terms" ? "Terms & Conditions saved" : "Privacy Policy saved");
+    if (key === "terms") setTermsPublished(false);
+    else setPrivacyPublished(false);
+    toast.success(key === "terms" ? "Terms draft saved" : "Privacy Policy draft saved");
   };
 
   const saveBank = async () => {
@@ -150,6 +160,37 @@ export function BusinessTaxAdminTab() {
     setSaving(null);
     if (result.error) return toast.error(result.error.message);
     toast.success("Bank detail change request submitted for manual verification");
+  };
+
+  const saveCaConfirmation = async () => {
+    setSaving("ca");
+    const result = await callRpc("miniport_set_ca_confirmation", {
+      _confirmed: tax.ca_confirmed,
+    });
+    setSaving(null);
+    if (result.error) return toast.error(result.error.message);
+    toast.success(
+      tax.ca_confirmed
+        ? "CA review confirmation recorded"
+        : "CA confirmation withdrawn; tax invoicing remains disabled",
+    );
+  };
+
+  const publishDocument = async (key: "terms" | "privacy") => {
+    if (!ownerVerified) return toast.error("Verified business owner access required");
+    const approved = window.confirm(
+      "Publish this legal document publicly? Confirm that the business owner has reviewed and approved its wording.",
+    );
+    if (!approved) return;
+    setSaving("publish-" + key);
+    const result = await callRpc("miniport_publish_legal_document", {
+      _document_key: key,
+    });
+    setSaving(null);
+    if (result.error) return toast.error(result.error.message);
+    if (key === "terms") setTermsPublished(true);
+    else setPrivacyPublished(true);
+    toast.success(key === "terms" ? "Terms published" : "Privacy Policy published");
   };
 
   const verifyTax = async () => {
@@ -212,6 +253,31 @@ export function BusinessTaxAdminTab() {
           />
           GST is included in the fare (confirm with CA)
         </label>
+        <div className="rounded-md border bg-muted/30 p-3">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={tax.ca_confirmed}
+              disabled={!ownerVerified}
+              onChange={(event) =>
+                setTax((old) => ({ ...old, ca_confirmed: event.target.checked }))
+              }
+            />
+            <span>
+              I confirm that a qualified CA has reviewed the SAC, applicable GST rate and scheme,
+              fare treatment, and place-of-supply rules for this business.
+            </span>
+          </label>
+          <Button
+            className="mt-3"
+            size="sm"
+            variant="outline"
+            disabled={!ownerVerified || saving !== null}
+            onClick={() => void saveCaConfirmation()}
+          >
+            {saving === "ca" ? "Saving…" : "Save CA review confirmation"}
+          </Button>
+        </div>
         <Button disabled={!storageReady || saving !== null} onClick={() => void saveTax()}>
           {saving === "tax" ? "Saving…" : "Save business & tax details"}
         </Button>
@@ -274,12 +340,22 @@ export function BusinessTaxAdminTab() {
             Plain text editor. Review legal wording before publishing a policy change.
           </p>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Publication status: {termsPublished ? "Published" : "Draft / not published"}
+        </p>
         <Textarea rows={10} value={terms} onChange={(event) => setTerms(event.target.value)} />
         <Button
           disabled={!storageReady || saving !== null}
           onClick={() => void saveDocument("terms", terms)}
         >
-          {saving === "terms" ? "Saving…" : "Save Terms & Conditions"}
+          {saving === "terms" ? "Saving…" : "Save Terms draft"}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!ownerVerified || saving !== null || !terms.trim()}
+          onClick={() => void publishDocument("terms")}
+        >
+          {saving === "publish-terms" ? "Publishing…" : "Publish Terms"}
         </Button>
       </section>
 
@@ -290,12 +366,22 @@ export function BusinessTaxAdminTab() {
             Plain text editor. Do not publish until processors and retention details are confirmed.
           </p>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Publication status: {privacyPublished ? "Published" : "Draft / not published"}
+        </p>
         <Textarea rows={10} value={privacy} onChange={(event) => setPrivacy(event.target.value)} />
         <Button
           disabled={!storageReady || saving !== null}
           onClick={() => void saveDocument("privacy", privacy)}
         >
-          {saving === "privacy" ? "Saving…" : "Save Privacy Policy"}
+          {saving === "privacy" ? "Saving…" : "Save Privacy draft"}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!ownerVerified || saving !== null || !privacy.trim()}
+          onClick={() => void publishDocument("privacy")}
+        >
+          {saving === "publish-privacy" ? "Publishing…" : "Publish Privacy Policy"}
         </Button>
       </section>
 
@@ -308,8 +394,8 @@ export function BusinessTaxAdminTab() {
         </p>
         <Button
           variant="outline"
-          disabled={!ownerVerified || saving !== null}
-          onClick={() => void verifyTax()}
+          disabled={!ownerVerified || !tax.ca_confirmed || saving !== null}
+          onClick={() => void verifyTax()
         >
           {saving === "verify" ? "Verifying…" : "Owner verification"}
         </Button>
