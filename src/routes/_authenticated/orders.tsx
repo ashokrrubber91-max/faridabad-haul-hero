@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/orders")({
       {
         name: "description",
         content:
-          "Every MiniPort trip you have booked, with invoices, driver details and one-tap re-booking.",
+          "Every MiniPort trip you have booked, with payment receipts, driver details and one-tap re-booking.",
       },
       { property: "og:title", content: "My orders — MiniPort" },
       {
@@ -153,7 +153,7 @@ function OrdersPage() {
         vehicleLabel(b.vehicle_type),
       ),
     );
-    if (!ok) toast.error("Allow pop-ups to download the invoice");
+    if (!ok) toast.error("Allow pop-ups to download the payment receipt");
   };
 
   return (
@@ -316,7 +316,7 @@ function OrdersPage() {
               {b.status === "completed" && (
                 <Button size="sm" variant="outline" onClick={() => downloadInvoice(b)}>
                   <Download className="h-4 w-4" />
-                  Invoice
+                  Payment receipt
                 </Button>
               )}
               {b.status === "completed" && !b.rating && (
