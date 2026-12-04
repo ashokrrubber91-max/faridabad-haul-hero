@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS public.miniport_owner_bank_change_requests (
 CREATE TABLE IF NOT EXISTS public.miniport_legal_documents (
   document_key text PRIMARY KEY CHECK (document_key IN ('terms', 'privacy')),
   content text NOT NULL DEFAULT '',
+  draft_content text NOT NULL DEFAULT '',
   published boolean NOT NULL DEFAULT false,
   updated_by uuid NOT NULL REFERENCES auth.users(id),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -222,7 +223,7 @@ BEGIN
   SELECT to_jsonb(d) INTO result
   FROM public.miniport_legal_documents d WHERE document_key = _document_key;
   RETURN COALESCE(result, jsonb_build_object(
-    'document_key', _document_key, 'content', '', 'published', false
+    'document_key', _document_key, 'content', '', 'draft_content', '', 'published', false
   ));
 END;
 $$;
@@ -241,13 +242,10 @@ BEGIN
   END IF;
   SELECT to_jsonb(d) INTO old_row
   FROM public.miniport_legal_documents d WHERE document_key = _document_key;
-  INSERT INTO public.miniport_legal_documents(document_key, content, published, updated_by, updated_at)
-  VALUES (_document_key, _content, false, auth.uid(), now())
+  INSERT INTO public.miniport_legal_documents(document_key, content, draft_content, published, updated_by, updated_at)
+  VALUES (_document_key, '', _content, false, auth.uid(), now())
   ON CONFLICT (document_key) DO UPDATE SET
-    content = EXCLUDED.content,
-    published = false,
-    published_by = NULL,
-    published_at = NULL,
+    draft_content = EXCLUDED.draft_content,
     updated_by = auth.uid(),
     updated_at = now();
   INSERT INTO public.miniport_business_audit(actor_id, action, before_data, after_data)
@@ -272,8 +270,9 @@ BEGIN
     RAISE EXCEPTION 'Unknown legal document' USING ERRCODE = '22023';
   END IF;
   UPDATE public.miniport_legal_documents
-  SET published = true, published_by = auth.uid(), published_at = now()
-  WHERE document_key = _document_key AND length(btrim(content)) > 0;
+  SET content = draft_content, published = true,
+      published_by = auth.uid(), published_at = now()
+  WHERE document_key = _document_key AND length(btrim(draft_content)) > 0;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Save a non-empty legal draft before publishing' USING ERRCODE = '22023';
   END IF;
