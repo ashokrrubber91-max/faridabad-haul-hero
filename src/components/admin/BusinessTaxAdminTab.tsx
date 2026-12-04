@@ -125,7 +125,7 @@ export function BusinessTaxAdminTab() {
       return toast.error("GST state code must match the first two GSTIN characters");
     if (!/^\\d{4,8}$/.test(tax.sac))
       return toast.error("SAC must contain 4 to 8 digits");
-    if (![0, 5, 12, 18, 28, 40].includes(Number(tax.gst_rate)))
+    if (!tax.gst_rate.trim() || ![0, 5, 12, 18, 28, 40].includes(Number(tax.gst_rate)))
       return toast.error("Choose a GST rate from the allowed list after CA confirmation");
     if (tax.legal_name.trim().length < 2 || tax.legal_name.trim().length > 160)
       return toast.error("Legal business name must be 2 to 160 characters");
@@ -136,7 +136,7 @@ export function BusinessTaxAdminTab() {
     setSaving("tax");
     const result = await callRpc("miniport_save_business_tax_profile", {
       _legal_name: tax.legal_name,
-      _gstin: tax.gstin.toUpperCase(),
+      _gstin: gstinCheck.data,
       _registered_address: tax.registered_address,
       _state_code: tax.state_code,
       _sac: tax.sac,
