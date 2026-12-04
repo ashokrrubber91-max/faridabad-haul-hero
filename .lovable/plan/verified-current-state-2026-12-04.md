@@ -151,3 +151,10 @@ Audited at main `bd8b870` (read-only; nothing changed).
 ## Not touched
 
 OTP, auth security, payments/fares, dispatch, wallet, booking lifecycle, live data, DNS, deployment.
+
+
+## Implementation update on PR #16 branch — 4 December 2026
+
+The source-only implementation is now on miniport/legal-gst-owner-admin: neutral paid receipts; owner/admin Business & Tax editor; GSTIN checksum validation; owner-only CA confirmation; owner-only bank-change requests with manual verification; draft-first legal editor and owner-only publishing; dynamic public Terms/Privacy pages; published-policy version checks with fail-closed consent retry; and shared name/mobile/vehicle validation across the relevant forms and server validators.
+
+Both SQL files remain review-only under .lovable/post-pilot/. No live migration has been applied. The owner identity, CA review, legal wording, legacy-data cleanup and full CI/launch audit remain pending. Do not merge or deploy until checks pass and the owner approvals are complete.
