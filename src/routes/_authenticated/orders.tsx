@@ -147,6 +147,10 @@ function OrdersPage() {
   );
 
   const downloadInvoice = (b: (typeof all)[number]) => {
+    if (b.payment_status !== "paid") {
+      toast.error("A payment receipt is available only after payment is confirmed");
+      return;
+    }
     const ok = openInvoice(
       buildPaymentReceiptHtml(
         b,
@@ -314,7 +318,7 @@ function OrdersPage() {
                   </Link>
                 </Button>
               )}
-              {b.status === "completed" && (
+              {b.status === "completed" && b.payment_status === "paid" && (
                 <Button size="sm" variant="outline" onClick={() => downloadInvoice(b)}>
                   <Download className="h-4 w-4" />
                   Payment receipt
