@@ -37,7 +37,7 @@ describe("payment receipt", () => {
       buildPaymentReceiptHtml(
         {
           id: "booking-12345678",
-        status: "completed",
+          status: "completed",
           created_at: "2026-12-04T10:00:00.000Z",
           pickup_address: "Sector 25",
           drop_address: "NIT",
