@@ -42,7 +42,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   const consent = useQuery({
     queryKey: ["consent", userId, TERMS_VERSION],
     queryFn: () => hasCurrentConsent(userId),
-    staleTime: Infinity,
+    staleTime: 5 * 60_000,
   });
   const onboardingProfile = useQuery({
     queryKey: ["onboarding-profile", userId],
