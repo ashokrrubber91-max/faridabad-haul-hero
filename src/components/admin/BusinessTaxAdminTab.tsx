@@ -107,8 +107,12 @@ export function BusinessTaxAdminTab() {
         setTermsPublished(value?.published === true);
       }
       if (!privacyResult.error) {
-        const value = privacyResult.data as { content?: string; published?: boolean } | null;
-        const savedContent = value?.content?.trim() ?? "";
+        const value = privacyResult.data as {
+          content?: string;
+          draft_content?: string;
+          published?: boolean;
+        } | null;
+        const savedContent = value?.draft_content?.trim() || value?.content?.trim() || "";
         setPrivacy(savedContent || (await loadStaticPolicy("/privacy.html")));
         setPrivacyPublished(value?.published === true);
       }
@@ -423,7 +427,7 @@ export function BusinessTaxAdminTab() {
         <Button
           variant="outline"
           disabled={!ownerVerified || !tax.ca_confirmed || saving !== null}
-          onClick={() => void verifyTax()
+          onClick={() => void verifyTax()}
         >
           {saving === "verify" ? "Verifying…" : "Owner verification"}
         </Button>
