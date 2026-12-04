@@ -319,8 +319,8 @@ export function BusinessTaxAdminTab() {
         <div>
           <h3 className="font-semibold text-secondary">Bank settlement details</h3>
           <p className="text-xs text-muted-foreground">
-            Only the independently verified business owner can view or change these details. Admin
-            access alone is not sufficient.
+            Only the independently verified business owner can view these details and submit a
+            change request. Every change stays pending until bank proof is manually verified.
           </p>
         </div>
         {ownerVerified ? (
@@ -352,7 +352,7 @@ export function BusinessTaxAdminTab() {
             </div>
             <div className="sm:col-span-2">
               <Button disabled={saving !== null} onClick={() => void saveBank()}>
-                {saving === "bank" ? "Saving…" : "Save bank details"}
+                {saving === "bank" ? "Submitting…" : "Request bank detail change"}
               </Button>
             </div>
           </div>
