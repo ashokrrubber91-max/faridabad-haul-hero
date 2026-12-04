@@ -18,7 +18,10 @@ export function normalizeContactPhone(value: string): string {
 export const bookingPlaceSchema = point.extend({
   address: z.string().trim().min(3).max(BOOKING_ADDRESS_MAX),
   placeId: z.string().trim().max(300).nullish(),
-  contactName: z.preprocess((value) => (typeof value === "string" && !value.trim() ? null : value), personNameSchema.nullish()),
+  contactName: z.preprocess(
+    (value) => (typeof value === "string" && !value.trim() ? null : value),
+    personNameSchema.nullish(),
+  ),
   contactPhone: z.preprocess(
     (value) => (typeof value === "string" ? normalizeContactPhone(value).trim() || null : value),
     indianMobileSchema.nullish(),
