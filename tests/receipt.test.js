@@ -22,7 +22,7 @@ describe("payment receipt", () => {
     expect(html).toContain("PAYMENT RECEIPT");
     expect(html).toContain("Amount paid");
     expect(html).toContain("₹ 475.00");
-    expect(html).toContain("booking reference");
+    expect(html).toContain("Booking reference");
     expect(html).toContain("Sector 25, Faridabad");
     expect(html).toContain("NIT Faridabad");
     expect(html).toContain("UPI");
