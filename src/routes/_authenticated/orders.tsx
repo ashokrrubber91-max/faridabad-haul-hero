@@ -46,7 +46,8 @@ export const Route = createFileRoute("/_authenticated/orders")({
       { property: "og:title", content: "My orders — MiniPort" },
       {
         property: "og:description",
-        content: "Track past and active mini-truck bookings, download payment receipts and book again.",
+        content:
+          "Track past and active mini-truck bookings, download payment receipts and book again.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
