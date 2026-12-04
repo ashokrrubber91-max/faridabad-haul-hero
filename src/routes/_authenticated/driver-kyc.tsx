@@ -118,7 +118,9 @@ function DriverKycPage() {
     const nameCheck = personNameSchema.safeParse(fullName);
     if (!nameCheck.success) return toast.error(`Full name: ${firstIssue(nameCheck)}`);
     if (!vehicleId) return toast.error("Choose your vehicle");
-    const vehicleCheck = vehicleNumber.trim() ? vehicleNumberSchema.safeParse(vehicleNumber) : null;
+    const vehicleCheck = vehicleNumber.trim()
+      ? vehicleNumberSchema.safeParse(vehicleNumber)
+      : null;
     if (vehicleCheck && !vehicleCheck.success) return toast.error(`Vehicle number: ${firstIssue(vehicleCheck)}`);
     for (const k of DOC_ORDER) {
       if (!files[k]) return toast.error(`Upload ${DOC_LABELS[k]}`);
@@ -241,7 +243,9 @@ function DriverKycPage() {
               ))}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="vehicle-number">Vehicle registration number (if already assigned)</Label>
+              <Label htmlFor="vehicle-number">
+                Vehicle registration number (if already assigned)
+              </Label>
               <Input
                 id="vehicle-number"
                 placeholder="HR51AB1234 or 22BH1234AA"
@@ -250,7 +254,8 @@ function DriverKycPage() {
                 onChange={(event) => setVehicleNumber(event.target.value.toUpperCase())}
               />
               <p className="text-xs text-muted-foreground">
-                Enter the number exactly as printed on the RC. Leave blank if the vehicle has not been registered yet.
+                Enter the number exactly as printed on the RC. Leave blank if the vehicle has
+                not been registered yet.
               </p>
             </div>
           </div>
