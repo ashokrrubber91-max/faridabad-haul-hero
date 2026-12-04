@@ -143,7 +143,7 @@ function DriverKycPage() {
         _full_name: nameCheck.data,
         _city: city.trim() || "Faridabad",
         _vehicle_id: vehicleId,
-        _vehicle_number: vehicleCheck?.success ? vehicleCheck.data : null,
+        _vehicle_number: vehicleCheck?.success ? vehicleCheck.data : undefined,
         _dl_front_url: urls.dl_front,
         _dl_back_url: urls.dl_back,
         _rc_url: urls.rc,
