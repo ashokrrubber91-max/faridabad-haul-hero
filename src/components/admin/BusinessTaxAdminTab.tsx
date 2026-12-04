@@ -142,7 +142,7 @@ export function BusinessTaxAdminTab() {
     if (!gstinCheck.success) return toast.error(firstIssue(gstinCheck));
     if (gstinCheck.data.slice(0, 2) !== tax.state_code)
       return toast.error("GST state code must match the first two GSTIN characters");
-    if (!/^\\d{4,8}$/.test(tax.sac))
+    if (!/^[0-9]{4,8}$/.test(tax.sac))
       return toast.error("SAC must contain 4 to 8 digits");
     if (!tax.gst_rate.trim() || ![0, 5, 12, 18, 28, 40].includes(Number(tax.gst_rate)))
       return toast.error("Choose a GST rate from the allowed list after CA confirmation");
