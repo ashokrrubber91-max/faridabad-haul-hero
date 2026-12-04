@@ -1,5 +1,20 @@
 # MiniPort roadmap
 
+## Legal, GST, input validation and launch-readiness follow-up — PR #16 (4 December 2026)
+
+- [x] Replace the customer-facing unverified GST tax invoice with a payment receipt. The UI and receipt builder require a confirmed paid booking; the receipt contains no calculated GST, CGST/SGST, SAC or supplier GST claims.
+- [x] Add Admin → Business & Tax editor for business identity, GSTIN, registered address, state code, SAC, rate and fare inclusion. GSTIN format/checksum and state-code consistency are validated in the client and review-only SQL. Tax enablement stays disabled until the independently verified owner records CA confirmation.
+- [x] Add owner-only bank fields. A change creates an audited pending request; it never overwrites the active settlement account. Every request requires out-of-band bank-proof review.
+- [x] Add Terms and Privacy draft editors, owner-only publishing, public read-only routes and static-page fallback. Publishing changed text updates its policy version automatically so consent checks ask users to accept the currently published version.
+- [x] Consent lookup errors fail closed and show retry; consent query refreshes periodically so a published policy version is picked up without assuming acceptance.
+- [x] Reuse shared Unicode name, Indian mobile and Indian vehicle-number schemas in signup, KYC, driver profile, admin account creation and booking stop contacts; server OTP/admin/booking validators repeat the rules.
+- [x] Add read-only legacy-row reports and NOT VALID constraints in .lovable/post-pilot/input-limits.sql; add owner/tax/legal storage SQL in .lovable/post-pilot/tax-profile.sql.
+- [ ] Do not apply either SQL file during the pilot. Apply only after review, owner approval and pilot closure; run the legacy-row reports first and do not validate constraints until violations are resolved.
+- [ ] Independently verify the legal business identity and owner UUID; obtain CA confirmation for SAC, GST scheme/rate, fare treatment and place-of-supply rules. Do not enable tax invoices before this is complete.
+- [ ] Confirm legal text, grievance contact, refund/cancellation wording, retention periods and production processors before owner publication.
+- [ ] Run the complete GitHub CI checks and read-only launch audit. No live database, deployment, DNS, payment, fare, OTP or dispatch changes are included in this branch.
+
+
 ## Monitoring follow-up — source/preview only (9 November 2026)
 
 - [x] Restore driver sender/receiver calling from participant-scoped pickup/drop stop records, including single-stop trips; keep intermediate-stop verification and historical note contacts working. Endpoint records are excluded from stop OTP/completion checks.
