@@ -68,6 +68,7 @@ import { SystemStatus } from "@/components/admin/SystemStatus";
 import { signOutEverywhere } from "@/lib/session";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
 import { AccountManagementTab } from "@/components/admin/AccountManagementTab";
+import { BusinessTaxAdminTab } from "@/components/admin/BusinessTaxAdminTab";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -521,7 +522,14 @@ function AdminPage() {
             <Send className="h-3.5 w-3.5" />
             Broadcast
           </TabsTrigger>
+          <TabsTrigger value="business" className="gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Business &amp; Tax
+          </TabsTrigger>
         </TabsList>
+        <TabsContent value="business" className="space-y-4">
+          <BusinessTaxAdminTab />
+        </TabsContent>
         <TabsContent value="accounts" className="space-y-4">
           \n <AccountManagementTab />
           \n{" "}

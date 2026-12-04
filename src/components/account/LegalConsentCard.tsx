@@ -16,9 +16,29 @@ export function LegalConsentCard({ userId }: { userId: string }) {
   const consent = useQuery({
     queryKey: ["consent", userId, TERMS_VERSION],
     queryFn: () => hasCurrentConsent(userId),
+    staleTime: 5 * 60_000,
   });
 
-  if (done || consent.data !== false) return null;
+  if (done) return null;
+
+  if (consent.isError) {
+    return (
+      <section className="surface-card border-destructive/30 p-5">
+        <h2 className="font-display text-xl tracking-wide text-secondary">
+          Could not check policy acceptance
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          MiniPort could not verify whether you accepted the current Terms & Privacy Policy. Your
+          acceptance has not been assumed. Please retry.
+        </p>
+        <Button className="mt-3" variant="outline" onClick={() => void consent.refetch()}>
+          Retry
+        </Button>
+      </section>
+    );
+  }
+
+  if (consent.isLoading || consent.data !== false) return null;
 
   const accept = async () => {
     setBusy(true);
@@ -37,7 +57,7 @@ export function LegalConsentCard({ userId }: { userId: string }) {
       <p className="mt-1 text-sm text-muted-foreground">
         Our{" "}
         <a
-          href="/terms.html"
+          href="/terms"
           target="_blank"
           rel="noreferrer"
           className="font-medium text-primary underline"
@@ -46,15 +66,15 @@ export function LegalConsentCard({ userId }: { userId: string }) {
         </a>{" "}
         and{" "}
         <a
-          href="/privacy.html"
+          href="/privacy"
           target="_blank"
           rel="noreferrer"
           className="font-medium text-primary underline"
         >
           Privacy Policy
         </a>{" "}
-        (version {TERMS_VERSION}) have not been accepted on this account yet. Please read and accept
-        them.
+        have not been accepted in their current published versions on this account yet. Please read
+        and accept them.
       </p>
       <Button className="mt-3" onClick={accept} disabled={busy}>
         {busy ? "Saving…" : "I accept"}

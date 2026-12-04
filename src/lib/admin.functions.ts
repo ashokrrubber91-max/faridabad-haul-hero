@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 
 /**
  * Approves or rejects a driver application. The decision is taken on the server
@@ -71,13 +72,8 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        name: z.string().trim().min(2).max(80),
-        phone: z
-          .string()
-          .regex(
-            /^[6-9]\d{9}$/,
-            "Enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9",
-          ),
+        name: personNameSchema,
+        phone: indianMobileSchema,
         password: z.string().min(8).max(128),
         role: z.enum(["customer", "driver", "staff"]),
       })

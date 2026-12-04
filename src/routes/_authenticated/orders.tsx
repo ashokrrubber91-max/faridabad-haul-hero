@@ -31,7 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
-import { buildInvoiceHtml, openInvoice } from "@/lib/invoice";
+import { buildPaymentReceiptHtml, openInvoice } from "@/lib/invoice";
 import { TripDetailDialog } from "@/components/booking/TripDetailDialog";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -41,12 +41,13 @@ export const Route = createFileRoute("/_authenticated/orders")({
       {
         name: "description",
         content:
-          "Every MiniPort trip you have booked, with invoices, driver details and one-tap re-booking.",
+          "Every MiniPort trip you have booked, with payment receipts, driver details and one-tap re-booking.",
       },
       { property: "og:title", content: "My orders — MiniPort" },
       {
         property: "og:description",
-        content: "Track past and active mini-truck bookings, download tax invoices and book again.",
+        content:
+          "Track past and active mini-truck bookings, download payment receipts and book again.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -146,14 +147,18 @@ function OrdersPage() {
   );
 
   const downloadInvoice = (b: (typeof all)[number]) => {
+    if (b.payment_status !== "paid") {
+      toast.error("A payment receipt is available only after payment is confirmed");
+      return;
+    }
     const ok = openInvoice(
-      buildInvoiceHtml(
+      buildPaymentReceiptHtml(
         b,
         { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
         vehicleLabel(b.vehicle_type),
       ),
     );
-    if (!ok) toast.error("Allow pop-ups to download the invoice");
+    if (!ok) toast.error("Allow pop-ups to download the payment receipt");
   };
 
   return (
@@ -313,10 +318,10 @@ function OrdersPage() {
                   </Link>
                 </Button>
               )}
-              {b.status === "completed" && (
+              {b.status === "completed" && b.payment_status === "paid" && (
                 <Button size="sm" variant="outline" onClick={() => downloadInvoice(b)}>
                   <Download className="h-4 w-4" />
-                  Invoice
+                  Payment receipt
                 </Button>
               )}
               {b.status === "completed" && !b.rating && (

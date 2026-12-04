@@ -11,14 +11,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import {
-  isValidIndianMobile,
-  normalisePhone,
-  PHONE_ERROR,
-  phoneToEmail,
-  useAuth,
-} from "@/hooks/useAuth";
+import { normalisePhone, PHONE_ERROR, phoneToEmail, useAuth } from "@/hooks/useAuth";
 import { recordConsent } from "@/lib/legal";
+import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 import { checkReferralCode, startPhoneOtp, verifyPhoneOtp } from "@/lib/phone-auth.functions";
 import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
 
@@ -148,6 +143,17 @@ function AuthPage() {
             ? `Testing mode is active — universal OTP ${TEST_OTP}`
             : "Password sign-in is available now."}
         </p>
+        <footer className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <a href="/terms" className="underline">
+            Terms &amp; Conditions
+          </a>
+          <a href="/privacy" className="underline">
+            Privacy Policy
+          </a>
+          <a href="/delete-account.html" className="underline">
+            Delete account
+          </a>
+        </footer>
       </main>
     </div>
   );
@@ -180,7 +186,7 @@ function OtpSignInForm() {
 
   const sendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidIndianMobile(phone)) {
+    if (!indianMobileSchema.safeParse(phone).success) {
       toast.error("Enter a valid 10-digit mobile number");
       return;
     }
@@ -253,7 +259,7 @@ function OtpSignInForm() {
               required
             />
           </div>
-          {phone.length > 0 && !isValidIndianMobile(phone) && (
+          {phone.length > 0 && !indianMobileSchema.safeParse(phone).success && (
             <p className="mt-1 text-xs text-destructive">Enter a valid 10-digit mobile number</p>
           )}
         </div>
@@ -261,7 +267,7 @@ function OtpSignInForm() {
           type="submit"
           className="h-11 w-full text-base"
           loading={busy}
-          disabled={busy || !isValidIndianMobile(phone)}
+          disabled={busy || !indianMobileSchema.safeParse(phone).success}
         >
           {busy ? "Sending…" : "Send OTP"}
         </Button>
@@ -317,7 +323,7 @@ function SignInForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidIndianMobile(phone)) {
+    if (!indianMobileSchema.safeParse(phone).success) {
       toast.error(PHONE_ERROR);
       return;
     }
@@ -399,7 +405,7 @@ function SignInForm() {
           autoComplete="tel-national"
           required
         />
-        {phone.length > 0 && !isValidIndianMobile(phone) && (
+        {phone.length > 0 && !indianMobileSchema.safeParse(phone).success && (
           <p className="mt-1 text-xs text-destructive">
             Enter a valid 10-digit Indian mobile number.
           </p>
@@ -494,8 +500,10 @@ function SignUpForm({
 
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim().length < 2) return toast.error("Enter your name");
-    if (!isValidIndianMobile(phone)) {
+    const nameCheck = personNameSchema.safeParse(name);
+    if (!nameCheck.success)
+      return toast.error(nameCheck.error.issues[0]?.message ?? "Enter a valid name");
+    if (!indianMobileSchema.safeParse(phone).success) {
       toast.error("Enter a valid 10-digit mobile number");
       return;
     }
@@ -532,6 +540,9 @@ function SignUpForm({
   const verifyAndCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (code.length < 4) return toast.error("Enter the code you received");
+    const nameCheck = personNameSchema.safeParse(name);
+    if (!nameCheck.success)
+      return toast.error(nameCheck.error.issues[0]?.message ?? "Enter a valid name");
     setBusy(true);
     try {
       const res = await verify({
@@ -539,7 +550,7 @@ function SignUpForm({
           phone: normalisePhone(phone),
           code,
           intent: "signup",
-          name: name.trim(),
+          name: nameCheck.data,
           acceptedTerms: agreed,
           referralCode: referralCode || undefined,
           requestedRole: role,
@@ -645,7 +656,7 @@ function SignUpForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          maxLength={60}
+          maxLength={80}
         />
       </div>
       <div>
@@ -666,7 +677,7 @@ function SignUpForm({
             required
           />
         </div>
-        {phone.length > 0 && !isValidIndianMobile(phone) && (
+        {phone.length > 0 && !indianMobileSchema.safeParse(phone).success && (
           <p className="mt-1 text-xs text-destructive">Enter a valid 10-digit mobile number</p>
         )}
       </div>
@@ -711,7 +722,7 @@ function SignUpForm({
         <span>
           I agree to the{" "}
           <a
-            href="/terms.html"
+            href="/terms"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline"
@@ -720,7 +731,7 @@ function SignUpForm({
           </a>{" "}
           and{" "}
           <a
-            href="/privacy.html"
+            href="/privacy"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline"
@@ -734,7 +745,7 @@ function SignUpForm({
         type="submit"
         className="h-11 w-full text-base"
         loading={busy}
-        disabled={busy || !agreed || !isValidIndianMobile(phone)}
+        disabled={busy || !agreed || !indianMobileSchema.safeParse(phone).success}
       >
         {busy ? "Sending code\u2026" : "Send verification code"}
       </Button>

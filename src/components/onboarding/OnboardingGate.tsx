@@ -42,7 +42,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   const consent = useQuery({
     queryKey: ["consent", userId, TERMS_VERSION],
     queryFn: () => hasCurrentConsent(userId),
-    staleTime: Infinity,
+    staleTime: 5 * 60_000,
   });
   const onboardingProfile = useQuery({
     queryKey: ["onboarding-profile", userId],
@@ -185,7 +185,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
             </DialogHeader>
             <div className="flex gap-4 text-sm">
               <a
-                href="/terms.html"
+                href="/terms"
                 target="_blank"
                 rel="noreferrer"
                 className="font-medium text-primary underline"
@@ -193,7 +193,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
                 Terms &amp; Conditions
               </a>
               <a
-                href="/privacy.html"
+                href="/privacy"
                 target="_blank"
                 rel="noreferrer"
                 className="font-medium text-primary underline"

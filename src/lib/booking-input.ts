@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { sanitizeDriverNotes } from "@/lib/driver-notes";
+import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 
 export const BOOKING_ADDRESS_MAX = 200;
 export const BOOKING_NOTES_MAX = 500;
+
+const bookingContactPhoneSchema = indianMobileSchema.transform((phone) => `+91${phone}`);
 
 const point = z.object({
   lat: z.number().min(-90).max(90),
@@ -17,10 +20,13 @@ export function normalizeContactPhone(value: string): string {
 export const bookingPlaceSchema = point.extend({
   address: z.string().trim().min(3).max(BOOKING_ADDRESS_MAX),
   placeId: z.string().trim().max(300).nullish(),
-  contactName: z.string().trim().max(80).nullish(),
+  contactName: z.preprocess(
+    (value) => (typeof value === "string" && !value.trim() ? null : value),
+    personNameSchema.nullish(),
+  ),
   contactPhone: z.preprocess(
-    (value) => (typeof value === "string" ? normalizeContactPhone(value).trim() : value),
-    z.string().max(13).nullish(),
+    (value) => (typeof value === "string" ? normalizeContactPhone(value).trim() || null : value),
+    bookingContactPhoneSchema.nullish(),
   ),
 });
 

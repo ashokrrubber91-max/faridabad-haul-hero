@@ -2,7 +2,7 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { firstIssue, personNameSchema } from "@/lib/validation";
+import { firstIssue, personNameSchema, vehicleNumberSchema } from "@/lib/validation";
 import { ArrowLeft, ArrowRight, Loader2, Upload, ShieldCheck, X, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,7 @@ function DriverKycPage() {
   const catalogue = useVehicleTypes();
   const catalogueRows = catalogue.data ?? [];
   const [vehicleId, setVehicleId] = useState<string>("");
+  const [vehicleNumber, setVehicleNumber] = useState("");
   const [files, setFiles] = useState<Partial<Record<DocKey, File>>>({});
   const [previews, setPreviews] = useState<Partial<Record<DocKey, string>>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -117,6 +118,9 @@ function DriverKycPage() {
     const nameCheck = personNameSchema.safeParse(fullName);
     if (!nameCheck.success) return toast.error(`Full name: ${firstIssue(nameCheck)}`);
     if (!vehicleId) return toast.error("Choose your vehicle");
+    const vehicleCheck = vehicleNumber.trim() ? vehicleNumberSchema.safeParse(vehicleNumber) : null;
+    if (vehicleCheck && !vehicleCheck.success)
+      return toast.error(`Vehicle number: ${firstIssue(vehicleCheck)}`);
     for (const k of DOC_ORDER) {
       if (!files[k]) return toast.error(`Upload ${DOC_LABELS[k]}`);
     }
@@ -140,6 +144,7 @@ function DriverKycPage() {
         _full_name: nameCheck.data,
         _city: city.trim() || "Faridabad",
         _vehicle_id: vehicleId,
+        _vehicle_number: vehicleCheck?.success ? vehicleCheck.data : undefined,
         _dl_front_url: urls.dl_front,
         _dl_back_url: urls.dl_back,
         _rc_url: urls.rc,
@@ -235,6 +240,22 @@ function DriverKycPage() {
                   </p>
                 </button>
               ))}
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="vehicle-number">
+                Vehicle registration number (if already assigned)
+              </Label>
+              <Input
+                id="vehicle-number"
+                placeholder="HR51AB1234 or 22BH1234AA"
+                value={vehicleNumber}
+                maxLength={20}
+                onChange={(event) => setVehicleNumber(event.target.value.toUpperCase())}
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter the number exactly as printed on the RC. Leave blank if the vehicle has not
+                been registered yet.
+              </p>
             </div>
           </div>
         )}

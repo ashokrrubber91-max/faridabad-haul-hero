@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'miniport/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,6 +30,9 @@ jobs:
       # Uses the project's own script: tsc --noEmit (TypeScript 5.9.x).
       - name: Typecheck
         run: bun run typecheck
+
+      - name: Unit tests
+        run: bun test tests
 
       # ESLint 9 flat config: fails on any error; caps warning growth.
       - name: Lint

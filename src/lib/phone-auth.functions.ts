@@ -2,6 +2,7 @@ import type { SupabaseClient as UntypedClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
+import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 
 /**
  * Phone verification for MiniPort sign-up and sign-in.
@@ -34,7 +35,7 @@ function loginEmail(phone: string): string {
 }
 
 const startSchema = z.object({
-  phone: z.string().trim().min(10).max(13),
+  phone: indianMobileSchema,
   intent: z.enum(["signin", "signup"]),
 });
 
@@ -109,10 +110,10 @@ export const startPhoneOtp = createServerFn({ method: "POST" })
   });
 
 const verifySchema = z.object({
-  phone: z.string().min(1),
+  phone: indianMobileSchema,
   code: z.string().min(4).max(10),
   intent: z.enum(["signin", "signup"]),
-  name: z.string().trim().min(2).max(60).optional(),
+  name: personNameSchema.optional(),
   acceptedTerms: z.boolean().optional(),
   referralCode: z
     .string()
