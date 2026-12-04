@@ -8,6 +8,7 @@ import {
   normalizeVehicleNumber,
   personNameSchema,
   upiSchema,
+  vehicleNumberSchema,
   walletAmountError,
 } from "../src/lib/validation";
 import { friendlyError } from "../src/lib/errors";
@@ -18,6 +19,8 @@ describe("input rules", () => {
     expect(normalizeIndianMobile("09876543210")).toBe("9876543210");
     expect(normalizeIndianMobile("12345 67890")).toBeNull();
     expect(normalizeIndianMobile("98765")).toBeNull();
+    expect(indianMobileSchema.safeParse("+91 98765 43210").data).toBe("9876543210");
+    expect(indianMobileSchema.safeParse("1234567890").success).toBe(false);
   });
   test("vehicle numbers follow the Indian plate format", () => {
     expect(normalizeVehicleNumber("hr 51 ab 1234")).toBe("HR51AB1234");
@@ -25,6 +28,8 @@ describe("input rules", () => {
     expect(normalizeVehicleNumber("ABCD")).toBeNull();
     expect(normalizeVehicleNumber("22 BH 1234 AA")).toBe("22BH1234AA");
     expect(normalizeVehicleNumber("22BH1234AA")).toBe("22BH1234AA");
+    expect(vehicleNumberSchema.safeParse("22 BH 1234 AA").data).toBe("22BH1234AA");
+    expect(vehicleNumberSchema.safeParse("HR51AB12").success).toBe(false);
   });
   test("GSTIN format and Luhn mod-36 checksum are validated", () => {
     expect(gstinChecksumValid("27AAACR5055K1ZN")).toBe(true);
@@ -43,6 +48,9 @@ describe("input rules", () => {
   test("names reject markup and stay within 80 characters", () => {
     expect(personNameSchema.safeParse("<script>").success).toBe(false);
     expect(personNameSchema.safeParse("Ravi Kumar").success).toBe(true);
+    expect(personNameSchema.safeParse("राम कुमार").success).toBe(true);
+    expect(personNameSchema.safeParse("Ravi123").success).toBe(false);
+    expect(personNameSchema.safeParse("Ravi@Kumar").success).toBe(false);
     expect(personNameSchema.safeParse("A".repeat(81)).success).toBe(false);
     expect(cleanText("  hi <b>x</b>  ")).toBe("hi b x /b");
   });
