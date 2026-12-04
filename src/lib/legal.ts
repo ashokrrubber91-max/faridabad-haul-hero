@@ -34,9 +34,9 @@ async function getCurrentPolicyVersions(): Promise<PolicyVersions> {
 
   const value = result.data as { terms_version?: unknown; privacy_version?: unknown } | null;
   return {
-    termsVersion:
-      typeof value?.terms_version === "string" ? value.terms_version : TERMS_VERSION,
-    privacyVersion: typeof value?.privacy_version === "string" ? value.privacy_version : PRIVACY_VERSION,
+    termsVersion: typeof value?.terms_version === "string" ? value.terms_version : TERMS_VERSION,
+    privacyVersion:
+      typeof value?.privacy_version === "string" ? value.privacy_version : PRIVACY_VERSION,
   };
 }
 
