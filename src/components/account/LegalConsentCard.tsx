@@ -18,7 +18,26 @@ export function LegalConsentCard({ userId }: { userId: string }) {
     queryFn: () => hasCurrentConsent(userId),
   });
 
-  if (done || consent.data !== false) return null;
+  if (done) return null;
+
+  if (consent.isError) {
+    return (
+      <section className="surface-card border-destructive/30 p-5">
+        <h2 className="font-display text-xl tracking-wide text-secondary">
+          Could not check policy acceptance
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          MiniPort could not verify whether you accepted the current Terms & Privacy Policy.
+          Your acceptance has not been assumed. Please retry.
+        </p>
+        <Button className="mt-3" variant="outline" onClick={() => void consent.refetch()}>
+          Retry
+        </Button>
+      </section>
+    );
+  }
+
+  if (consent.isLoading || consent.data !== false) return null;
 
   const accept = async () => {
     setBusy(true);
