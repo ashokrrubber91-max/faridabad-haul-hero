@@ -30,6 +30,9 @@ export function buildPaymentReceiptHtml(
   party: InvoiceParty,
   vehicleName: string,
 ): string {
+  if (b.payment_status !== "paid") {
+    throw new Error("A payment receipt is available only after payment is confirmed");
+  }
   const total = Number(b.final_fare) || Number(b.fare) || 0;
   const paymentMethod =
     b.payment_method === "cod"
