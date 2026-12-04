@@ -185,7 +185,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
             </DialogHeader>
             <div className="flex gap-4 text-sm">
               <a
-                href="/terms.html"
+                href="/terms"
                 target="_blank"
                 rel="noreferrer"
                 className="font-medium text-primary underline"
@@ -193,7 +193,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
                 Terms &amp; Conditions
               </a>
               <a
-                href="/privacy.html"
+                href="/privacy"
                 target="_blank"
                 rel="noreferrer"
                 className="font-medium text-primary underline"
