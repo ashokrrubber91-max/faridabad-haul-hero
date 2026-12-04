@@ -158,3 +158,14 @@ OTP, auth security, payments/fares, dispatch, wallet, booking lifecycle, live da
 The source-only implementation is now on miniport/legal-gst-owner-admin: neutral paid receipts; owner/admin Business & Tax editor; GSTIN checksum validation; owner-only CA confirmation; owner-only bank-change requests with manual verification; draft-first legal editor and owner-only publishing; dynamic public Terms/Privacy pages; published-policy version checks with fail-closed consent retry; and shared name/mobile/vehicle validation across the relevant forms and server validators.
 
 Both SQL files remain review-only under .lovable/post-pilot/. No live migration has been applied. The owner identity, CA review, legal wording, legacy-data cleanup and full CI/launch audit remain pending. Do not merge or deploy until checks pass and the owner approvals are complete.
+
+
+## CI verification — 4 December 2026 (branch head dae6802)
+
+- TypeScript typecheck: PASS.
+- Unit tests: PASS — 78 tests, 0 failures, 168 assertions.
+- ESLint: PASS — warning count remains within the workflow threshold.
+- Production build: PASS.
+- Dependency audit: BLOCKED — 3 existing transitive dependency advisories remain: cross-spawn (1 critical, 1 high) and ws (1 high). No dependency overrides or lockfile changes were made because this work was scoped to no package additions and the lockfile must be regenerated/tested safely.
+- Live Supabase migration: NOT APPLIED.
+- Authenticated customer/driver/admin UI walkthrough and read-only database security audit: NOT RUN; no dedicated test account was available in this GitHub-only session.
