@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS public.miniport_legal_documents (
   content text NOT NULL DEFAULT '',
   draft_content text NOT NULL DEFAULT '',
   published boolean NOT NULL DEFAULT false,
+  version text NOT NULL DEFAULT '2026-09-14',
   updated_by uuid NOT NULL REFERENCES auth.users(id),
   updated_at timestamptz NOT NULL DEFAULT now(),
   published_by uuid REFERENCES auth.users(id),
@@ -270,7 +271,12 @@ BEGIN
     RAISE EXCEPTION 'Unknown legal document' USING ERRCODE = '22023';
   END IF;
   UPDATE public.miniport_legal_documents
-  SET content = draft_content, published = true,
+  SET version = CASE
+        WHEN content IS DISTINCT FROM draft_content
+          THEN to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24MISS.US"Z"')
+        ELSE version
+      END,
+      content = draft_content, published = true,
       published_by = auth.uid(), published_at = now()
   WHERE document_key = _document_key AND length(btrim(draft_content)) > 0;
   IF NOT FOUND THEN
@@ -282,6 +288,28 @@ BEGIN
   RETURN true;
 END;
 $$;
+
+-- Consent checks use the currently published policy versions.
+CREATE OR REPLACE FUNCTION public.miniport_get_policy_versions()
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE
+  terms_version text;
+  privacy_version text;
+BEGIN
+  SELECT d.version INTO terms_version
+  FROM public.miniport_legal_documents d
+  WHERE d.document_key = 'terms' AND d.published = true;
+  SELECT d.version INTO privacy_version
+  FROM public.miniport_legal_documents d
+  WHERE d.document_key = 'privacy' AND d.published = true;
+  RETURN jsonb_build_object(
+    'terms_version', COALESCE(terms_version, '2026-09-14'),
+    'privacy_version', COALESCE(privacy_version, '2026-09-14')
+  );
+END;
+$;
 
 -- Public readers can retrieve only the owner-published legal text; drafts stay private.
 CREATE OR REPLACE FUNCTION public.miniport_get_public_legal_document(_document_key text)
@@ -394,6 +422,7 @@ REVOKE ALL ON FUNCTION public.miniport_get_legal_document(text) FROM PUBLIC, ano
 REVOKE ALL ON FUNCTION public.miniport_save_legal_document(text,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.miniport_publish_legal_document(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.miniport_get_public_legal_document(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.miniport_get_policy_versions() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.miniport_get_owner_bank_details() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.miniport_save_owner_bank_details(text,text,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.miniport_verify_tax_profile() FROM PUBLIC, anon;
@@ -405,6 +434,7 @@ GRANT EXECUTE ON FUNCTION public.miniport_get_legal_document(text) TO authentica
 GRANT EXECUTE ON FUNCTION public.miniport_save_legal_document(text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.miniport_publish_legal_document(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.miniport_get_public_legal_document(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.miniport_get_policy_versions() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.miniport_get_owner_bank_details() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.miniport_save_owner_bank_details(text,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.miniport_verify_tax_profile() TO authenticated;
