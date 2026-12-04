@@ -101,8 +101,8 @@ export function BusinessTaxAdminTab() {
         });
       }
       if (!termsResult.error) {
-        const value = termsResult.data as { content?: string; published?: boolean } | null;
-        const savedContent = value?.content?.trim() ?? "";
+        const value = termsResult.data as { content?: string; draft_content?: string; published?: boolean } | null;
+        const savedContent = value?.draft_content?.trim() || value?.content?.trim() || "";
         setTerms(savedContent || (await loadStaticPolicy("/terms.html")));
         setTermsPublished(value?.published === true);
       }
@@ -175,8 +175,6 @@ export function BusinessTaxAdminTab() {
     });
     setSaving(null);
     if (result.error) return toast.error(result.error.message);
-    if (key === "terms") setTermsPublished(false);
-    else setPrivacyPublished(false);
     toast.success(key === "terms" ? "Terms draft saved" : "Privacy Policy draft saved");
   };
 
@@ -371,7 +369,7 @@ export function BusinessTaxAdminTab() {
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
-          Publication status: {termsPublished ? "Published" : "Draft / not published"}
+          Publication status: {termsPublished ? "Published version live; editor holds draft changes" : "Draft / not published"}
         </p>
         <Textarea rows={10} value={terms} onChange={(event) => setTerms(event.target.value)} />
         <Button
@@ -397,7 +395,7 @@ export function BusinessTaxAdminTab() {
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
-          Publication status: {privacyPublished ? "Published" : "Draft / not published"}
+          Publication status: {privacyPublished ? "Published version live; editor holds draft changes" : "Draft / not published"}
         </p>
         <Textarea rows={10} value={privacy} onChange={(event) => setPrivacy(event.target.value)} />
         <Button
