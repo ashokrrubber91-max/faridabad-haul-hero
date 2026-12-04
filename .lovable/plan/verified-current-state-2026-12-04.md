@@ -1,4 +1,4 @@
-# MiniPort launch-readiness plan: legal, GST, validation, audit
+- MiniPort launch-readiness plan: legal, GST, validation, audit
 
 Audited at main `bd8b870` (read-only; nothing changed).
 
@@ -142,6 +142,11 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - Refund/cancellation policy text, data-retention period and the list of processors.
 - Approval to apply the DB migrations after the pilot, and a cleanup decision for the existing invalid phones/vehicle fields.
 - Whether the customer GSTIN appears on receipts.
+- Please also include these in the Admin panel's new section before building:
+- 1. Make the Business & Tax details form editable and saveable right away (instead of read-only).
+- 2. Add fields to save/update Bank Account Number, Bank Name, and IFSC code.
+- 3. Add a text editor in the Admin panel so I can directly write and update the Terms & Conditions anytime.
+- &nbsp;
 
 ## Not touched
 

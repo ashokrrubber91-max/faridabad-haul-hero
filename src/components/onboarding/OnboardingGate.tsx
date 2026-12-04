@@ -72,6 +72,17 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
     setPermissionIndex(firstPending >= 0 ? firstPending : PERMISSIONS.length);
   }, [userId]);
 
+  // A failed consent lookup never counts as acceptance: offer a retry instead.
+  const consentFailed = consent.isError;
+  const retryConsent = consent.refetch;
+  useEffect(() => {
+    if (!consentFailed) return;
+    toast.error("We couldn't check your Terms & Privacy acceptance.", {
+      id: "consent-check-failed",
+      action: { label: "Retry", onClick: () => void retryConsent() },
+    });
+  }, [consentFailed, retryConsent]);
+
   const localOnboardingDone = permsDone;
   const accountOnboardingDone = onboardingProfile.data === true;
   const onboardingDone = localOnboardingDone || accountOnboardingDone;

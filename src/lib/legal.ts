@@ -22,7 +22,19 @@ export async function recordConsent(source: ConsentSource): Promise<boolean> {
   return !error;
 }
 
-/** True when this account has already accepted the current policy versions. */
+export type ConsentStatus = "granted" | "missing";
+
+/** Pure decision: a failed lookup is an error, never an implied acceptance. */
+export function consentStatusFrom(rowCount: number | null, failed: boolean): ConsentStatus {
+  if (failed || rowCount === null) throw new Error("Could not check policy acceptance");
+  return rowCount > 0 ? "granted" : "missing";
+}
+
+/**
+ * True when this account has already accepted the current policy versions.
+ * Throws when the lookup fails so callers show a retry instead of assuming
+ * consent was given.
+ */
 export async function hasCurrentConsent(userId: string): Promise<boolean> {
   const { data, error } = await supabase
     .from("user_consents")
@@ -31,6 +43,5 @@ export async function hasCurrentConsent(userId: string): Promise<boolean> {
     .eq("terms_version", TERMS_VERSION)
     .eq("privacy_version", PRIVACY_VERSION)
     .limit(1);
-  if (error) return true;
-  return (data ?? []).length > 0;
+  return consentStatusFrom(error ? null : (data ?? []).length, Boolean(error)) === "granted";
 }

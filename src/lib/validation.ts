@@ -29,11 +29,36 @@ export function normalizeIndianMobile(value: string): string | null {
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
 
-/** Indian registration plate, e.g. HR51AB1234 or DL1C1234; returns it uppercased. */
+/**
+ * Indian registration plate, e.g. HR51AB1234, DL1C1234 or Bharat series
+ * 22BH1234AA; returns it uppercased without spaces or dashes.
+ */
 export function normalizeVehicleNumber(value: string): string | null {
   const v = value.toUpperCase().replace(/[\s-]/g, "");
-  return /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(v) ? v : null;
+  if (/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(v)) return v;
+  if (/^\d{2}BH\d{4}[A-Z]{1,2}$/.test(v)) return v;
+  return null;
 }
+
+export const vehicleNumberSchema = z
+  .string()
+  .transform((v, ctx) => {
+    const n = normalizeVehicleNumber(v);
+    if (!n) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid vehicle number, e.g. HR51AB1234" });
+      return z.NEVER;
+    }
+    return n;
+  });
+
+export const indianMobileSchema = z.string().transform((v, ctx) => {
+  const n = normalizeIndianMobile(v);
+  if (!n) {
+    ctx.addIssue({ code: "custom", message: "Enter a valid 10-digit mobile number" });
+    return z.NEVER;
+  }
+  return n;
+});
 
 export const personNameSchema = z
   .string()
