@@ -6,10 +6,11 @@ type LegalKey = "terms" | "privacy";
 type RpcResult = { data: unknown; error: { message: string } | null };
 
 const readPublishedDocument = async (documentKey: LegalKey): Promise<string | null> => {
-  const result = await (supabase.rpc as unknown as (
+  const rpc = supabase.rpc as unknown as (
     name: string,
     args: { _document_key: LegalKey },
-  ) => Promise<RpcResult>)("miniport_get_public_legal_document", {
+  ) => Promise<RpcResult>;
+  const result = await rpc("miniport_get_public_legal_document", {
     _document_key: documentKey,
   });
   if (result.error) throw new Error(result.error.message);
@@ -60,7 +61,12 @@ export function PublicLegalDocument({
             src={fallbackHref}
             className="min-h-[75vh] w-full rounded-lg border bg-card"
           />
-          <a href={fallbackHref} target="_blank" rel="noreferrer" className="text-sm text-primary underline">
+          <a
+            href={fallbackHref}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm text-primary underline"
+          >
             Open policy in a new tab
           </a>
         </section>
