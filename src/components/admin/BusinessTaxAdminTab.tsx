@@ -1,0 +1,247 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+type RpcResult = { data: unknown; error: { message: string } | null };
+type RpcArgs = Record<string, unknown>;
+const callRpc = (name: string, args?: RpcArgs): Promise<RpcResult> =>
+  (supabase.rpc as unknown as (fn: string, params?: RpcArgs) => Promise<RpcResult>)(name, args);
+
+type TaxForm = {
+  legal_name: string;
+  gstin: string;
+  registered_address: string;
+  state_code: string;
+  sac: string;
+  gst_rate: string;
+  gst_inclusive: boolean;
+  invoice_prefix: string;
+};
+
+const emptyTax: TaxForm = {
+  legal_name: "",
+  gstin: "",
+  registered_address: "",
+  state_code: "06",
+  sac: "",
+  gst_rate: "",
+  gst_inclusive: true,
+  invoice_prefix: "MP",
+};
+
+export function BusinessTaxAdminTab() {
+  const [tax, setTax] = useState<TaxForm>(emptyTax);
+  const [terms, setTerms] = useState("");
+  const [privacy, setPrivacy] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [ifsc, setIfsc] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [storageReady, setStorageReady] = useState(false);
+  const [ownerVerified, setOwnerVerified] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const taxResult = await callRpc("miniport_get_business_tax_profile");
+      const termsResult = await callRpc("miniport_get_legal_document", { _document_key: "terms" });
+      const privacyResult = await callRpc("miniport_get_legal_document", { _document_key: "privacy" });
+      const bankResult = await callRpc("miniport_get_owner_bank_details");
+      if (!active) return;
+      const taxData = taxResult.data as Partial<TaxForm> | null;
+      if (!taxResult.error && taxData) {
+        setTax({
+          legal_name: String(taxData.legal_name ?? ""),
+          gstin: String(taxData.gstin ?? ""),
+          registered_address: String(taxData.registered_address ?? ""),
+          state_code: String(taxData.state_code ?? "06"),
+          sac: String(taxData.sac ?? ""),
+          gst_rate: taxData.gst_rate == null ? "" : String(taxData.gst_rate),
+          gst_inclusive: taxData.gst_inclusive !== false,
+          invoice_prefix: String(taxData.invoice_prefix ?? "MP"),
+        });
+      }
+      if (!termsResult.error) {
+        const value = termsResult.data as { content?: string } | null;
+        setTerms(value?.content ?? "");
+      }
+      if (!privacyResult.error) {
+        const value = privacyResult.data as { content?: string } | null;
+        setPrivacy(value?.content ?? "");
+      }
+      if (!bankResult.error) {
+        setOwnerVerified(true);
+        const value = bankResult.data as {
+          account_number?: string;
+          bank_name?: string;
+          ifsc?: string;
+        } | null;
+        setAccountNumber(value?.account_number ?? "");
+        setBankName(value?.bank_name ?? "");
+        setIfsc(value?.ifsc ?? "");
+      }
+      setStorageReady(!taxResult.error && !termsResult.error && !privacyResult.error);
+      setLoading(false);
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveTax = async () => {
+    setSaving("tax");
+    const result = await callRpc("miniport_save_business_tax_profile", {
+      _legal_name: tax.legal_name,
+      _gstin: tax.gstin.toUpperCase(),
+      _registered_address: tax.registered_address,
+      _state_code: tax.state_code,
+      _sac: tax.sac,
+      _gst_rate: Number(tax.gst_rate),
+      _gst_inclusive: tax.gst_inclusive,
+      _invoice_prefix: tax.invoice_prefix.toUpperCase(),
+    });
+    setSaving(null);
+    if (result.error) return toast.error(result.error.message);
+    toast.success("Business and tax details saved. Tax invoicing remains disabled until owner verification.");
+  };
+
+  const saveDocument = async (key: "terms" | "privacy", content: string) => {
+    setSaving(key);
+    const result = await callRpc("miniport_save_legal_document", {
+      _document_key: key,
+      _content: content,
+    });
+    setSaving(null);
+    if (result.error) return toast.error(result.error.message);
+    toast.success(key === "terms" ? "Terms & Conditions saved" : "Privacy Policy saved");
+  };
+
+  const saveBank = async () => {
+    setSaving("bank");
+    const result = await callRpc("miniport_save_owner_bank_details", {
+      _account_number: accountNumber.replace(/\s/g, ""),
+      _bank_name: bankName,
+      _ifsc: ifsc.toUpperCase(),
+    });
+    setSaving(null);
+    if (result.error) return toast.error(result.error.message);
+    toast.success("Owner bank details updated and audited");
+  };
+
+  const verifyTax = async () => {
+    setSaving("verify");
+    const result = await callRpc("miniport_verify_tax_profile");
+    setSaving(null);
+    if (result.error) return toast.error(result.error.message);
+    toast.success("Tax profile marked verified by the business owner");
+  };
+
+  if (loading) return <p className="text-sm text-muted-foreground">Loading protected business settings…</p>;
+
+  return (
+    <div className="space-y-6">
+      {!storageReady && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Post-pilot storage is not available in this database yet. The form is ready, but saving
+          will remain unavailable until the reviewed migration is applied. No live database changes
+          have been made by this screen.
+        </div>
+      )}
+      <section className="space-y-4 rounded-lg border p-4">
+        <div>
+          <h3 className="font-semibold text-secondary">Business &amp; Tax details</h3>
+          <p className="text-xs text-muted-foreground">
+            Save the legal business profile. Tax invoice generation stays disabled until CA review
+            and explicit owner verification.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([
+            ["legal_name", "Legal business name"],
+            ["gstin", "GSTIN"],
+            ["state_code", "GST state code"],
+            ["sac", "SAC"],
+            ["gst_rate", "GST rate (%)"],
+            ["invoice_prefix", "Invoice prefix"],
+          ] as const).map(([key, label]) => (
+            <div key={key} className="space-y-1">
+              <Label htmlFor={key}>{label}</Label>
+              <Input id={key} value={tax[key]} onChange={(e) => setTax((old) => ({ ...old, [key]: e.target.value }))} />
+            </div>
+          ))}
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor="registered_address">Registered business address</Label>
+            <Textarea id="registered_address" value={tax.registered_address} onChange={(e) => setTax((old) => ({ ...old, registered_address: e.target.value }))} />
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={tax.gst_inclusive} onChange={(e) => setTax((old) => ({ ...old, gst_inclusive: e.target.checked }))} />
+          GST is included in the fare (confirm with CA)
+        </label>
+        <Button disabled={!storageReady || saving !== null} onClick={() => void saveTax()}>
+          {saving === "tax" ? "Saving…" : "Save business & tax details"}
+        </Button>
+      </section>
+
+      <section className="space-y-4 rounded-lg border p-4">
+        <div>
+          <h3 className="font-semibold text-secondary">Bank settlement details</h3>
+          <p className="text-xs text-muted-foreground">
+            Only the independently verified business owner can view or change these details.
+            Admin access alone is not sufficient.
+          </p>
+        </div>
+        {ownerVerified ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1"><Label htmlFor="settlement-account">Bank account number</Label><Input id="settlement-account" inputMode="numeric" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="settlement-bank">Bank name</Label><Input id="settlement-bank" value={bankName} onChange={(e) => setBankName(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="settlement-ifsc">IFSC code</Label><Input id="settlement-ifsc" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} /></div>
+            <div className="sm:col-span-2"><Button disabled={saving !== null} onClick={() => void saveBank()}>{saving === "bank" ? "Saving…" : "Save bank details"}</Button></div>
+          </div>
+        ) : (
+          <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+            Owner identity has not yet been configured in the protected database. Bank details are
+            intentionally hidden and cannot be edited by ordinary admins. The owner record must be
+            established through independent verification after the pilot.
+          </p>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-lg border p-4">
+        <div>
+          <h3 className="font-semibold text-secondary">Terms &amp; Conditions editor</h3>
+          <p className="text-xs text-muted-foreground">Plain text editor. Review legal wording before publishing a policy change.</p>
+        </div>
+        <Textarea rows={10} value={terms} onChange={(e) => setTerms(e.target.value)} />
+        <Button disabled={!storageReady || saving !== null} onClick={() => void saveDocument("terms", terms)}>{saving === "terms" ? "Saving…" : "Save Terms & Conditions"}</Button>
+      </section>
+
+      <section className="space-y-3 rounded-lg border p-4">
+        <div>
+          <h3 className="font-semibold text-secondary">Privacy Policy editor</h3>
+          <p className="text-xs text-muted-foreground">Plain text editor. Do not publish until processors and retention details are confirmed.</p>
+        </div>
+        <Textarea rows={10} value={privacy} onChange={(e) => setPrivacy(e.target.value)} />
+        <Button disabled={!storageReady || saving !== null} onClick={() => void saveDocument("privacy", privacy)}>{saving === "privacy" ? "Saving…" : "Save Privacy Policy"}</Button>
+      </section>
+
+      <section className="rounded-lg border border-amber-300 p-4">
+        <h3 className="font-semibold text-secondary">Enable tax invoicing</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          This requires a CA-confirmed SAC, rate, tax scheme and place-of-supply treatment, plus
+          verified legal identity and registered address. It must not be enabled just because a
+          GSTIN was entered.
+        </p>
+        <Button variant="outline" disabled={!ownerVerified || saving !== null} onClick={() => void verifyTax()}>
+          {saving === "verify" ? "Verifying…" : "Owner verification"}
+        </Button>
+      </section>
+    </div>
+  );
+}
