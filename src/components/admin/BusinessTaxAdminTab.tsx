@@ -189,9 +189,7 @@ export function BusinessTaxAdminTab() {
               <Input
                 id={key}
                 value={tax[key]}
-                onChange={(event) =>
-                  setTax((old) => ({ ...old, [key]: event.target.value }))
-                }
+                onChange={(event) => setTax((old) => ({ ...old, [key]: event.target.value }))}
               />
             </div>
           ))}
