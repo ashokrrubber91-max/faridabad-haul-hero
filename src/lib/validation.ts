@@ -51,7 +51,7 @@ export const vehicleNumberSchema = z.string().transform((v, ctx) => {
 
 /** GSTIN Luhn mod-36 check digit validation; format alone is not sufficient. */
 export function gstinChecksumValid(value: string): boolean {
-  const gstin = value.toUpperCase().replace(/\\s/g, "");
+  const gstin = value.toUpperCase().replaceAll(" ", "");
   if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) return false;
   const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   let total = 0;
@@ -65,7 +65,7 @@ export function gstinChecksumValid(value: string): boolean {
 }
 
 export const gstinSchema = z.string().transform((value, ctx) => {
-  const gstin = value.toUpperCase().replace(/\\s/g, "");
+  const gstin = value.toUpperCase().replaceAll(" ", "");
   if (!gstinChecksumValid(gstin)) {
     ctx.addIssue({ code: "custom", message: "Enter a valid GSTIN with the correct checksum" });
     return z.NEVER;
