@@ -5,6 +5,8 @@ import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 export const BOOKING_ADDRESS_MAX = 200;
 export const BOOKING_NOTES_MAX = 500;
 
+const bookingContactPhoneSchema = indianMobileSchema.transform((phone) => `+91${phone}`);
+
 const point = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
@@ -24,7 +26,7 @@ export const bookingPlaceSchema = point.extend({
   ),
   contactPhone: z.preprocess(
     (value) => (typeof value === "string" ? normalizeContactPhone(value).trim() || null : value),
-    indianMobileSchema.nullish(),
+    bookingContactPhoneSchema.nullish(),
   ),
 });
 
