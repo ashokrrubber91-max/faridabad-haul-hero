@@ -73,8 +73,8 @@ export function LegalConsentCard({ userId }: { userId: string }) {
         >
           Privacy Policy
         </a>{" "}
-        (version {TERMS_VERSION}) have not been accepted on this account yet. Please read and accept
-        them.
+        have not been accepted in their current published versions on this account yet. Please
+        read and accept them.
       </p>
       <Button className="mt-3" onClick={accept} disabled={busy}>
         {busy ? "Saving…" : "I accept"}
