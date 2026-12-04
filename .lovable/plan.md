@@ -3,6 +3,7 @@
 Audited at main `bd8b870` (read-only; nothing changed).
 
 ## Verified current state
+
 - `src/lib/invoice.ts`: `GST_RATE = 0.05`, back-calculates taxable value from the total, fixed CGST 2.5% + SGST 2.5% split, hardcoded "SAC 9965", "Faridabad, Haryana", titled "Tax Invoice", number built from booking id + date (`invoiceNumber`). No supplier GSTIN, legal name or registered address.
 - Used only by `src/routes/_authenticated/orders.tsx` (`downloadInvoice`, button at ~line 317).
 - Live DB: `platform_settings` holds only `commission_rate`; no tax/business config table. Customer GSTINs live in `customer_gstins` / `customer_profiles.default_gstin_id`.
@@ -12,6 +13,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - Live DB checks: only `driver_profiles_vehicle_number_len` (4–20 chars) and `profiles_active_mode_check`. No name or phone checks (six existing phones violate strict format, found earlier). Draft limits already in `.lovable/post-pilot/input-limits.sql`, not applied.
 
 ## 1. GST: disable tax invoice, offer a safe receipt
+
 - Replace "Tax Invoice" with a **Payment Receipt** for paid/completed bookings: show the amount paid, booking reference, date, route and payment method only. No GST rate, CGST/SGST, SAC, GSTIN or "tax invoice" wording. Footer: "This is a payment receipt, not a GST tax invoice."
 - Show the customer's GSTIN on the receipt only as "Customer GSTIN (for reference)", or leave it out (owner decides).
 - Keep the tax-invoice builder behind a config gate: it renders only when a verified business tax profile exists and is enabled. Until then, the code path is unreachable.
@@ -29,6 +31,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
   - The client never computes the number.
 
 ## 2. Owner-only GST configuration (admin)
+
 - New admin panel section "Business & tax details". Read-only until the migration is approved. After that, it saves through the RPC with zod validation:
   - GSTIN regex plus checksum
   - state code consistent with the GSTIN
@@ -37,6 +40,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - Audit row per change (proposed `tax_profile_audit`).
 
 ## 3. Legal pages and consent
+
 - Keep the static pages. Add an owner-fill checklist instead of invented content:
   - legal entity, address and grievance officer (needed for India's IT Rules)
   - refund/cancellation policy (must match the current cancellation logic text, no new promises)
@@ -48,6 +52,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - `recordConsent`: keep as is. Proposed (review only): an insert-only RLS check that `user_id = auth.uid()` (verify current policy first).
 
 ## 4. Name, mobile and vehicle validation (frontend + backend)
+
 - Frontend: add `vehicleNumberSchema` to `validation.ts`:
   - Indian registration format (e.g. `HR51AB1234`, BH series), normalised to uppercase without spaces
   - applied in KYC, driver profile and admin create-account forms
@@ -63,6 +68,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - Before any `VALIDATE`, a review query lists the violating rows (including the six phones). For review only; not applied during the pilot.
 
 ## 5. Launch audit (read-only checks to run in build mode)
+
 - **Customer:**
   - sign-up/sign-in and consent
   - booking (instant and scheduled)
@@ -87,6 +93,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
   - 8 of 14 driver vehicle fields hold plates
 
 ## Implementation sequence
+
 1. Receipt mode in `invoice.ts` and the label change in `orders.tsx` (frontend only, no tax maths).
 2. Consent fail-closed with retry (`legal.ts`, `OnboardingGate.tsx`, `LegalConsentCard.tsx`).
 3. `vehicleNumberSchema` and wiring the schemas into forms and server validators.
@@ -96,6 +103,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
 7. Launch audit run and report, then update `roadmap.md` and `AGENTS.md`.
 
 ## Files to change
+
 - `src/lib/invoice.ts`
 - `src/routes/_authenticated/orders.tsx`
 - `src/lib/legal.ts`
@@ -113,6 +121,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - `tests/validation.test.js`, new `tests/receipt.test.js`, new `tests/consent.test.js`
 
 ## Tests
+
 - Receipt contains no GST/SAC/CGST wording and the amounts equal the booking total. The tax builder is refused when the profile is absent or disabled.
 - Consent: error leads to "error" (not granted); missing version leads to "missing".
 - Validation:
@@ -122,6 +131,7 @@ Audited at main `bd8b870` (read-only; nothing changed).
   - the server validators reject the same input as the forms
 
 ## Blockers / owner approvals
+
 - Verified business identity:
   - legal name, GSTIN, registered address
   - grievance officer contact
@@ -134,4 +144,5 @@ Audited at main `bd8b870` (read-only; nothing changed).
 - Whether the customer GSTIN appears on receipts.
 
 ## Not touched
+
 OTP, auth security, payments/fares, dispatch, wallet, booking lifecycle, live data, DNS, deployment.
