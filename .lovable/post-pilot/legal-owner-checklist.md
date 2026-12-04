@@ -17,7 +17,8 @@ Complete these items before publishing replacement legal wording from Admin → 
 ## Privacy
 - Confirm data retention periods for profile, KYC, trip, invoice, payment, payout, support and consent records.
 - Confirm the actual production processors and services (hosting/authentication, maps, Razorpay, push notifications, browser speech and any analytics).
-- Inspect the active publish settings and `src/routes/__root.tsx` before describing hosting cookies, visitor analytics or sign-in storage.
+- Code inspection (4 Dec 2026): `src/routes/__root.tsx` and `vite.config.ts` contain no visitor-analytics script or analytics plugin. The Supabase client persists auth through `brokeredPreviewStorage()`: normal website origins use browser localStorage; embedded Lovable preview origins can broker auth storage to the trusted editor with localStorage fallback.
+- Still inspect the active hosting/publish dashboard settings before making any claim about hosting-level analytics, cookies, CDN logs or platform telemetry; those settings are not represented in this GitHub repository.
 - Confirm account deletion effects and records retained for tax, accounting, fraud prevention and disputes.
 
 ## Tax and bank safeguards
