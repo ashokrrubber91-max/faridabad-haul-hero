@@ -101,7 +101,11 @@ export function BusinessTaxAdminTab() {
         });
       }
       if (!termsResult.error) {
-        const value = termsResult.data as { content?: string; draft_content?: string; published?: boolean } | null;
+        const value = termsResult.data as {
+          content?: string;
+          draft_content?: string;
+          published?: boolean;
+        } | null;
         const savedContent = value?.draft_content?.trim() || value?.content?.trim() || "";
         setTerms(savedContent || (await loadStaticPolicy("/terms.html")));
         setTermsPublished(value?.published === true);
@@ -140,8 +144,9 @@ export function BusinessTaxAdminTab() {
   const saveTax = async () => {
     const gstinCheck = gstinSchema.safeParse(tax.gstin);
     if (!gstinCheck.success) return toast.error(firstIssue(gstinCheck));
-    if (gstinCheck.data.slice(0, 2) !== tax.state_code)
+    if (gstinCheck.data.slice(0, 2) !== tax.state_code) {
       return toast.error("GST state code must match the first two GSTIN characters");
+    }
     if (!/^[0-9]{4,8}$/.test(tax.sac))
       return toast.error("SAC must contain 4 to 8 digits");
     if (!tax.gst_rate.trim() || ![0, 5, 12, 18, 28, 40].includes(Number(tax.gst_rate)))
@@ -373,7 +378,10 @@ export function BusinessTaxAdminTab() {
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
-          Publication status: {termsPublished ? "Published version live; editor holds draft changes" : "Draft / not published"}
+          Publication status:{" "}
+          {termsPublished
+            ? "Published version live; editor holds draft changes"
+            : "Draft / not published"}
         </p>
         <Textarea rows={10} value={terms} onChange={(event) => setTerms(event.target.value)} />
         <Button
@@ -399,7 +407,10 @@ export function BusinessTaxAdminTab() {
           </p>
         </div>
         <p className="text-xs text-muted-foreground">
-          Publication status: {privacyPublished ? "Published version live; editor holds draft changes" : "Draft / not published"}
+          Publication status:{" "}
+          {privacyPublished
+            ? "Published version live; editor holds draft changes"
+            : "Draft / not published"}
         </p>
         <Textarea rows={10} value={privacy} onChange={(event) => setPrivacy(event.target.value)} />
         <Button
