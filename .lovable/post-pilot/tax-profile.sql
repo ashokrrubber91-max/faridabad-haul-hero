@@ -34,6 +34,19 @@ CREATE TABLE IF NOT EXISTS public.miniport_owner_bank_details (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+
+CREATE TABLE IF NOT EXISTS public.miniport_owner_bank_change_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_number text NOT NULL,
+  bank_name text NOT NULL,
+  ifsc text NOT NULL,
+  requested_by uuid NOT NULL REFERENCES auth.users(id),
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  reviewed_by uuid REFERENCES auth.users(id),
+  reviewed_at timestamptz
+);
+
 CREATE TABLE IF NOT EXISTS public.miniport_legal_documents (
   document_key text PRIMARY KEY CHECK (document_key IN ('terms', 'privacy')),
   content text NOT NULL DEFAULT '',
@@ -53,11 +66,12 @@ CREATE TABLE IF NOT EXISTS public.miniport_business_audit (
 ALTER TABLE public.miniport_owner_control ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.miniport_business_tax_profile ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.miniport_owner_bank_details ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.miniport_owner_bank_change_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.miniport_legal_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.miniport_business_audit ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.miniport_owner_control, public.miniport_business_tax_profile,
-  public.miniport_owner_bank_details, public.miniport_legal_documents,
+  public.miniport_owner_bank_details, public.miniport_owner_bank_change_requests, public.miniport_legal_documents,
   public.miniport_business_audit FROM anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.miniport_get_business_tax_profile()
@@ -184,7 +198,7 @@ CREATE OR REPLACE FUNCTION public.miniport_save_owner_bank_details(
 )
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
-DECLARE old_row jsonb;
+DECLARE request_id uuid;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.miniport_owner_control c
     WHERE c.singleton = true AND c.owner_user_id = auth.uid()) THEN
@@ -195,18 +209,21 @@ BEGIN
     OR upper(btrim(_ifsc)) !~ '^[A-Z]{4}0[A-Z0-9]{6}$'
   THEN RAISE EXCEPTION 'Bank details failed validation' USING ERRCODE = '22023';
   END IF;
-  SELECT (to_jsonb(b) - 'account_number') || jsonb_build_object('account_number', '***REDACTED***')
-  INTO old_row FROM public.miniport_owner_bank_details b WHERE singleton = true;
-  INSERT INTO public.miniport_owner_bank_details
-    (singleton, account_number, bank_name, ifsc, updated_by, updated_at)
-  VALUES (true, _account_number, btrim(_bank_name), upper(btrim(_ifsc)), auth.uid(), now())
-  ON CONFLICT (singleton) DO UPDATE SET
-    account_number = EXCLUDED.account_number, bank_name = EXCLUDED.bank_name,
-    ifsc = EXCLUDED.ifsc, updated_by = auth.uid(), updated_at = now();
-  INSERT INTO public.miniport_business_audit(actor_id, action, before_data, after_data)
-  VALUES (auth.uid(), 'owner_bank_details_change', old_row,
-    (SELECT to_jsonb(b) - 'account_number' || jsonb_build_object('account_number', '***REDACTED***')
-      FROM public.miniport_owner_bank_details b WHERE singleton = true));
+
+  INSERT INTO public.miniport_owner_bank_change_requests
+    (account_number, bank_name, ifsc, requested_by)
+  VALUES (_account_number, btrim(_bank_name), upper(btrim(_ifsc)), auth.uid())
+  RETURNING id INTO request_id;
+
+  INSERT INTO public.miniport_business_audit(actor_id, action, after_data)
+  VALUES (auth.uid(), 'owner_bank_change_requested',
+    jsonb_build_object(
+      'request_id', request_id,
+      'account_number', '***REDACTED***',
+      'bank_name', btrim(_bank_name),
+      'ifsc', upper(btrim(_ifsc)),
+      'status', 'pending'
+    ));
   RETURN true;
 END;
 $$;
@@ -248,6 +265,9 @@ GRANT EXECUTE ON FUNCTION public.miniport_save_owner_bank_details(text,text,text
 GRANT EXECUTE ON FUNCTION public.miniport_verify_tax_profile() TO authenticated;
 
 -- MANUAL OWNER SETUP REQUIRED AFTER PILOT:
+-- Bank changes are requests only. A trusted human must verify the bank proof out-of-band,
+-- then manually copy the pending request into miniport_owner_bank_details and mark it approved.
+-- Never auto-activate a request from this RPC; this is an intentional settlement-takeover safeguard.
 -- INSERT INTO public.miniport_owner_control(singleton, owner_user_id, configured_at, configured_by)
 -- VALUES (true, '<verified-auth-user-uuid>', now(), '<verified-auth-user-uuid>');
 -- Never replace the placeholder until the business owner identity is independently verified.
