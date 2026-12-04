@@ -31,7 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
-import { buildInvoiceHtml, openInvoice } from "@/lib/invoice";
+import { buildPaymentReceiptHtml, openInvoice } from "@/lib/invoice";
 import { TripDetailDialog } from "@/components/booking/TripDetailDialog";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/_authenticated/orders")({
       { property: "og:title", content: "My orders — MiniPort" },
       {
         property: "og:description",
-        content: "Track past and active mini-truck bookings, download tax invoices and book again.",
+        content: "Track past and active mini-truck bookings, download payment receipts and book again.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -147,7 +147,7 @@ function OrdersPage() {
 
   const downloadInvoice = (b: (typeof all)[number]) => {
     const ok = openInvoice(
-      buildInvoiceHtml(
+      buildPaymentReceiptHtml(
         b,
         { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
         vehicleLabel(b.vehicle_type),
