@@ -28,8 +28,8 @@ export function LegalConsentCard({ userId }: { userId: string }) {
           Could not check policy acceptance
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          MiniPort could not verify whether you accepted the current Terms & Privacy Policy.
-          Your acceptance has not been assumed. Please retry.
+          MiniPort could not verify whether you accepted the current Terms & Privacy Policy. Your
+          acceptance has not been assumed. Please retry.
         </p>
         <Button className="mt-3" variant="outline" onClick={() => void consent.refetch()}>
           Retry
@@ -73,8 +73,8 @@ export function LegalConsentCard({ userId }: { userId: string }) {
         >
           Privacy Policy
         </a>{" "}
-        have not been accepted in their current published versions on this account yet. Please
-        read and accept them.
+        have not been accepted in their current published versions on this account yet. Please read
+        and accept them.
       </p>
       <Button className="mt-3" onClick={accept} disabled={busy}>
         {busy ? "Saving…" : "I accept"}
