@@ -30,4 +30,10 @@
 - Driver sender/receiver calls use participant-scoped pickup/drop stop contacts with a historical-note fallback; only intermediate stops enter the stop-verification workflow, so endpoint contacts cannot block completion.
 
 - Admin auth is isolated: `/admin` runs `ssr:false` + `beforeLoad` server role check (getAdminSetupState) and redirects to `/admin/login`; admin screens link to no customer/driver page and admin logout goes to `/admin/login`. Why: separate staff entry point, no cached-role trust.
+- Payment receipts must be issued only for completed bookings with confirmed payment_status = paid; receipt HTML is neutral and must not calculate or claim GST until a verified, CA-confirmed tax profile and compliant server-issued invoice flow exist.
+- Legal document editing is draft-first. Only the independently verified owner may publish Terms or Privacy; published policy versions are server-generated and consent must be checked against those current versions.
+- Settlement bank changes are always pending requests and require out-of-band proof review. Never let ordinary admins, customers, drivers or public APIs overwrite the active business settlement account.
+- GST and owner/legal storage SQL remains under .lovable/post-pilot/ until the Faridabad pilot ends. Never apply it to the shared live pilot database without explicit owner approval and preflight review.
+- Use the shared personNameSchema, indianMobileSchema, vehicleNumberSchema and gstinSchema for new forms and repeat validation in server functions. Normalize Indian vehicle plates to uppercase and support BH series.
+
 - Form input rules live in `src/lib/validation.ts` and failed-request toasts go through `toastError` in `src/lib/errors.ts`; matching DB checks wait in `.lovable/post-pilot/input-limits.sql` until the pilot ends. Why: one rule set, no raw server errors, shared live DB.
