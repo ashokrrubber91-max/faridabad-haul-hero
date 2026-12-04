@@ -16,6 +16,7 @@ export function LegalConsentCard({ userId }: { userId: string }) {
   const consent = useQuery({
     queryKey: ["consent", userId, TERMS_VERSION],
     queryFn: () => hasCurrentConsent(userId),
+    staleTime: 5 * 60_000,
   });
 
   if (done) return null;
