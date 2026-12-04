@@ -18,7 +18,7 @@ import {
   useAuth,
 } from "@/hooks/useAuth";
 import { recordConsent } from "@/lib/legal";
-import { indianMobileSchema } from "@/lib/validation";
+import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 import { checkReferralCode, startPhoneOtp, verifyPhoneOtp } from "@/lib/phone-auth.functions";
 import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
 
@@ -505,7 +505,8 @@ function SignUpForm({
 
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim().length < 2) return toast.error("Enter your name");
+    const nameCheck = personNameSchema.safeParse(name);
+    if (!nameCheck.success) return toast.error(nameCheck.error.issues[0]?.message ?? "Enter a valid name");
     if (!indianMobileSchema.safeParse(phone).success) {
       toast.error("Enter a valid 10-digit mobile number");
       return;
@@ -550,7 +551,7 @@ function SignUpForm({
           phone: normalisePhone(phone),
           code,
           intent: "signup",
-          name: name.trim(),
+          name: personNameSchema.parse(name),
           acceptedTerms: agreed,
           referralCode: referralCode || undefined,
           requestedRole: role,
@@ -656,7 +657,7 @@ function SignUpForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          maxLength={60}
+          maxLength={80}
         />
       </div>
       <div>
