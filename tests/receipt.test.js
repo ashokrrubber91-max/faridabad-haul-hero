@@ -6,6 +6,7 @@ describe("payment receipt", () => {
     const html = buildPaymentReceiptHtml(
       {
         id: "booking-12345678",
+        status: "completed",
         created_at: "2026-12-04T10:00:00.000Z",
         pickup_address: "Sector 25, Faridabad",
         drop_address: "NIT Faridabad",
@@ -36,6 +37,7 @@ describe("payment receipt", () => {
       buildPaymentReceiptHtml(
         {
           id: "booking-12345678",
+        status: "completed",
           created_at: "2026-12-04T10:00:00.000Z",
           pickup_address: "Sector 25",
           drop_address: "NIT",
@@ -47,13 +49,34 @@ describe("payment receipt", () => {
         { name: "Ravi Kumar", phone: "9876543210" },
         "Tata Ace",
       ),
-    ).toThrow("A payment receipt is available only after payment is confirmed");
+    ).toThrow("A payment receipt is available only for completed, paid bookings");
+  });
+
+  test("refuses receipts for bookings that are not completed", () => {
+    expect(() =>
+      buildPaymentReceiptHtml(
+        {
+          id: "booking-12345678",
+          status: "cancelled",
+          created_at: "2026-12-04T10:00:00.000Z",
+          pickup_address: "Sector 25",
+          drop_address: "NIT",
+          vehicle_type: "tata_ace",
+          distance_km: 1,
+          fare: 100,
+          payment_status: "paid",
+        },
+        { name: "Ravi Kumar", phone: "9876543210" },
+        "Tata Ace",
+      ),
+    ).toThrow("A payment receipt is available only for completed, paid bookings");
   });
 
   test("escapes customer and route text before inserting it into the receipt", () => {
     const html = buildPaymentReceiptHtml(
       {
         id: "booking-12345678",
+        status: "completed",
         created_at: "2026-12-04T10:00:00.000Z",
         pickup_address: "<script>alert(1)</script>",
         drop_address: "NIT",
