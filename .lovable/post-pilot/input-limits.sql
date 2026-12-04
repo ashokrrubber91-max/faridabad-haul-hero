@@ -3,9 +3,9 @@
 -- Before VALIDATE, run a violating-row report and resolve the six known legacy phone values.
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_name_len
-    CHECK (length(btrim(name)) BETWEEN 1 AND 80) NOT VALID,
+    CHECK (length(btrim(name)) BETWEEN 2 AND 80) NOT VALID,
   ADD CONSTRAINT profiles_phone_format
-    CHECK (phone ~ '^(\\+?91)?[6-9][0-9]{9}$') NOT VALID;
+    CHECK (phone ~ '^([+]?91)?[6-9][0-9]{9}$') NOT VALID;
 
 ALTER TABLE public.driver_kyc
   ADD CONSTRAINT driver_kyc_full_name_len
@@ -35,7 +35,7 @@ ALTER TABLE public.driver_bank_accounts
 
 ALTER TABLE public.saved_addresses
   ADD CONSTRAINT saved_addresses_contact_phone_format
-    CHECK (contact_phone IS NULL OR contact_phone ~ '^(\\+?91)?[6-9][0-9]{9}$') NOT VALID;
+    CHECK (contact_phone IS NULL OR contact_phone ~ '^([+]?91)?[6-9][0-9]{9}$') NOT VALID;
 
 -- SECURITY REVIEW ONLY (not applied):
 -- apply_booking_wallet_deduction is SECURITY DEFINER and accepts caller-supplied
