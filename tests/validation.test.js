@@ -4,6 +4,7 @@ import {
   gstinChecksumValid,
   gstinSchema,
   ifscSchema,
+  indianMobileSchema,
   normalizeIndianMobile,
   normalizeVehicleNumber,
   personNameSchema,
@@ -33,7 +34,7 @@ describe("input rules", () => {
   });
   test("GSTIN format and Luhn mod-36 checksum are validated", () => {
     expect(gstinChecksumValid("27AABCU9603R1ZN")).toBe(true);
-    expect(gstinSchema.safeParse("27 AAACR5055K1ZN").success).toBe(true);
+    expect(gstinSchema.safeParse("27 AABCU9603R1ZN").success).toBe(true);
     expect(gstinSchema.safeParse("27AABCU9603R1ZX").success).toBe(false);
     expect(gstinSchema.safeParse("INVALID").success).toBe(false);
   });
