@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { firstIssue, gstinSchema } from "@/lib/validation";
 
 type RpcResult = { data: unknown; error: { message: string } | null };
 type RpcArgs = Record<string, unknown>;
@@ -118,6 +119,20 @@ export function BusinessTaxAdminTab() {
   }, []);
 
   const saveTax = async () => {
+    const gstinCheck = gstinSchema.safeParse(tax.gstin);
+    if (!gstinCheck.success) return toast.error(firstIssue(gstinCheck));
+    if (gstinCheck.data.slice(0, 2) !== tax.state_code)
+      return toast.error("GST state code must match the first two GSTIN characters");
+    if (!/^\\d{4,8}$/.test(tax.sac))
+      return toast.error("SAC must contain 4 to 8 digits");
+    if (![0, 5, 12, 18, 28, 40].includes(Number(tax.gst_rate)))
+      return toast.error("Choose a GST rate from the allowed list after CA confirmation");
+    if (tax.legal_name.trim().length < 2 || tax.legal_name.trim().length > 160)
+      return toast.error("Legal business name must be 2 to 160 characters");
+    if (tax.registered_address.trim().length < 5 || tax.registered_address.trim().length > 500)
+      return toast.error("Registered address must be 5 to 500 characters");
+    if (!/^[A-Z0-9/-]{1,12}$/.test(tax.invoice_prefix.toUpperCase()))
+      return toast.error("Invoice prefix must be 1 to 12 letters, digits, / or -");
     setSaving("tax");
     const result = await callRpc("miniport_save_business_tax_profile", {
       _legal_name: tax.legal_name,
