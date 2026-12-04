@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 type RpcResult = { data: unknown; error: { message: string } | null };
 type RpcArgs = Record<string, unknown>;
+
 const callRpc = (name: string, args?: RpcArgs): Promise<RpcResult> =>
   (supabase.rpc as unknown as (fn: string, params?: RpcArgs) => Promise<RpcResult>)(name, args);
 
@@ -33,6 +34,15 @@ const emptyTax: TaxForm = {
   invoice_prefix: "MP",
 };
 
+const taxFields = [
+  ["legal_name", "Legal business name"],
+  ["gstin", "GSTIN"],
+  ["state_code", "GST state code"],
+  ["sac", "SAC"],
+  ["gst_rate", "GST rate (%)"],
+  ["invoice_prefix", "Invoice prefix"],
+] as const;
+
 export function BusinessTaxAdminTab() {
   const [tax, setTax] = useState<TaxForm>(emptyTax);
   const [terms, setTerms] = useState("");
@@ -49,10 +59,15 @@ export function BusinessTaxAdminTab() {
     let active = true;
     const load = async () => {
       const taxResult = await callRpc("miniport_get_business_tax_profile");
-      const termsResult = await callRpc("miniport_get_legal_document", { _document_key: "terms" });
-      const privacyResult = await callRpc("miniport_get_legal_document", { _document_key: "privacy" });
+      const termsResult = await callRpc("miniport_get_legal_document", {
+        _document_key: "terms",
+      });
+      const privacyResult = await callRpc("miniport_get_legal_document", {
+        _document_key: "privacy",
+      });
       const bankResult = await callRpc("miniport_get_owner_bank_details");
       if (!active) return;
+
       const taxData = taxResult.data as Partial<TaxForm> | null;
       if (!taxResult.error && taxData) {
         setTax({
@@ -88,6 +103,7 @@ export function BusinessTaxAdminTab() {
       setStorageReady(!taxResult.error && !termsResult.error && !privacyResult.error);
       setLoading(false);
     };
+
     void load();
     return () => {
       active = false;
@@ -108,7 +124,9 @@ export function BusinessTaxAdminTab() {
     });
     setSaving(null);
     if (result.error) return toast.error(result.error.message);
-    toast.success("Business and tax details saved. Tax invoicing remains disabled until owner verification.");
+    toast.success(
+      "Business and tax details saved. Tax invoicing remains disabled until owner verification.",
+    );
   };
 
   const saveDocument = async (key: "terms" | "privacy", content: string) => {
@@ -142,7 +160,9 @@ export function BusinessTaxAdminTab() {
     toast.success("Tax profile marked verified by the business owner");
   };
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading protected business settings…</p>;
+  if (loading) {
+    return <p className="text-sm text-muted-foreground">Loading protected business settings…</p>;
+  }
 
   return (
     <div className="space-y-6">
@@ -153,6 +173,7 @@ export function BusinessTaxAdminTab() {
           have been made by this screen.
         </div>
       )}
+
       <section className="space-y-4 rounded-lg border p-4">
         <div>
           <h3 className="font-semibold text-secondary">Business &amp; Tax details</h3>
@@ -162,26 +183,37 @@ export function BusinessTaxAdminTab() {
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {([
-            ["legal_name", "Legal business name"],
-            ["gstin", "GSTIN"],
-            ["state_code", "GST state code"],
-            ["sac", "SAC"],
-            ["gst_rate", "GST rate (%)"],
-            ["invoice_prefix", "Invoice prefix"],
-          ] as const).map(([key, label]) => (
+          {taxFields.map(([key, label]) => (
             <div key={key} className="space-y-1">
               <Label htmlFor={key}>{label}</Label>
-              <Input id={key} value={tax[key]} onChange={(e) => setTax((old) => ({ ...old, [key]: e.target.value }))} />
+              <Input
+                id={key}
+                value={tax[key]}
+                onChange={(event) =>
+                  setTax((old) => ({ ...old, [key]: event.target.value }))
+                }
+              />
             </div>
           ))}
           <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="registered_address">Registered business address</Label>
-            <Textarea id="registered_address" value={tax.registered_address} onChange={(e) => setTax((old) => ({ ...old, registered_address: e.target.value }))} />
+            <Textarea
+              id="registered_address"
+              value={tax.registered_address}
+              onChange={(event) =>
+                setTax((old) => ({ ...old, registered_address: event.target.value }))
+              }
+            />
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={tax.gst_inclusive} onChange={(e) => setTax((old) => ({ ...old, gst_inclusive: e.target.checked }))} />
+          <input
+            type="checkbox"
+            checked={tax.gst_inclusive}
+            onChange={(event) =>
+              setTax((old) => ({ ...old, gst_inclusive: event.target.checked }))
+            }
+          />
           GST is included in the fare (confirm with CA)
         </label>
         <Button disabled={!storageReady || saving !== null} onClick={() => void saveTax()}>
@@ -193,16 +225,42 @@ export function BusinessTaxAdminTab() {
         <div>
           <h3 className="font-semibold text-secondary">Bank settlement details</h3>
           <p className="text-xs text-muted-foreground">
-            Only the independently verified business owner can view or change these details.
-            Admin access alone is not sufficient.
+            Only the independently verified business owner can view or change these details. Admin
+            access alone is not sufficient.
           </p>
         </div>
         {ownerVerified ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label htmlFor="settlement-account">Bank account number</Label><Input id="settlement-account" inputMode="numeric" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="settlement-bank">Bank name</Label><Input id="settlement-bank" value={bankName} onChange={(e) => setBankName(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="settlement-ifsc">IFSC code</Label><Input id="settlement-ifsc" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} /></div>
-            <div className="sm:col-span-2"><Button disabled={saving !== null} onClick={() => void saveBank()}>{saving === "bank" ? "Saving…" : "Save bank details"}</Button></div>
+            <div className="space-y-1">
+              <Label htmlFor="settlement-account">Bank account number</Label>
+              <Input
+                id="settlement-account"
+                inputMode="numeric"
+                value={accountNumber}
+                onChange={(event) => setAccountNumber(event.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="settlement-bank">Bank name</Label>
+              <Input
+                id="settlement-bank"
+                value={bankName}
+                onChange={(event) => setBankName(event.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="settlement-ifsc">IFSC code</Label>
+              <Input
+                id="settlement-ifsc"
+                value={ifsc}
+                onChange={(event) => setIfsc(event.target.value.toUpperCase())}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Button disabled={saving !== null} onClick={() => void saveBank()}>
+                {saving === "bank" ? "Saving…" : "Save bank details"}
+              </Button>
+            </div>
           </div>
         ) : (
           <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
@@ -216,19 +274,33 @@ export function BusinessTaxAdminTab() {
       <section className="space-y-3 rounded-lg border p-4">
         <div>
           <h3 className="font-semibold text-secondary">Terms &amp; Conditions editor</h3>
-          <p className="text-xs text-muted-foreground">Plain text editor. Review legal wording before publishing a policy change.</p>
+          <p className="text-xs text-muted-foreground">
+            Plain text editor. Review legal wording before publishing a policy change.
+          </p>
         </div>
-        <Textarea rows={10} value={terms} onChange={(e) => setTerms(e.target.value)} />
-        <Button disabled={!storageReady || saving !== null} onClick={() => void saveDocument("terms", terms)}>{saving === "terms" ? "Saving…" : "Save Terms & Conditions"}</Button>
+        <Textarea rows={10} value={terms} onChange={(event) => setTerms(event.target.value)} />
+        <Button
+          disabled={!storageReady || saving !== null}
+          onClick={() => void saveDocument("terms", terms)}
+        >
+          {saving === "terms" ? "Saving…" : "Save Terms & Conditions"}
+        </Button>
       </section>
 
       <section className="space-y-3 rounded-lg border p-4">
         <div>
           <h3 className="font-semibold text-secondary">Privacy Policy editor</h3>
-          <p className="text-xs text-muted-foreground">Plain text editor. Do not publish until processors and retention details are confirmed.</p>
+          <p className="text-xs text-muted-foreground">
+            Plain text editor. Do not publish until processors and retention details are confirmed.
+          </p>
         </div>
-        <Textarea rows={10} value={privacy} onChange={(e) => setPrivacy(e.target.value)} />
-        <Button disabled={!storageReady || saving !== null} onClick={() => void saveDocument("privacy", privacy)}>{saving === "privacy" ? "Saving…" : "Save Privacy Policy"}</Button>
+        <Textarea rows={10} value={privacy} onChange={(event) => setPrivacy(event.target.value)} />
+        <Button
+          disabled={!storageReady || saving !== null}
+          onClick={() => void saveDocument("privacy", privacy)}
+        >
+          {saving === "privacy" ? "Saving…" : "Save Privacy Policy"}
+        </Button>
       </section>
 
       <section className="rounded-lg border border-amber-300 p-4">
@@ -238,7 +310,11 @@ export function BusinessTaxAdminTab() {
           verified legal identity and registered address. It must not be enabled just because a
           GSTIN was entered.
         </p>
-        <Button variant="outline" disabled={!ownerVerified || saving !== null} onClick={() => void verifyTax()}>
+        <Button
+          variant="outline"
+          disabled={!ownerVerified || saving !== null}
+          onClick={() => void verifyTax()}
+        >
           {saving === "verify" ? "Verifying…" : "Owner verification"}
         </Button>
       </section>
