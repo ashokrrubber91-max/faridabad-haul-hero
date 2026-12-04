@@ -148,6 +148,11 @@ function AuthPage() {
             ? `Testing mode is active — universal OTP ${TEST_OTP}`
             : "Password sign-in is available now."}
         </p>
+        <footer className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <a href="/terms.html" className="underline">Terms &amp; Conditions</a>
+          <a href="/privacy.html" className="underline">Privacy Policy</a>
+          <a href="/delete-account.html" className="underline">Delete account</a>
+        </footer>
       </main>
     </div>
   );
