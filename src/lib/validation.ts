@@ -40,16 +40,14 @@ export function normalizeVehicleNumber(value: string): string | null {
   return null;
 }
 
-export const vehicleNumberSchema = z
-  .string()
-  .transform((v, ctx) => {
-    const n = normalizeVehicleNumber(v);
-    if (!n) {
-      ctx.addIssue({ code: "custom", message: "Enter a valid vehicle number, e.g. HR51AB1234" });
-      return z.NEVER;
-    }
-    return n;
-  });
+export const vehicleNumberSchema = z.string().transform((v, ctx) => {
+  const n = normalizeVehicleNumber(v);
+  if (!n) {
+    ctx.addIssue({ code: "custom", message: "Enter a valid vehicle number, e.g. HR51AB1234" });
+    return z.NEVER;
+  }
+  return n;
+});
 
 export const indianMobileSchema = z.string().transform((v, ctx) => {
   const n = normalizeIndianMobile(v);
