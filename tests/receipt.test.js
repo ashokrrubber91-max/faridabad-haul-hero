@@ -14,6 +14,7 @@ describe("payment receipt", () => {
         fare: 500,
         final_fare: 475,
         payment_method: "upi",
+        payment_status: "paid",
       },
       { name: "Ravi Kumar", phone: "9876543210" },
       "Tata Ace",
