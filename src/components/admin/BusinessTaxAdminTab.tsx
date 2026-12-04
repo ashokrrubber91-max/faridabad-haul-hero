@@ -37,6 +37,19 @@ const emptyTax: TaxForm = {
   ca_confirmed: false,
 };
 
+async function loadStaticPolicy(path: string): Promise<string> {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) return "";
+    const html = await response.text();
+    const document = new DOMParser().parseFromString(html, "text/html");
+    document.querySelector("#owner-confirmation")?.remove();
+    return document.body.innerText.trim();
+  } catch {
+    return "";
+  }
+}
+
 const taxFields = [
   ["legal_name", "Legal business name"],
   ["gstin", "GSTIN"],
@@ -89,12 +102,14 @@ export function BusinessTaxAdminTab() {
       }
       if (!termsResult.error) {
         const value = termsResult.data as { content?: string; published?: boolean } | null;
-        setTerms(value?.content ?? "");
+        const savedContent = value?.content?.trim() ?? "";
+        setTerms(savedContent || (await loadStaticPolicy("/terms.html")));
         setTermsPublished(value?.published === true);
       }
       if (!privacyResult.error) {
         const value = privacyResult.data as { content?: string; published?: boolean } | null;
-        setPrivacy(value?.content ?? "");
+        const savedContent = value?.content?.trim() ?? "";
+        setPrivacy(savedContent || (await loadStaticPolicy("/privacy.html")));
         setPrivacyPublished(value?.published === true);
       }
       if (!bankResult.error) {
