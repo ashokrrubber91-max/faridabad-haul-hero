@@ -31,6 +31,25 @@ describe("payment receipt", () => {
     expect(html).not.toMatch(/SAC|CGST|SGST|GST is charged|@ 2\.5%|@ 5%/i);
   });
 
+  test("refuses to build a receipt before payment is confirmed", () => {
+    expect(() =>
+      buildPaymentReceiptHtml(
+        {
+          id: "booking-12345678",
+          created_at: "2026-12-04T10:00:00.000Z",
+          pickup_address: "Sector 25",
+          drop_address: "NIT",
+          vehicle_type: "tata_ace",
+          distance_km: 1,
+          fare: 100,
+          payment_status: "pending",
+        },
+        { name: "Ravi Kumar", phone: "9876543210" },
+        "Tata Ace",
+      ),
+    ).toThrow("A payment receipt is available only after payment is confirmed");
+  });
+
   test("escapes customer and route text before inserting it into the receipt", () => {
     const html = buildPaymentReceiptHtml(
       {
@@ -42,6 +61,7 @@ describe("payment receipt", () => {
         distance_km: 1,
         fare: 100,
         payment_method: "cod",
+        payment_status: "paid",
       },
       { name: "<b>Ravi</b>", phone: "9876543210" },
       "Tata Ace",
