@@ -113,6 +113,11 @@ function Index() {
             </div>
           </div>
         </section>
+        <footer className="mt-10 flex flex-wrap justify-center gap-x-5 gap-y-2 pb-6 text-xs text-muted-foreground">
+          <a href="/terms.html" className="underline">Terms &amp; Conditions</a>
+          <a href="/privacy.html" className="underline">Privacy Policy</a>
+          <a href="/delete-account.html" className="underline">Delete account</a>
+        </footer>
       </main>
     </div>
   );
