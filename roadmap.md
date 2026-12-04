@@ -157,3 +157,14 @@
 
 - [x] Offline 10,000-user simulation (`bun run simulate:rides`) + tests/ride-lifecycle-simulation.test.js — 40/40 tests pass, 0 rule violations.
 - [ ] Real backend load test — blocked: needs a separate test database (preview and live share one backend).
+
+
+## CI verification — 4 December 2026 (branch head dae6802)
+
+- TypeScript typecheck: PASS.
+- Unit tests: PASS — 78 tests, 0 failures, 168 assertions.
+- ESLint: PASS — warning count remains within the workflow threshold.
+- Production build: PASS.
+- Dependency audit: BLOCKED — 3 existing transitive dependency advisories remain: cross-spawn (1 critical, 1 high) and ws (1 high). No dependency overrides or lockfile changes were made because this work was scoped to no package additions and the lockfile must be regenerated/tested safely.
+- Live Supabase migration: NOT APPLIED.
+- Authenticated customer/driver/admin UI walkthrough and read-only database security audit: NOT RUN; no dedicated test account was available in this GitHub-only session.
