@@ -1,5 +1,6 @@
 export type InvoiceBooking = {
   id: string;
+  status: string;
   created_at: string;
   pickup_address: string;
   drop_address: string;
@@ -30,8 +31,8 @@ export function buildPaymentReceiptHtml(
   party: InvoiceParty,
   vehicleName: string,
 ): string {
-  if (b.payment_status !== "paid") {
-    throw new Error("A payment receipt is available only after payment is confirmed");
+  if (b.status !== "completed" || b.payment_status !== "paid") {
+    throw new Error("A payment receipt is available only for completed, paid bookings");
   }
   const total = Number(b.final_fare) || Number(b.fare) || 0;
   const paymentMethod =
