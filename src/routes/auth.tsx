@@ -544,6 +544,9 @@ function SignUpForm({
   const verifyAndCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (code.length < 4) return toast.error("Enter the code you received");
+    const nameCheck = personNameSchema.safeParse(name);
+    if (!nameCheck.success)
+      return toast.error(nameCheck.error.issues[0]?.message ?? "Enter a valid name");
     setBusy(true);
     try {
       const res = await verify({
@@ -551,7 +554,7 @@ function SignUpForm({
           phone: normalisePhone(phone),
           code,
           intent: "signup",
-          name: personNameSchema.parse(name),
+          name: nameCheck.data,
           acceptedTerms: agreed,
           referralCode: referralCode || undefined,
           requestedRole: role,
