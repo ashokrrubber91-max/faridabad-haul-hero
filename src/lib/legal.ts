@@ -20,9 +20,8 @@ type VersionRpcResult = {
 };
 
 async function getCurrentPolicyVersions(): Promise<PolicyVersions> {
-  const result = await (supabase.rpc as unknown as (
-    name: string,
-  ) => Promise<VersionRpcResult>)("miniport_get_policy_versions");
+  const rpc = supabase.rpc as unknown as (name: string) => Promise<VersionRpcResult>;
+  const result = await rpc("miniport_get_policy_versions");
 
   // The function is added by the reviewed post-pilot migration. Until then,
   // existing static-policy consent versions remain in force.
@@ -33,14 +32,11 @@ async function getCurrentPolicyVersions(): Promise<PolicyVersions> {
     throw new Error("Could not check current policy versions");
   }
 
-  const value = result.data as
-    | { terms_version?: unknown; privacy_version?: unknown }
-    | null;
+  const value = result.data as { terms_version?: unknown; privacy_version?: unknown } | null;
   return {
     termsVersion:
       typeof value?.terms_version === "string" ? value.terms_version : TERMS_VERSION,
-    privacyVersion:
-      typeof value?.privacy_version === "string" ? value.privacy_version : PRIVACY_VERSION,
+    privacyVersion: typeof value?.privacy_version === "string" ? value.privacy_version : PRIVACY_VERSION,
   };
 }
 
