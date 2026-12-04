@@ -11,12 +11,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import {
-  normalisePhone,
-  PHONE_ERROR,
-  phoneToEmail,
-  useAuth,
-} from "@/hooks/useAuth";
+import { normalisePhone, PHONE_ERROR, phoneToEmail, useAuth } from "@/hooks/useAuth";
 import { recordConsent } from "@/lib/legal";
 import { indianMobileSchema, personNameSchema } from "@/lib/validation";
 import { checkReferralCode, startPhoneOtp, verifyPhoneOtp } from "@/lib/phone-auth.functions";
@@ -506,7 +501,8 @@ function SignUpForm({
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const nameCheck = personNameSchema.safeParse(name);
-    if (!nameCheck.success) return toast.error(nameCheck.error.issues[0]?.message ?? "Enter a valid name");
+    if (!nameCheck.success)
+      return toast.error(nameCheck.error.issues[0]?.message ?? "Enter a valid name");
     if (!indianMobileSchema.safeParse(phone).success) {
       toast.error("Enter a valid 10-digit mobile number");
       return;
