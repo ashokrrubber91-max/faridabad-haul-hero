@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   createFileRoute,
   Outlet,
@@ -34,6 +35,11 @@ function AuthedLayout() {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   };
+
+  // Admin sessions never use the customer/driver portal.
+  useEffect(() => {
+    if (!loading && role === "admin") navigate({ to: "/admin", replace: true });
+  }, [loading, role, navigate]);
 
   const isDualRole = roles.includes("driver") && roles.includes("customer") && role !== "admin";
 

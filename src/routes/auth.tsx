@@ -71,8 +71,13 @@ function AuthPage() {
 
     // Terms acceptance and device permissions run once in the signed-in
     // onboarding dialog, so sign-in only routes the user.
+    // Admin accounts may only sign in through the separate admin login page.
+    if (role === "admin") {
+      void supabase.auth.signOut();
+      toast.error("Admin accounts cannot sign in here. Please use the admin login page.");
+      return;
+    }
     if (search.next) navigate({ to: search.next, replace: true });
-    else if (role === "admin") navigate({ to: "/admin", replace: true });
     else if (role === "driver") navigate({ to: "/driver", replace: true });
     else navigate({ to: "/customer", replace: true });
   }, [user, role, loading, navigate, search.next]);
