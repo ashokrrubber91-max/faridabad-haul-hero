@@ -9,6 +9,7 @@ export type InvoiceBooking = {
   coupon_discount?: number | string | null;
   coins_redeemed?: number | string | null;
   payment_method?: string | null;
+  payment_status?: string | null;
   overtime_charge?: number | string | null;
   loading_overtime_minutes?: number | string | null;
   unloading_overtime_minutes?: number | string | null;
