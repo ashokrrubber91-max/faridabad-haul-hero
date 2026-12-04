@@ -208,9 +208,7 @@ export function BusinessTaxAdminTab() {
           <input
             type="checkbox"
             checked={tax.gst_inclusive}
-            onChange={(event) =>
-              setTax((old) => ({ ...old, gst_inclusive: event.target.checked }))
-            }
+            onChange={(event) => setTax((old) => ({ ...old, gst_inclusive: event.target.checked }))}
           />
           GST is included in the fare (confirm with CA)
         </label>
