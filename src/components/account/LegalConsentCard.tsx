@@ -56,7 +56,7 @@ export function LegalConsentCard({ userId }: { userId: string }) {
       <p className="mt-1 text-sm text-muted-foreground">
         Our{" "}
         <a
-          href="/terms.html"
+          href="/terms"
           target="_blank"
           rel="noreferrer"
           className="font-medium text-primary underline"
@@ -65,7 +65,7 @@ export function LegalConsentCard({ userId }: { userId: string }) {
         </a>{" "}
         and{" "}
         <a
-          href="/privacy.html"
+          href="/privacy"
           target="_blank"
           rel="noreferrer"
           className="font-medium text-primary underline"
