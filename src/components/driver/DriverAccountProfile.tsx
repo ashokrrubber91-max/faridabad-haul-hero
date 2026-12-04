@@ -4,9 +4,9 @@ import { FileImage, Gift, Loader2, Save, ShieldCheck, Truck, Wallet } from "luci
 import { toast } from "sonner";
 import {
   firstIssue,
-  normalizeIndianMobile,
-  normalizeVehicleNumber,
+  indianMobileSchema,
   personNameSchema,
+  vehicleNumberSchema,
 } from "@/lib/validation";
 import { toastError } from "@/lib/errors";
 import { Link } from "@tanstack/react-router";
@@ -72,15 +72,15 @@ export function DriverAccountProfile() {
   const save = async () => {
     if (!user) return;
     const typed = vehicleNumber.trim();
-    const normalized = typed ? normalizeVehicleNumber(typed) : null;
-    if (typed && !normalized) return toast.error("Enter a valid vehicle number, e.g. HR51AB1234");
-    const value = normalized || row?.vehicle_number || "";
+    const vehicleCheck = typed ? vehicleNumberSchema.safeParse(typed) : null;
+    if (vehicleCheck && !vehicleCheck.success) return toast.error(firstIssue(vehicleCheck));
+    const value = vehicleCheck?.success ? vehicleCheck.data : row?.vehicle_number || "";
     const name = pocName.trim();
     const nameCheck = name ? personNameSchema.safeParse(name) : null;
     if (nameCheck && !nameCheck.success) return toast.error(firstIssue(nameCheck));
-    const phoneDigits = pocPhone.trim() ? normalizeIndianMobile(pocPhone) : "";
-    if (phoneDigits === null)
-      return toast.error("Enter a valid 10-digit mobile number (digits only)");
+    const phoneCheck = pocPhone.trim() ? indianMobileSchema.safeParse(pocPhone) : null;
+    if (phoneCheck && !phoneCheck.success) return toast.error(firstIssue(phoneCheck));
+    const phoneDigits = phoneCheck?.success ? phoneCheck.data : "";
     setSaving(true);
     const { error } = await supabase.rpc("driver_update_account_profile", {
       _vehicle_number: value || undefined,
