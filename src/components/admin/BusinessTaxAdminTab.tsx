@@ -149,7 +149,7 @@ export function BusinessTaxAdminTab() {
     });
     setSaving(null);
     if (result.error) return toast.error(result.error.message);
-    toast.success("Owner bank details updated and audited");
+    toast.success("Bank detail change request submitted for manual verification");
   };
 
   const verifyTax = async () => {
