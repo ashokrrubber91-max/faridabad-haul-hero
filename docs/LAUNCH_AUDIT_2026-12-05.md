@@ -13,7 +13,7 @@ The exact Supabase project must be made accessible before the live monitoring er
 ## Monitoring item — not yet verifiable
 
 - No open GitHub issue matching “monitoring” was found in this repository.
-- Latest CI on commit `17bafb4` passed: typecheck, 78 unit tests, lint, production build and high/critical dependency audit. The audit checked 619 packages and found no vulnerabilities at or above the high threshold (three lower-severity advisories remain).
+- Latest CI on commit `45eb99b` passed: typecheck, 78 unit tests, lint, production build and high/critical dependency audit. The audit checked 619 packages and found no vulnerabilities at or above the high threshold (three lower-severity advisories remain).
 - The actual Supabase project logs and health checks could not be read because the configured project is not available through the connected Supabase account.
 - The repository's latest nearest-first migration replaces `accept_booking` with a distance-window-only path and omits the active, unexpired exclusive-offer check, current approved-vehicle recheck, per-driver serialization and OTP stripping that existed in the earlier sequential-offer function. A corrective source migration, `supabase/migrations/20261205110000_restore_dispatch_acceptance_guards.sql`, is now included in this PR with an isolated test plan. It has not been applied or run against a database. The live deployed function remains unverified.
 - Do not apply dispatch migrations or run fixture/concurrency tests against production. Verify the actual target schema first, then test in a disposable Supabase branch.
