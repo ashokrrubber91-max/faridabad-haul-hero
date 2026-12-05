@@ -14,7 +14,9 @@ describe("human support migration safety", () => {
       "support_messages",
       "support_callback_requests",
     ]) {
-      expect(migration.match(new RegExp(`create table if not exists public\\.${table}`, "g"))).toHaveLength(1);
+      expect(
+        migration.match(new RegExp(`create table if not exists public\\.${table}`, "g")),
+      ).toHaveLength(1);
       expect(migration).toContain(`alter table public.${table} enable row level security`);
     }
   });
@@ -36,6 +38,8 @@ describe("human support migration safety", () => {
 
   test("Realtime publication additions are guarded against duplicates", () => {
     expect(migration).toContain("pg_publication_tables");
-    expect(migration.match(/execute 'alter publication supabase_realtime add table/g)).toHaveLength(3);
+    expect(migration.match(/execute 'alter publication supabase_realtime add table/g)).toHaveLength(
+      3,
+    );
   });
 });
