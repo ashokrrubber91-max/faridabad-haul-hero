@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   cleanText,
+  gstinChecksumValid,
+  gstinSchema,
   ifscSchema,
   normalizeIndianMobile,
   normalizeVehicleNumber,
@@ -21,6 +23,12 @@ describe("input rules", () => {
     expect(normalizeVehicleNumber("hr 51 ab 1234")).toBe("HR51AB1234");
     expect(normalizeVehicleNumber("DL1C1234")).toBe("DL1C1234");
     expect(normalizeVehicleNumber("ABCD")).toBeNull();
+  });
+  test("GSTIN format and Luhn mod-36 checksum are validated", () => {
+    expect(gstinChecksumValid("27AABCU9603R1ZN")).toBe(true);
+    expect(gstinSchema.safeParse("27 AABCU9603R1ZN").success).toBe(true);
+    expect(gstinSchema.safeParse("27AABCU9603R1ZX").success).toBe(false);
+    expect(gstinSchema.safeParse("INVALID").success).toBe(false);
   });
   test("wallet amounts must be above zero and within limits", () => {
     expect(walletAmountError("0")).not.toBeNull();
