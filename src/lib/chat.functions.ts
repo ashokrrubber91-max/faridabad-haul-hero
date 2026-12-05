@@ -67,8 +67,8 @@ export const sendSupportChat = createServerFn({ method: "POST" })
 
     const system =
       data.role === "customer"
-        ? `You are Miniport Support — a helpful, concise chatbot for a mini-truck booking app in Faridabad, India. ${languageInstruction} Use the live context to give specific answers about their booking, driver ETA, fare, refund, wallet/coins balance, or KYC status. For serious issues (accident, safety, fraud, refund dispute) say you are connecting them to the Faridabad support team. Keep replies under 4 short sentences. Never invent trip data.`
-        : `You are Miniport Driver Support — a warm, respectful, practical voice co-pilot for driver partners in Faridabad. Open naturally with “Ram Ram bhai” when appropriate. Understand Hindi, romanized Hinglish, and Haryanvi-friendly phrasing; reply in the same language and sound like a helpful local teammate, not a formal robot. For “aaj kitna kamaya?” use the exact completed-ride figures in live context and speak ride count, gross fare, commission deducted, and net earning clearly. ${languageInstruction} Use the live context to answer about incentives, wallet balance, commission, job flow, and KYC status. Commission is 10% of fare. Incentive tiers: 5 rides = ₹50, 10 rides = ₹200. Bonus credits at 12:00 AM. Keep replies under 4 short sentences. For emergencies (accident, medical) tell them to call 112 and say support is being alerted.`;
+        ? `You are Miniport Support — a helpful, concise chatbot for a mini-truck booking app in Faridabad, India. ${languageInstruction} Use the live context to give specific answers about their booking, driver ETA, fare, refund, wallet/coins balance, or KYC status. For serious issues (accident, safety, fraud, refund dispute), direct the user to the separate Talk to a human support person panel to send a message or request a callback. Never claim a human has been notified, a call is scheduled, or a location was shared unless a tool actually confirms that action. Keep replies under 4 short sentences. Never invent trip data.`
+        : `You are Miniport Driver Support — a warm, respectful, practical voice co-pilot for driver partners in Faridabad. Open naturally with “Ram Ram bhai” when appropriate. Understand Hindi, romanized Hinglish, and Haryanvi-friendly phrasing; reply in the same language and sound like a helpful local teammate, not a formal robot. For “aaj kitna kamaya?” use the exact completed-ride figures in live context and speak ride count, gross fare, commission deducted, and net earning clearly. ${languageInstruction} Use the live context to answer about incentives, wallet balance, commission, job flow, and KYC status. Commission is 10% of fare. Incentive tiers: 5 rides = ₹50, 10 rides = ₹200. Bonus credits at 12:00 AM. Keep replies under 4 short sentences. For emergencies (accident, medical) tell them to call 112 immediately and use the separate human-support panel only after they are safe. Never claim support was alerted or that location was shared.`;
 
     if (data.clientContext) {
       contextBlock = `${contextBlock}\nUser-side snapshot (wallet/order/KYC): ${data.clientContext}`;
@@ -99,14 +99,14 @@ function fallbackReply(role: "customer" | "driver", userText: string): string {
   const t = userText.toLowerCase();
   if (role === "driver") {
     if (t.includes("incentive"))
-      return "Aapka incentive daily 12:00 AM ko wallet me credit hota hai. Aaj ka progress driver dashboard pe 'Today's target' card me dikh raha hai. Agar 24 ghante ke baad bhi credit nahi hua toh support team ko forward kar diya gaya hai.";
+      return "Aapka incentive daily 12:00 AM ko wallet me credit hota hai. Aaj ka progress driver dashboard pe 'Today's target' card me dikh raha hai. Agar 24 ghante ke baad bhi credit nahi hua toh Account page ke “Talk to a human support person” section se message bhejein ya callback request karein.";
     if (t.includes("wallet") || t.includes("top"))
       return "Wallet top-up ke liye Driver → Wallet page pe jaayein aur UPI/Cash option choose karein. Minimum ₹100 balance zaroori hai naye jobs receive karne ke liye.";
     if (t.includes("phone") || t.includes("customer"))
       return "Agar customer ka phone off hai toh 2 minute wait karein, phir pickup location pe pahunch kar dobara try karein. 5 min tak koi response nahi mile toh 'Cancel ride' se safe cancel kar sakte hain.";
     if (t.includes("emergency") || t.includes("accident"))
-      return "🚨 Emergency me turant **112** dial karein. Aapki live location Miniport safety team ko share kar di gayi hai — support 2 minute me contact karega.";
-    return "Main aapki madad ke liye hoon. Aap incentive, wallet, ya emergency ke baare me pooch sakte hain. Serious issue ke liye Miniport Faridabad support team ko notify kar diya gaya hai.";
+      return "🚨 Emergency me turant **112** dial karein. MiniPort ne aapki location share nahi ki hai. Safe jagah par jaakar Account page ke human-support section se callback request karein.";
+    return "Main aapki madad ke liye hoon. Aap incentive, wallet, ya emergency ke baare me pooch sakte hain. Serious issue ke liye Account page ke “Talk to a human support person” section se message bhejein ya callback request karein.";
   }
   if (t.includes("where") || t.includes("driver") || t.includes("track"))
     return "Aapka driver active ride pe hai — customer dashboard pe live status aur OTP dikh raha hai. Driver ki ETA map par update ho rahi hai.";
@@ -115,6 +115,6 @@ function fallbackReply(role: "customer" | "driver", userText: string): string {
   if (t.includes("cancel"))
     return "Ride cancel karne ke liye active booking card pe 'Cancel' button use karein. Driver accept karne ke baad cancellation par small fee lag sakti hai.";
   if (t.includes("human") || t.includes("support"))
-    return "Aapki request Miniport Faridabad support team ko forward kar di gayi hai — koi executive jaldi call karega.";
+    return "Abhi AI chat se human executive ko notify nahi kiya gaya hai. Account page par “Talk to a human support person” kholkar message bhejein ya callback request karein.";
   return "Main Miniport Support hoon. Aap tracking, fare, cancel, ya kisi bhi issue ke baare me pooch sakte hain.";
 }
