@@ -2146,6 +2146,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      support_contact_settings: {
+        Row: { id: boolean; customer_support_name: string | null; customer_support_email: string | null; customer_support_phone: string | null; grievance_officer_name: string | null; grievance_officer_designation: string | null; grievance_officer_email: string | null; grievance_officer_phone: string | null; is_published: boolean; updated_by: string | null; updated_at: string };
+        Insert: { id?: boolean; customer_support_name?: string | null; customer_support_email?: string | null; customer_support_phone?: string | null; grievance_officer_name?: string | null; grievance_officer_designation?: string | null; grievance_officer_email?: string | null; grievance_officer_phone?: string | null; is_published?: boolean; updated_by?: string | null; updated_at?: string };
+        Update: { id?: boolean; customer_support_name?: string | null; customer_support_email?: string | null; customer_support_phone?: string | null; grievance_officer_name?: string | null; grievance_officer_designation?: string | null; grievance_officer_email?: string | null; grievance_officer_phone?: string | null; is_published?: boolean; updated_by?: string | null; updated_at?: string };
+        Relationships: [];
+      };
+      support_conversations: {
+        Row: { id: string; user_id: string; user_role: string; subject: string; status: string; assigned_admin_id: string | null; last_message_at: string; created_at: string; updated_at: string };
+        Insert: { id?: string; user_id: string; user_role: string; subject?: string; status?: string; assigned_admin_id?: string | null; last_message_at?: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; user_id?: string; user_role?: string; subject?: string; status?: string; assigned_admin_id?: string | null; last_message_at?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: { id: string; conversation_id: string; sender_id: string; sender_role: string; body: string; created_at: string };
+        Insert: { id?: string; conversation_id: string; sender_id: string; sender_role: string; body: string; created_at?: string };
+        Update: { id?: string; conversation_id?: string; sender_id?: string; sender_role?: string; body?: string; created_at?: string };
+        Relationships: [];
+      };
+      support_callback_requests: {
+        Row: { id: string; conversation_id: string; requester_id: string; phone_number: string; issue_summary: string; status: string; created_at: string; updated_at: string };
+        Insert: { id?: string; conversation_id: string; requester_id: string; phone_number: string; issue_summary: string; status?: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; conversation_id?: string; requester_id?: string; phone_number?: string; issue_summary?: string; status?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
