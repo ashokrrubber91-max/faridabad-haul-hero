@@ -1,76 +1,90 @@
 # MiniPort launch audit — 5 December 2026
 
-**Scope:** source and repository review only. This document records code/document findings and previously documented read-only live checks. No production database query, mutation, migration, deployment, account creation, booking, payment, or GPS write was performed for this review.
+**Scope:** GitHub source, Lovable project metadata and repository configuration review. No production database mutation, migration, account creation, booking, payment, GPS write, deployment or publication was performed.
 
-## Monitoring item: driver acceptance / sequential dispatch
+## Critical access qualification
 
-**Finding:** The repository roadmap records a dispatch regression: the nearest-first acceptance path retained distance-window enforcement, but did not preserve the earlier exclusive-offer/settlement checks and does not re-check the approved vehicle at acceptance. The prior read-only live-schema review recorded that `booking_dispatch_offers` and `dispatch_next_driver` were absent in the connected database; the repair migration also references PostGIS columns/functions that were not present in that review.
+The MiniPort Lovable project is `e45d5501-b34b-49ce-866f-d49d7e5639f6`. Its checked-in `supabase/config.toml` identifies the configured Supabase project as `dpxaelivsmszrneyitoy`.
 
-**Cause:** Source migrations and the live database schema are out of sync. The client feed and acceptance RPC cannot safely be treated as sequential exclusive dispatch until the required schema and database function are installed and verified together.
+The currently connected Supabase tool account lists only project `tecubkfkeyllqxwpbvto`; attempts to read `dpxaelivsmszrneyitoy` return a permission error. Therefore **no live database, migration-history, RLS, advisor, cron, edge-log or Postgres-log conclusion in this audit is claimed for MiniPort's actual configured database**. Earlier reads against `tecubkfkeyllqxwpbvto` are not evidence about MiniPort and must not be used for a launch decision.
 
-**Safe disposition:** No frontend bypass, broad driver broadcast, or production migration. The existing draft dispatch work must be reviewed against the exact target schema and tested on an isolated database with two concurrent sessions, vehicle mismatch, expired offer, wallet boundary, KYC/online status and service-zone cases. Only then can a reviewed migration be considered.
+The exact Supabase project must be made accessible before the live monitoring error can be diagnosed or any SQL patch can be considered. No unverified dispatch SQL patch is retained in this PR.
 
-**Additional scheduling gap:** The 4 December launch plan records that `pg_cron` is not enabled, so offer auto-advance and scheduled dispatch automation are not proven to run. A scheduled booking record in the UI is not evidence that a background dispatcher is active.
+## Monitoring item — not yet verifiable
+
+- No open GitHub issue matching “monitoring” was found in this repository.
+- The latest previously completed CI run on commit `51b9041` passed, but later commits in this PR require a fresh run.
+- The actual Supabase project logs and health checks could not be read because the configured project is not available through the connected Supabase account.
+- The repository's dispatch source includes a sequential 20-second offer model. The migration definition for `accept_booking` checks an active, unexpired offer, driver online/KYC status, wallet minimum, service zone and booking row lock. It does not independently re-check the driver's currently approved vehicle at acceptance, and it does not take a shared per-driver lock before checking active trips. These are source-level risks requiring a reviewed database patch and isolated concurrency tests; the live deployed function has not been verified.
+- Do not apply dispatch migrations or run fixture/concurrency tests against production. Verify the actual target schema first, then test in a disposable Supabase branch.
 
 ## Customer audit
 
 | Area | Verified source state | Gap / safe next step |
 |---|---|---|
-| Account and consent | Policy acceptance is checked against stored versions; lookup errors throw and the onboarding flow offers retry. | Keep fail-closed behaviour. Test with a dedicated preview customer account; no account was created for this review. |
-| Booking input | Shared name/mobile validation is used by booking stop-contact schemas and server booking validation. | Run form-level Android tests for invalid/valid names and numbers. Database constraints remain review-only until separately approved. |
-| Booking and tracking | Customer routes support booking, searching/tracking, history, cancellation, rating and rebooking in source. | Authenticated real booking, live GPS, SMS and full lifecycle have not been verified in this review. |
-| Payments | Customer document builder is configured as a payment receipt; tax-invoice generation is gated by a verified tax profile. | Live payment keys/webhook and end-to-end payment reconciliation still need provider verification. Do not enable GST invoices without owner and CA confirmation. |
-| Scheduled booking | The booking path can store a scheduled pickup time. | Background dispatch is not verified; `pg_cron` absence is recorded in the launch plan. |
-| Deletion | In-app deletion exists and is blocked while a trip is open; the public deletion page exists. | Publish a real privacy/support contact and confirm the off-app request process and retention schedule. |
+| Account and consent | The feature branch's consent lookup fails closed and exposes a retry state when the lookup errors. Signup and re-consent call the consent recording path. | Confirm the required RPCs, tables, grants and policies exist in the configured live project. No authenticated customer walkthrough was possible. |
+| Booking input | Shared Unicode name, Indian mobile and vehicle-number schemas are wired into customer booking contacts and the relevant server validators. | Run Android form tests with a dedicated preview customer; no test account was created. |
+| Booking and tracking | Source includes instant/scheduled booking, tracking, history, cancellation, rating, rebooking and customer/driver chat flows. | Live booking lifecycle, tracking, cancellation and realtime chat have not been verified against the configured database. |
+| Payments | The feature branch replaces unverified tax calculations with a paid/completed payment receipt. | Verify payment keys, webhook signatures and reconciliation in provider sandbox. Do not issue GST tax invoices until the owner and CA verify the supplier tax profile and treatment. |
+| Scheduled booking | Source includes scheduled booking fields and scheduled-dispatch migrations. | The actual database scheduler and job execution are unverified because the configured Supabase project is inaccessible. |
+| Account deletion | Source calls `delete_my_account`, removes returned storage paths and then deletes the signed-in Auth user. The repository contains the intended SQL function migration. | Confirm the function and its dependencies are installed in the configured database and test deletion with a synthetic account. The public deletion page is now explicitly marked draft; it does not promise immediate production deletion. |
 
 ## Driver audit
 
 | Area | Verified source state | Gap / safe next step |
 |---|---|---|
-| Onboarding/KYC | Driver verification and eligibility gates exist in application source. | Walk through with a dedicated preview driver; no real driver session was available for this review. |
-| Live location | Source implements active-service location sharing, stale-fix handling and cleanup. | Verify permission and location accuracy on a real Android device; do not use fake coordinates in production. |
-| Job feed | Nearest-first feed and eligibility filtering are represented in source and the prior read-only live review. | Confirm the live feed on an isolated environment and ensure customer phone/OTP fields remain excluded. |
-| Accept / reject | Acceptance RPC exists and the nearest-first migration defines distance windows. | Exclusive offer, settlement and vehicle re-check regression remains open; see Monitoring item above. |
-| Scheduled jobs | Scheduled booking fields and automation migrations exist in the repository. | No verified live scheduler; confirm extension/job state in a disposable staging project before any deployment. |
-| Vehicle data | The 4 December plan records legacy driver vehicle fields containing registration plates where a vehicle type is expected. | Run a read-only preflight report and manually reconcile records; do not bulk rewrite pilot data. |
+| Onboarding/KYC | Driver verification and eligibility gates exist in application source. | Walk through with a dedicated preview driver; no real driver session was available. |
+| Online toggle | Source calls the server-side `set_driver_online` RPC and checks KYC status. | Verify the RPC, trigger and RLS behaviour in the configured database. |
+| Live location | Source implements active-service location sharing, stale-fix handling and subscription cleanup. | Verify Android permission handling and location accuracy on a real test device; do not use fake coordinates in production. |
+| Job feed | Source uses a protected driver feed and filters by offer/eligibility. | Verify the deployed RPC, grants, RLS and absence of customer phone/OTP fields in the configured database. |
+| Accept / reject | Source uses `accept_booking` and `decline_booking`; the repository's sequential dispatch migrations describe 20-second exclusive offers. | Source-level vehicle recheck and same-driver concurrent-accept risks remain. Live function definitions and concurrency are unverified; see Monitoring item. |
+| Scheduled jobs | Source includes queue-processing and scheduled-dispatch migrations. | Confirm actual cron jobs and successful executions in the configured project. |
+| Vehicle data | Earlier repository audit records legacy driver vehicle fields containing registration plates where a vehicle-type id is expected. | Re-run a read-only preflight against the correct project and manually reconcile only after owner approval. |
 
 ## Admin audit
 
 | Area | Verified source state | Gap / safe next step |
 |---|---|---|
-| Admin isolation | Admin route uses server-side role checks; admin system-status endpoint checks admin role. | Verify customer/driver denial and admin access with three dedicated test accounts. |
-| Provider readiness | Admin Go-live checklist reports booleans for payment, webhook, push, maps, SMS and AI configuration. | A configured key does not prove provider delivery; run controlled provider sandbox checks. |
-| Business/tax details | Main-branch roadmap records the Business & Tax panel as read-only during the pilot. | Keep disabled until owner identity, tax profile, CA confirmation and approved schema are available. |
-| Settlement bank changes | Owner-protected workflow is described in the draft legal/admin work. | Require independent owner verification and manual proof review; never allow an ordinary admin or public API to replace the settlement account. |
+| Admin isolation | Source includes server-side role checks for admin routes and admin server functions. | Verify customer/driver denial and admin access with three separate synthetic accounts. |
+| Provider readiness | Admin Go-live checklist reports booleans for payment, webhook, push, maps, SMS and AI configuration. | A configured key does not prove delivery; run controlled provider sandbox checks. |
+| Business/tax details | Feature branch adds the Business & Tax editor. Its storage/RPC migration remains review-only under `.lovable/post-pilot/tax-profile.sql`. | Do not claim production save capability until the configured database schema exists and owner identity is independently verified. |
+| Settlement bank changes | Feature branch adds an owner-only bank-change request workflow requiring manual proof review. | Do not activate until the owner-control record is configured and the database RPC/RLS is verified. Ordinary admins must not be able to replace settlement details. |
+| Terms/Privacy editor | Feature branch adds owner-controlled draft/publish controls. | Publishing remains blocked pending verified owner identity, completed legal details and the required database migration. |
 | Trip issues and operations | Admin operations screens include trip-issue and operational views in source. | Test with non-production records and role-scoped accounts; no production issue was edited. |
 
 ## Legal publication hold
 
-The Terms and Privacy documents are draft-only until the owner provides and approves:
-- Full legal entity name and entity type.
-- Registered/principal address.
+The Terms, Privacy and account-deletion pages in this branch are marked **DRAFT / noindex**. They use source-verified product behaviour and mark missing owner-provided details rather than inventing them.
+
+The owner must provide or confirm before publication:
+- Full legal entity / proprietor name and entity type.
+- Registered/principal business address.
 - Grievance officer name/designation and verified contact details.
-- Cancellation, refund, damaged/lost goods and dispute wording that matches the actual app.
-- Category-specific data retention periods and backup deletion rules.
+- Approved cancellation, refund, damaged/lost goods and dispute wording that matches the live application.
+- Category-specific retention periods and backup deletion rules.
 - Exact production processors, subprocessors, hosting/data regions, analytics and cookie behaviour.
+- A working privacy/support contact and tested off-app deletion request process.
 - Legal review and final effective date.
 
-The application currently generates payment receipts, not GST tax invoices. Supplier GSTIN, legal name, registered address, SAC, rate, scheme and place-of-supply treatment must not be invented. A chartered accountant must confirm tax treatment before invoice functionality is enabled.
+The booking UI currently displays a prohibited-goods checklist; the draft Terms now reproduces those categories rather than adding unsupported categories. The Privacy draft describes shared-trip information shown by the public trip page and explicitly says that production analytics/cookies and the active processor list still need owner/hosting verification.
 
-The static legal pages have been prepared as clearly labelled drafts on this feature branch. Do not merge or publish them, or bump the live consent versions, until the owner has approved the completed documents. When final text is approved, update the policy versions and trigger re-consent for the final published versions.
+The current customer document flow in the feature branch is a payment receipt, not a GST tax invoice. Supplier GSTIN, legal name, registered address, SAC, rate, scheme and place-of-supply treatment must not be invented. A chartered accountant must confirm tax treatment before invoice functionality is enabled.
 
 ## Cross-cutting release blockers
 
-- No dedicated authenticated customer, driver and admin preview accounts were available for this GitHub-only review.
-- Real-device Android permission, GPS, call, notification and upload walkthroughs remain outstanding.
+- The configured Supabase project `dpxaelivsmszrneyitoy` is not available through the currently connected Supabase tool account; live DB security, RLS, grants, migrations, logs, cron jobs and advisor checks are blocked.
+- No dedicated authenticated customer, driver and admin preview accounts were available.
+- Real-device Android permission, GPS, camera/upload, notification and call handoff walkthroughs remain outstanding.
 - Live SMS delivery, payment-provider webhook verification, push delivery and production-origin Maps configuration require provider credentials and controlled tests.
-- No live database concurrent-acceptance test was run. In-memory simulations do not prove Postgres transaction locking.
-- The 4 December PR #16 CI report records a dependency-audit failure with three transitive advisories (cross-spawn: one critical and one high; ws: one high). Re-run audit on the exact final PR head before merge.
-- Production schema drift, RLS, grants, SECURITY DEFINER functions, storage policies and scheduled jobs require a read-only review against the confirmed target project, followed by isolated staging tests.
+- No live concurrent-acceptance test was run. In-memory simulations do not prove Postgres transaction locking.
+- The previous CI run passed on commit `51b9041`; re-run CI on the latest PR head after the legal-page edits.
+- No production database change, migration, test write, account creation, booking, payment, deployment or publication was performed.
 
 ## Changes made in this review
 
-- Prepared draft Terms and Privacy HTML pages with conspicuous draft notices and explicit owner-provided fields.
-- Added this audit report.
-- No database, production data, payment, dispatch, authentication, DNS, hosting or deployment changes.
-- No Lovable credits used.
+- Corrected the draft Terms prohibited-goods list to match the current booking checklist.
+- Expanded the Privacy draft's shared-trip disclosure to describe the visible fields and 24-hour revocable link behaviour present in source.
+- Removed the unverified fraud-prevention retention claim and made production deletion verification explicit.
+- Marked the account-deletion page as draft/noindex and removed unsupported promises about immediate completion and an unverified off-app contact channel.
+- Removed an unverified dispatch SQL patch after discovering that the configured Supabase project was not accessible. No speculative database patch remains in this PR.
+- No Lovable build message was sent and no Lovable credits were used.
