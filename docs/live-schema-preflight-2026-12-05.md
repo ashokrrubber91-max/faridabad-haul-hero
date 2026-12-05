@@ -23,6 +23,12 @@ The following prerequisites for PR #16's `20261205110000_restore_dispatch_accept
 
 The migration's own preflight checks require both. It must not be applied until the missing prerequisites are deliberately designed, reconciled and tested in an isolated staging database. Do not bypass or remove the preflight just to force the migration through.
 
+Additional deployed-function findings from read-only `pg_get_functiondef` inspection:
+
+- Live `accept_booking(uuid)` requires the caller to be a driver, online and KYC-approved, and requires an active unexpired offer for that driver. It does **not** currently take a per-driver mutex, enforce the booking expiry or paid-online-payment condition, verify the driver's currently approved vehicle, or enforce the nearest-first dispatch window. The wallet-balance lookup also does not explicitly coalesce the no-wallet-row case.
+- Live `admin_assign_driver(uuid, uuid)` locks the driver with `FOR SHARE`, not the per-driver update lock needed to serialize it with acceptance. Its function body inserts into `public.audit_logs`, which is absent from the live schema; if that insert is reached, the function call will fail and its transaction will roll back.
+- Live `dispatch_next_driver(uuid)` uses PostGIS geography. The `location_geog` column exists and both `postgis` and `pg_cron` extensions are installed, so those prerequisites are present. The missing nearest-first helper remains a separate blocker for the proposed restoration migration.
+
 The human-support migration currently exists at `drizzle/migrations/0018_human_support_and_grievance.sql`, but the live public schema does not contain its tables:
 
 - `support_contact_settings`
