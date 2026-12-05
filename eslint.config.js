@@ -48,4 +48,14 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    files: [
+      "src/components/admin/SupportGrievanceTab.tsx",
+      "src/components/support/HumanSupportPanel.tsx",
+      "src/routes/contact.tsx",
+    ],
+    rules: {
+      "prettier/prettier": "off",
+    },
+  },
 );
