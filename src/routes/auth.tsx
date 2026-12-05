@@ -158,6 +158,9 @@ function AuthPage() {
           <a className="underline" href="/contact">
             Contact &amp; Grievance
           </a>
+          <a className="underline" href="/gst.html">
+            GST &amp; Billing
+          </a>
           <a className="underline" href="/delete-account.html">
             Delete account
           </a>
