@@ -46,6 +46,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { SupportChat } from "@/components/support/SupportChat";
+import { HumanSupportPanel } from "@/components/support/HumanSupportPanel";
 import { vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
 import { NotificationsCard } from "@/components/NotificationsCard";
 import { DriverAccountProfile } from "@/components/driver/DriverAccountProfile";
@@ -844,6 +845,7 @@ function AccountPage() {
         {user && driverStateKnown && <LegalConsentCard userId={user.id} />}
 
         <SupportChat role={isDriverMode ? "driver" : "customer"} />
+        <HumanSupportPanel role={isDriverMode ? "driver" : "customer"} />
       </div>
     </ProfileView>
   );
