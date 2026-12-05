@@ -147,6 +147,10 @@ function OrdersPage() {
   );
 
   const downloadReceipt = (b: (typeof all)[number]) => {
+    if (b.status !== "completed" || b.payment_status !== "paid") {
+      toast.error("A payment receipt is available only after payment is confirmed");
+      return;
+    }
     const doc = buildBookingDocument(
       b,
       { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
@@ -313,7 +317,7 @@ function OrdersPage() {
                   </Link>
                 </Button>
               )}
-              {b.status === "completed" && (
+              {b.status === "completed" && b.payment_status === "paid" && (
                 <Button size="sm" variant="outline" onClick={() => downloadReceipt(b)}>
                   <Download className="h-4 w-4" />
                   Payment Receipt
