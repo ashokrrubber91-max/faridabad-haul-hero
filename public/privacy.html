@@ -1,36 +1,74 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MiniPort Privacy Policy</title></head>
-<body style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;line-height:1.6;color:#171717">
-<h1>MiniPort Privacy Policy</h1>
-<p><strong>Effective date:</strong> 14 September 2026</p>
-<p>MiniPort is a local goods-transport booking service. This policy explains the information MiniPort collects, why it is used, when it is shared, and how users can request deletion.</p>
-<h2>Information we collect</h2>
-<ul>
-<li><strong>Account information:</strong> name, mobile number, authentication identifiers and account role.</li>
-<li><strong>Trip information:</strong> pickup/drop addresses, coordinates, stops, sender/receiver contact details, vehicle choice, booking status, payment method and trip notes.</li>
-<li><strong>Location:</strong> precise device location when a user explicitly uses location features; verified drivers may share live location during an active service flow.</li>
-<li><strong>Driver verification:</strong> KYC/identity documents, driving/vehicle information, vehicle number, vehicle photos, insurance and payout information when a user applies to drive.</li>
-<li><strong>Payments:</strong> payment status and transaction identifiers. Card/UPI credentials are processed by the applicable payment provider and are not stored by MiniPort as raw payment credentials.</li>
-<li><strong>Photos/files:</strong> KYC documents and proof-of-delivery images where the relevant feature is used.</li>
-<li><strong>Notifications/support:</strong> device notification tokens, support messages and service communications.</li>
-</ul>
-<h2>How we use information</h2>
-<p>We use information to create and manage bookings, match customers and drivers, calculate fares, provide navigation and live tracking, verify drivers, process payments, prevent fraud and abuse, provide customer support, send service notifications, issue invoices and meet legal/accounting obligations.</p>
-<h2>Third-party services</h2>
-<p>Depending on the feature and production configuration, MiniPort may use Supabase for authentication/database/storage, Google Maps for maps/geocoding/routing, Firebase for push notifications, Razorpay for payments, SMS providers for OTP/SMS delivery, and an AI/support provider for support features. Their processing is subject to their own terms and privacy policies.</p>
-<h2>Location</h2>
-<p>Location is used only for relevant booking, navigation and driver-tracking functionality. If a user declines location permission, the app provides manual address entry where the feature allows it. Driver live location is access-controlled and is used for an active trip/service purpose.</p>
-<h2>Sharing</h2>
-<p>Trip information is shared with the customer, assigned driver and authorised MiniPort operations personnel only as needed to provide the service. We do not sell personal information.</p>
-<h2>Retention and deletion</h2>
-<p>We retain information only as long as needed for service delivery, security, fraud prevention, accounting, dispute handling and legal obligations. Users can delete the account inside the app from <strong>Account &rarr; Delete account</strong>, or from the public resource at <a href="/delete-account.html">/delete-account.html</a>. Deletion removes the login and the personal data listed on that page immediately. Completed trip, invoice, payment and payout records are retained without personal identifiers for tax, accounting, fraud-prevention and dispute purposes, detached from the deleted account.</p>
-<h2>Consent records</h2>
-<p>When an account is created, and when the policy versions change, MiniPort stores the accepted Terms and Privacy Policy version, the acceptance time and where it was accepted, so that we can show which version each account agreed to.</p>
-<h2>Security</h2>
-<p>MiniPort uses authenticated access controls, database row-level security, server-side financial controls and protected storage/access patterns. No internet service can guarantee absolute security.</p>
-<h2>Privacy contact</h2>
-<p>For privacy questions or requests, use the privacy/support contact published with the current MiniPort store listing and website. The contact details must remain current before a store submission.</p>
-<h2>Updates</h2>
-<p>We may update this policy when the service or applicable requirements change. The effective date at the top will be updated when material changes are made.</p>
-</body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>MiniPort Privacy Policy — Draft</title>
+  <style>
+    :root{color-scheme:light}
+    body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:900px;margin:32px auto;padding:0 20px;line-height:1.65;color:#171717}
+    h1,h2{line-height:1.25}h1{font-size:2rem}h2{margin-top:1.8rem}
+    .draft{border:2px solid #b45309;background:#fffbeb;padding:14px 16px;border-radius:10px;color:#78350f}
+    .meta{color:#525252;font-size:.92rem}.missing{background:#f5f5f5;border-left:4px solid #737373;padding:10px 14px}
+    a{color:#c2410c}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MiniPort Privacy Policy</h1>
+    <div class="draft"><strong>DRAFT — NOT A FINAL OR PUBLISHED PRIVACY NOTICE.</strong>
+      This draft describes data categories and application behaviour visible in the repository. The owner must verify the production configuration, complete the marked disclosures and approve the notice before publication.</div>
+    <p class="meta"><strong>Draft prepared:</strong> 5 December 2026 · <strong>Effective date:</strong> Not set — owner approval required</p>
+  </header>
+
+  <h2>1. Who operates MiniPort</h2>
+  <p>MiniPort is a local goods-transport booking application initially configured for Faridabad, Haryana, India.</p>
+  <div class="missing"><strong>OWNER TO PROVIDE:</strong> The operator's full legal name, entity type, registered address, privacy contact and grievance officer details. “MiniPort” is the product name and does not identify a verified legal entity.</div>
+
+  <h2>2. Information handled by the application</h2>
+  <p>The application source contains features that handle the following categories when the relevant feature is used:</p>
+  <ul>
+    <li><strong>Account and authentication:</strong> name, mobile number, authentication/account identifiers and account role.</li>
+    <li><strong>Booking and trip details:</strong> pickup and drop-off addresses and coordinates, intermediate stops, sender/receiver names and mobile numbers, selected vehicle, booking status, trip notes and timestamps.</li>
+    <li><strong>Location:</strong> device location when a user actively invokes a location feature; driver location during relevant active-service tracking.</li>
+    <li><strong>Driver onboarding and verification:</strong> identity/KYC documents, driving and vehicle details, registration number, vehicle photographs, insurance information and verification status.</li>
+    <li><strong>Payments and payouts:</strong> payment method, payment status and transaction references, plus driver payout/bank information where the driver feature requires it. The exact payment-provider data handled outside MiniPort must be confirmed with that provider.</li>
+    <li><strong>Files and evidence:</strong> KYC/vehicle documents and delivery-proof photographs where those features are used.</li>
+    <li><strong>Notifications and support:</strong> device/push identifiers, service messages, support conversations and related task information where enabled.</li>
+    <li><strong>Policy consent:</strong> accepted Terms and Privacy Policy versions, acceptance timestamp and source.</li>
+  </ul>
+
+  <h2>3. Why information is used</h2>
+  <p>The application uses the relevant information to create and manage bookings, calculate server-controlled fares, match and support drivers, provide route and location features, verify driver eligibility, process and reconcile payments, provide trip verification and delivery evidence, send service notifications, handle support requests, maintain consent records and protect the service against misuse.</p>
+
+  <h2>4. Location and device permissions</h2>
+  <p>Location is requested when a user actively uses a feature that needs it. The application provides manual address or map-pin alternatives where supported if location permission is unavailable. Driver live-location sharing is designed for active service, with stale-location handling and subscription cleanup in the application source. The application does not claim that it can override Android or browser permission settings.</p>
+  <p>Camera, photo/file, microphone and notification features request or use the relevant device capabilities when those features are used. The exact permissions included in the final Android/iOS package must be checked against the shipped build.</p>
+
+  <h2>5. Sharing and service providers</h2>
+  <p>Trip information is made available to the customer, the driver assigned to that trip and authorised operations users as required for the service and subject to the application's access controls. Public trip-sharing pages are designed not to display phone numbers, OTPs or fare breakdowns.</p>
+  <p>The repository contains integrations or configuration points for Supabase (authentication, database and storage), Google Maps Platform (maps and routing), Firebase (push notifications), Razorpay (payments), Twilio (SMS/OTP) and the Lovable AI gateway (assistant features). This list describes integrations present in source; it does <strong>not</strong> establish that every provider is enabled in production or identify every subprocessor.</p>
+  <div class="missing"><strong>OWNER TO VERIFY BEFORE PUBLICATION:</strong> Exact providers enabled in the production build; each provider's legal name and purpose; data categories sent; hosting/storage regions; subprocessors; cross-border transfers; contractual safeguards; and whether any analytics, advertising, crash-reporting or cookie services are active.</div>
+
+  <h2>6. Retention and account deletion</h2>
+  <p>The application provides an in-app account-deletion flow under <strong>Account → Delete account</strong>. Deletion is refused while a trip is open. The deletion implementation is designed to remove the login and specified personal/account files while retaining certain completed trip, payment and payout records in a detached form for accounting, fraud-prevention and dispute purposes. See <a href="/delete-account.html">Delete your MiniPort account</a> for the current deletion description.</p>
+  <div class="missing"><strong>OWNER TO PROVIDE / CONFIRM:</strong> A category-by-category retention schedule, including account/KYC files, location records, trip and payment records, support messages, security logs and backups; applicable statutory retention requirements; deletion request verification; and the actual completion period for off-app requests. No unverified number of days or years is stated here.</div>
+
+  <h2>7. Security and access</h2>
+  <p>The codebase uses authenticated sessions, role checks, database row-level security and protected storage/access patterns for relevant features. These are technical controls, not a guarantee that any online service is completely secure. The production database configuration and every deployed policy must be independently audited before launch.</p>
+
+  <h2>8. Cookies, local storage and analytics</h2>
+  <p>The application uses browser-side session and application state. Hosting-level cookies, analytics, crash reporting, advertising technologies and their retention behaviour have not been fully verified from the repository alone. No statement that the website uses no cookies or analytics is made in this draft.</p>
+  <div class="missing"><strong>OWNER / HOSTING ADMIN TO VERIFY:</strong> Hosting publish settings, cookie names/purposes, authentication storage, analytics and crash-reporting tools, consent requirements and any third-party scripts on the production origin.</div>
+
+  <h2>9. Your choices and requests</h2>
+  <p>Users can manage device permissions through their device/browser settings and can initiate account deletion through the in-app Account page, subject to the open-trip restriction. A verified public privacy contact is required for questions and requests that cannot be handled in the app.</p>
+  <div class="missing"><strong>OWNER TO PROVIDE:</strong> Privacy/grievance contact name and designation, email, postal address, phone number, request-verification procedure and response timeline. No email address or phone number is invented here.</div>
+
+  <h2>10. Changes to this notice</h2>
+  <p>Material changes should be dated and reflected in the application's policy-version and consent process. The final effective date must be set only after owner approval and legal review.</p>
+
+  <footer class="meta"><p>Related documents: <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/delete-account.html">Delete account</a>. This draft must not be treated as the final notice until the owner completes the required information and approves publication.</p></footer>
+</body>
+</html>
