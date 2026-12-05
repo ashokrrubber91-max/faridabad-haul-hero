@@ -1,5 +1,7 @@
 export type InvoiceBooking = {
   id: string;
+  status: string;
+  payment_status: string;
   created_at: string;
   pickup_address: string;
   drop_address: string;
@@ -103,6 +105,9 @@ export function buildReceiptHtml(
   party: InvoiceParty,
   vehicleName: string,
 ): string {
+  if (b.status !== "completed" || b.payment_status !== "paid") {
+    throw new Error("A payment receipt is available only for completed, paid bookings");
+  }
   const total = Number(b.final_fare) || Number(b.fare) || 0;
   const paid = paidRows(b);
   return `<!doctype html>
@@ -175,6 +180,9 @@ export function buildInvoiceHtml(
   vehicleName: string,
   profile: TaxProfile | null = TAX_PROFILE,
 ): string {
+  if (b.status !== "completed" || b.payment_status !== "paid") {
+    throw new Error("A tax invoice is available only for completed, paid bookings");
+  }
   if (!canIssueTaxInvoice(profile)) {
     throw new Error(
       "A verified business tax profile is required before a tax invoice can be issued",
