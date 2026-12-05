@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Headphones, Phone, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { normalizeIndianMobile } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -77,10 +78,15 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
   };
   const requestCallback = async () => {
     if (!user || !phone.trim() || !issue.trim() || busy) return;
+    const normalizedPhone = normalizeIndianMobile(phone);
+    if (!normalizedPhone) {
+      toast.error("Enter a valid 10-digit Indian mobile number");
+      return;
+    }
     setBusy(true);
     try {
       const id = await getConversation();
-      const { error } = await supabase.from("support_callback_requests").insert({ conversation_id: id, requester_id: user.id, phone_number: phone.trim(), issue_summary: issue.trim(), status: "new" });
+      const { error } = await supabase.from("support_callback_requests").insert({ conversation_id: id, requester_id: user.id, phone_number: normalizedPhone, issue_summary: issue.trim(), status: "new" });
       if (error) throw error;
       setIssue("");
       toast.success("Callback request submitted. The support team can now see it in the admin inbox.");
