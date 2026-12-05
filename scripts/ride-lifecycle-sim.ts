@@ -12,7 +12,11 @@
  *
  * Run: bun scripts/ride-lifecycle-sim.ts [users=10000] [seed=42]
  */
-import { DEFAULT_SERVICE_ZONE, dispatchRadiusKm, isRideAlertMatch } from "../src/lib/dispatch-match";
+import {
+  DEFAULT_SERVICE_ZONE,
+  dispatchRadiusKm,
+  isRideAlertMatch,
+} from "../src/lib/dispatch-match";
 
 export const OFFER_TTL_S = 20;
 export const BOOKING_TTL_S = 30 * 60;

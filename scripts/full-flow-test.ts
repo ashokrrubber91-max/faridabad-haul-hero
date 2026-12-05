@@ -17,7 +17,11 @@
  * Exits with code 1 when any invariant fails.
  */
 import { mkdir } from "node:fs/promises";
-import { DEFAULT_SERVICE_ZONE, dispatchRadiusKm, isRideAlertMatch } from "../src/lib/dispatch-match";
+import {
+  DEFAULT_SERVICE_ZONE,
+  dispatchRadiusKm,
+  isRideAlertMatch,
+} from "../src/lib/dispatch-match";
 
 // ---------------------------------------------------------------- constants
 const OFFER_TTL_S = 20;
