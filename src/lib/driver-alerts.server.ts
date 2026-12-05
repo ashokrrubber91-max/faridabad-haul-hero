@@ -61,12 +61,13 @@ export async function alertDriversAboutBooking(
 ): Promise<{ sent: number; failed: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { data: booking } = await supabaseAdmin
+  const { data: booking, error: bookingError } = await supabaseAdmin
     .from("bookings")
     .select("id, pickup_address, drop_address, fare, status, driver_id, cancelled_at")
     .eq("id", bookingId)
     .maybeSingle();
 
+  if (bookingError) throw new Error(bookingError.message);
   if (!booking || booking.status !== "pending" || booking.driver_id || booking.cancelled_at) {
     return { sent: 0, failed: 0 };
   }
