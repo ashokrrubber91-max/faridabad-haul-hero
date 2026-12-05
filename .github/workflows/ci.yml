@@ -1,5 +1,7 @@
 name: CI
 
+# Re-run the full verification suite on formatted commits as well.
+
 on:
   push:
     branches: [main]
