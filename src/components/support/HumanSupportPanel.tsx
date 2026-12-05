@@ -165,7 +165,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
           toast.success("Callback request submitted. MiniPort support has been notified.");
         } else {
           toast.success(
-            "Callback request saved. The support team can see it in the Admin inbox; push alerts are not configured.",
+            "Callback request saved. The support team can see it in the Admin inbox; push delivery is not confirmed.",
           );
         }
       } catch {
