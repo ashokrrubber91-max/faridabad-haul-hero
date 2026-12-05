@@ -19,9 +19,7 @@ type DispatchDatabase = {
 };
 
 export type DispatchTarget =
-  | { mode: "offer"; driverId: string }
-  | { mode: "no_offer" }
-  | { mode: "not_installed" };
+  { mode: "offer"; driverId: string } | { mode: "no_offer" } | { mode: "not_installed" };
 
 /**
  * Resolve the single driver holding the current, unexpired offer.
