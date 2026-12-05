@@ -417,7 +417,9 @@ export function runRideLifecycleSimulation(opts: SimOptions = {}): SimReport {
       if (seen.has(o.driverId)) violate(`${b.id}: driver ${o.driverId} offered twice`);
       seen.add(o.driverId);
       if (o.expiresAt - o.offeredAt !== OFFER_TTL_S) violate(`${b.id}: offer TTL not 20 s`);
-      if (o.distanceKm > DISPATCH_RADIUS_KM) violate(`${b.id}: offer beyond 7 km`);
+      const radius = dispatchRadiusKm(Math.max(0, o.offeredAt - b.createdAt));
+      if (radius !== null && o.distanceKm > radius)
+        violate(`${b.id}: offer beyond its ${radius} km dispatch window`);
       if (o.status === "offered") violate(`${b.id}: offer left open`);
       if (o.status === "accepted") accepted++;
       const d = driverById.get(o.driverId)!;
