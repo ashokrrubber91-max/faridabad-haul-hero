@@ -9,7 +9,7 @@ import { Loader2, Home, Store, Bookmark, ArrowLeft, Crosshair, Check, MapPin } f
 import { lookupAddress } from "@/lib/address-lookup";
 import { loadGoogleMaps, FARIDABAD_CENTER } from "@/lib/google-maps";
 import { getCurrentFix, geoMessage } from "@/lib/geolocation";
-import { normalizeContactPhone } from "@/lib/booking-input";
+import { firstIssue, normalizeIndianMobile, personNameSchema } from "@/lib/validation";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -191,13 +191,15 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
       toast.error("Tap “Set location” to confirm the pin");
       return;
     }
-    const normalizedPhone = normalizeContactPhone(contactPhone);
-    if (!contactName.trim() || !normalizedPhone) {
-      toast.error(`Enter ${mode === "pickup" ? "sender" : "receiver"} name and mobile`);
+    const who = mode === "pickup" ? "sender" : "receiver";
+    const nameResult = personNameSchema.safeParse(contactName);
+    if (!nameResult.success) {
+      toast.error(`${who}'s name: ${firstIssue(nameResult)}`);
       return;
     }
-    if (normalizedPhone.length > 13) {
-      toast.error("Enter a valid mobile number, such as +91 98765 43210.");
+    const normalizedPhone = normalizeIndianMobile(contactPhone);
+    if (!normalizedPhone) {
+      toast.error(`Enter the ${who}'s valid 10-digit mobile number`);
       return;
     }
     setSaving(true);
@@ -211,7 +213,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
           latitude: coords.lat,
           longitude: coords.lng,
           place_id: initialRef.current?.placeId ?? null,
-          contact_name: contactName.trim(),
+          contact_name: nameResult.data,
           contact_phone: normalizedPhone,
         });
         if (error) throw error;
@@ -222,7 +224,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
         lat: coords.lat,
         lng: coords.lng,
         placeId: initialRef.current?.placeId,
-        contactName: contactName.trim(),
+        contactName: nameResult.data,
         contactPhone: normalizedPhone,
         alias: alias.trim() || undefined,
         kind: saveEnabled ? saveKind : undefined,

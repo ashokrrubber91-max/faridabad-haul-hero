@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sanitizeDriverNotes } from "@/lib/driver-notes";
+import { normalizeIndianMobile, personNameSchema } from "@/lib/validation";
 
 export const BOOKING_ADDRESS_MAX = 200;
 export const BOOKING_NOTES_MAX = 500;
@@ -14,14 +15,41 @@ export function normalizeContactPhone(value: string): string {
   return value.replace(/[\s()-]/g, "");
 }
 
+/** Sender/receiver name, checked with the same rule as every other name field. */
+const contactNameSchema = z
+  .string()
+  .trim()
+  .max(80)
+  .transform((value, ctx) => {
+    if (!value) return value;
+    const result = personNameSchema.safeParse(value);
+    if (!result.success) {
+      ctx.addIssue({
+        code: "custom",
+        message: result.error.issues[0]?.message ?? "Enter a valid name",
+      });
+      return z.NEVER;
+    }
+    return result.data;
+  });
+
+/** Sender/receiver mobile, normalised to the same 10-digit form used everywhere. */
+const contactPhoneSchema = z.string().transform((value, ctx) => {
+  const cleaned = normalizeContactPhone(value).trim();
+  if (!cleaned) return "";
+  const mobile = normalizeIndianMobile(cleaned);
+  if (!mobile) {
+    ctx.addIssue({ code: "custom", message: "Enter a valid 10-digit Indian mobile number" });
+    return z.NEVER;
+  }
+  return mobile;
+});
+
 export const bookingPlaceSchema = point.extend({
   address: z.string().trim().min(3).max(BOOKING_ADDRESS_MAX),
   placeId: z.string().trim().max(300).nullish(),
-  contactName: z.string().trim().max(80).nullish(),
-  contactPhone: z.preprocess(
-    (value) => (typeof value === "string" ? normalizeContactPhone(value).trim() : value),
-    z.string().max(13).nullish(),
-  ),
+  contactName: contactNameSchema.nullish(),
+  contactPhone: contactPhoneSchema.nullish(),
 });
 
 export function bookingAddressError(

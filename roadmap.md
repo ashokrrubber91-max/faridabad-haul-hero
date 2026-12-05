@@ -1,5 +1,19 @@
 # MiniPort roadmap
 
+## GST receipt, owner panel and input rules — source/preview only (5 December 2026)
+
+- [x] Customers download a payment receipt, never a tax invoice: `src/lib/invoice.ts` keeps `TAX_PROFILE = null`, so `buildBookingDocument` returns a receipt carrying no GST rate, CGST/SGST split, SAC code or supplier GSTIN, and `buildInvoiceHtml` refuses to run without a verified profile. The My Rides button and the page description now say "Payment Receipt".
+- [x] Checked in a browser: the rendered receipt shows the amount paid, booking reference, route, payment method and the "not a GST tax invoice" footer, with no tax wording and no layout damage.
+- [x] Booking sender/receiver contacts use the shared rules: a mobile normalises to 10 digits, landlines and short numbers are refused, names follow `personNameSchema`. Applied in the pin dialog and in the `createBooking` server validator through `bookingPlaceSchema`.
+- [x] `adminCreateAccount` uses `personNameSchema` and `indianMobileSchema` instead of its own looser patterns.
+- [x] Admin "Business & Tax" tab is read-only: business/tax fields, payout bank fields and the Terms text box are disabled, with the reason on screen. The owner chose to wait until the pilot ends, so nothing saves.
+- [x] Draft storage for that panel is saved for review in `.lovable/post-pilot/tax-profile.sql` (business/tax singleton, audit row, sequential invoice series, admin-only SECURITY DEFINER save). Not applied.
+- [x] Home page footer links to Terms, Privacy and Delete account.
+- [x] Checks: 81 tests pass (new `tests/receipt.test.js`, `tests/booking-contacts.test.js`), typecheck clean, changed-file lint clean, preview build OK.
+- [ ] Owner panel saving — waits until the pilot ends and the tax-profile migration is approved, plus a chartered accountant's confirmation of the SAC code and rate and the owner's real legal name, GSTIN, registered address and bank account.
+- [ ] Signed-in checks (receipt download from My Rides, the new admin tab, contact validation in a live booking) — no preview account is available: `lovable auth-session --self` reports no matching app user, and creating one with an admin role would write to the shared pilot database, which the testing-phase rule forbids.
+- [ ] `public/terms.html` and `public/privacy.html` still need the owner's legal entity, address, grievance officer and refund policy; none of it was invented.
+
 ## Monitoring follow-up — source/preview only (9 November 2026)
 
 - [x] Restore driver sender/receiver calling from participant-scoped pickup/drop stop records, including single-stop trips; keep intermediate-stop verification and historical note contacts working. Endpoint records are excluded from stop OTP/completion checks.

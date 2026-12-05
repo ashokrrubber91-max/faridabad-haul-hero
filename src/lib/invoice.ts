@@ -23,7 +23,48 @@ export type InvoiceParty = {
   businessAddress?: string | null;
 };
 
-const GST_RATE = 0.05; // 5% GST on goods transport (SAC 9965)
+/**
+ * A verified business tax profile. Nothing in the app can issue a tax invoice
+ * until the owner supplies this data, a CA confirms the rate/SAC, and the
+ * storage migration in .lovable/post-pilot/tax-profile.sql is approved and
+ * applied. Until then the tax-invoice path below stays unreachable.
+ */
+export type TaxProfile = {
+  legalName: string;
+  gstin: string;
+  registeredAddress: string;
+  stateCode: string;
+  sac: string;
+  ratePercent: number;
+  invoicePrefix: string;
+  enabled: true;
+};
+
+/** No verified tax profile exists yet, so every document is a payment receipt. */
+export const TAX_PROFILE: TaxProfile | null = null;
+
+/** True only when a complete, verified and enabled tax profile is supplied. */
+export function canIssueTaxInvoice(profile: TaxProfile | null = TAX_PROFILE): boolean {
+  if (!profile || profile.enabled !== true) return false;
+  const gstin = profile.gstin.trim().toUpperCase();
+  const state = profile.stateCode.trim();
+  if (!/^\d{2}$/.test(state)) return false;
+  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z0-9][A-Z0-9]$/.test(gstin)) return false;
+  // The first two GSTIN digits are the registered state; they must agree with
+  // the declared state code, otherwise the place of supply would be wrong.
+  if (gstin.slice(0, 2) !== state) return false;
+  if (!profile.legalName.trim()) return false;
+  if (!profile.registeredAddress.trim()) return false;
+  if (!/^\d{6}$/.test(profile.sac.trim())) return false;
+  if (!(profile.ratePercent > 0 && profile.ratePercent <= 28)) return false;
+  return Boolean(profile.invoicePrefix.trim());
+}
+
+export function receiptNumber(bookingId: string, createdAt: string): string {
+  const d = new Date(createdAt);
+  const ym = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `MP-R/${ym}/${bookingId.slice(0, 8).toUpperCase()}`;
+}
 
 export function invoiceNumber(bookingId: string, createdAt: string): string {
   const d = new Date(createdAt);
@@ -31,14 +72,118 @@ export function invoiceNumber(bookingId: string, createdAt: string): string {
   return `MP/${ym}/${bookingId.slice(0, 8).toUpperCase()}`;
 }
 
-/** Build a printable tax invoice (CGST/SGST split — Faridabad intra-state). */
-export function buildInvoiceHtml(
+/**
+ * What the customer actually paid, with no tax columns. Amounts are taken
+ * straight from the booking; nothing here is recomputed into tax components.
+ */
+function paidRows(b: InvoiceBooking): Array<[string, string]> {
+  const total = Number(b.final_fare) || Number(b.fare) || 0;
+  const discount = (Number(b.coupon_discount) || 0) + (Number(b.coins_redeemed) || 0);
+  const overtime = Number(b.overtime_charge) || 0;
+  const overtimeMins =
+    (Number(b.loading_overtime_minutes) || 0) + (Number(b.unloading_overtime_minutes) || 0);
+  const rows: Array<[string, string]> = [];
+  if (overtime > 0)
+    rows.push([
+      `Waiting charge (${overtimeMins} min beyond free loading/unloading time)`,
+      `\u20b9 ${overtime.toFixed(2)}`,
+    ]);
+  if (discount > 0) rows.push(["Discounts applied", `\u2212 \u20b9 ${discount.toFixed(2)}`]);
+  rows.push(["Amount paid", `\u20b9 ${total.toFixed(2)}`]);
+  return rows;
+}
+
+/**
+ * Printable payment receipt. Deliberately carries no GST rate, no CGST/SGST
+ * split, no SAC code and no supplier GSTIN — the business is not registered
+ * for tax invoicing yet, so the app must never imply otherwise.
+ */
+export function buildReceiptHtml(
   b: InvoiceBooking,
   party: InvoiceParty,
   vehicleName: string,
 ): string {
   const total = Number(b.final_fare) || Number(b.fare) || 0;
-  const taxable = +(total / (1 + GST_RATE)).toFixed(2);
+  const paid = paidRows(b);
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8" />
+<title>Payment Receipt ${receiptNumber(b.id, b.created_at)}</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;margin:0;padding:32px;max-width:800px}
+  h1{font-size:22px;letter-spacing:.06em;text-transform:uppercase;margin:0;color:#ea580c}
+  .muted{color:#78716c;font-size:12px}
+  table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid #e7e5e4}
+  th{background:#fafaf9;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#78716c}
+  .right{text-align:right}
+  .total{font-size:18px;font-weight:700}
+  .grid{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px}
+  .grid > div{flex:1;min-width:220px}
+  .box{border:1px solid #e7e5e4;border-radius:8px;padding:12px;font-size:13px}
+</style></head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+    <div>
+      <h1>MiniPort Logistics</h1>
+      <p class="muted">Mini-truck goods transport &middot; Faridabad, Haryana</p>
+    </div>
+    <div class="right">
+      <p style="margin:0;font-weight:700">PAYMENT RECEIPT</p>
+      <p class="muted" style="margin:2px 0">No. ${receiptNumber(b.id, b.created_at)}<br/>Date ${new Date(b.created_at).toLocaleDateString("en-IN")}</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <p class="muted" style="margin:0 0 4px">Received from</p>
+      <p style="margin:0;font-weight:600">${escapeHtml(party.name || "Customer")}</p>
+      <p class="muted" style="margin:2px 0">${escapeHtml(party.phone)}</p>
+    </div>
+    <div class="box">
+      <p class="muted" style="margin:0 0 4px">Trip</p>
+      <p style="margin:0">${escapeHtml(b.pickup_address)}</p>
+      <p class="muted" style="margin:2px 0">&darr; ${escapeHtml(b.drop_address)}</p>
+      <p class="muted" style="margin:2px 0">${escapeHtml(vehicleName)} &middot; ${Number(b.distance_km).toFixed(1)} km &middot; ${paymentLabel(b.payment_method)}</p>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Description</th><th class="right">Amount</th></tr></thead>
+    <tbody>
+      ${paid.map(([k, v]) => `<tr><td>${k}</td><td class="right">${v}</td></tr>`).join("")}
+      <tr><td class="total">Total paid</td><td class="right total">\u20b9 ${total.toFixed(2)}</td></tr>
+    </tbody>
+  </table>
+
+  <p class="muted" style="margin-top:20px">
+    This is a payment receipt, not a GST tax invoice. Trip reference
+    ${b.id.slice(0, 8).toUpperCase()}. Computer-generated; no signature required.
+  </p>
+  <script>window.onload = function () { window.print(); };</script>
+</body></html>`;
+}
+
+/**
+ * Build a printable tax invoice (CGST/SGST split — Faridabad intra-state).
+ * Unreachable today: it refuses to run without a verified tax profile, so the
+ * app cannot issue a document it is not entitled to issue.
+ */
+export function buildInvoiceHtml(
+  b: InvoiceBooking,
+  party: InvoiceParty,
+  vehicleName: string,
+  profile: TaxProfile | null = TAX_PROFILE,
+): string {
+  if (!canIssueTaxInvoice(profile)) {
+    throw new Error(
+      "A verified business tax profile is required before a tax invoice can be issued",
+    );
+  }
+  const tax = profile as TaxProfile;
+  const rate = tax.ratePercent / 100;
+  const total = Number(b.final_fare) || Number(b.fare) || 0;
+  const taxable = +(total / (1 + rate)).toFixed(2);
   const gst = +(total - taxable).toFixed(2);
   const half = +(gst / 2).toFixed(2);
   const discount = (Number(b.coupon_discount) || 0) + (Number(b.coins_redeemed) || 0);
@@ -47,8 +192,8 @@ export function buildInvoiceHtml(
     (Number(b.loading_overtime_minutes) || 0) + (Number(b.unloading_overtime_minutes) || 0);
   const rows: Array<[string, string]> = [
     ["Taxable value", `\u20b9 ${taxable.toFixed(2)}`],
-    ["CGST @ 2.5%", `\u20b9 ${half.toFixed(2)}`],
-    ["SGST @ 2.5%", `\u20b9 ${half.toFixed(2)}`],
+    [`CGST @ ${(tax.ratePercent / 2).toFixed(2)}%`, `\u20b9 ${half.toFixed(2)}`],
+    [`SGST @ ${(tax.ratePercent / 2).toFixed(2)}%`, `\u20b9 ${half.toFixed(2)}`],
   ];
   if (overtime > 0)
     rows.unshift([
@@ -77,8 +222,8 @@ export function buildInvoiceHtml(
 <body>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
     <div>
-      <h1>MiniPort Logistics</h1>
-      <p class="muted">Mini-truck goods transport &middot; Faridabad, Haryana<br/>SAC 9965 &mdash; Goods transport services</p>
+      <h1>${escapeHtml(tax.legalName)}</h1>
+      <p class="muted">${escapeHtml(tax.registeredAddress)}<br/>GSTIN ${escapeHtml(tax.gstin)} &middot; SAC ${escapeHtml(tax.sac)}</p>
     </div>
     <div class="right">
       <p style="margin:0;font-weight:700">TAX INVOICE</p>
@@ -97,8 +242,8 @@ export function buildInvoiceHtml(
     <div class="box">
       <p class="muted" style="margin:0 0 4px">Trip</p>
       <p style="margin:0">${escapeHtml(b.pickup_address)}</p>
-      <p style="margin:2px 0">&darr; ${escapeHtml(b.drop_address)}</p>
-      <p class="muted" style="margin:2px 0">${escapeHtml(vehicleName)} &middot; ${Number(b.distance_km).toFixed(1)} km &middot; ${b.payment_method === "cod" ? "Cash" : "Online"}</p>
+      <p class="muted" style="margin:2px 0">&darr; ${escapeHtml(b.drop_address)}</p>
+      <p class="muted" style="margin:2px 0">${escapeHtml(vehicleName)} &middot; ${Number(b.distance_km).toFixed(1)} km &middot; ${paymentLabel(b.payment_method)}</p>
     </div>
   </div>
 
@@ -111,11 +256,32 @@ export function buildInvoiceHtml(
   </table>
 
   <p class="muted" style="margin-top:20px">
-    GST is charged at 5% on goods transport under SAC 9965. This is a computer-generated invoice.
-    Trip reference ${b.id.slice(0, 8).toUpperCase()}.
+    GST is charged at ${tax.ratePercent}% under SAC ${escapeHtml(tax.sac)}. This is a
+    computer-generated invoice. Trip reference ${b.id.slice(0, 8).toUpperCase()}.
   </p>
   <script>window.onload = function () { window.print(); };</script>
 </body></html>`;
+}
+
+export type BookingDocument = {
+  kind: "receipt" | "tax-invoice";
+  html: string;
+};
+
+/**
+ * The document a customer may download for a completed ride. A tax invoice is
+ * produced only when a verified tax profile exists; otherwise a payment receipt.
+ */
+export function buildBookingDocument(
+  b: InvoiceBooking,
+  party: InvoiceParty,
+  vehicleName: string,
+  profile: TaxProfile | null = TAX_PROFILE,
+): BookingDocument {
+  if (canIssueTaxInvoice(profile)) {
+    return { kind: "tax-invoice", html: buildInvoiceHtml(b, party, vehicleName, profile) };
+  }
+  return { kind: "receipt", html: buildReceiptHtml(b, party, vehicleName) };
 }
 
 export function openInvoice(html: string): boolean {
@@ -124,6 +290,10 @@ export function openInvoice(html: string): boolean {
   win.document.write(html);
   win.document.close();
   return true;
+}
+
+function paymentLabel(method?: string | null): string {
+  return method === "cod" ? "Cash" : method ? "Online" : "—";
 }
 
 function escapeHtml(s: string): string {

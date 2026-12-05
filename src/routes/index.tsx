@@ -114,6 +114,23 @@ function Index() {
           </div>
         </section>
       </main>
+
+      <footer className="border-t px-5 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+          <p>MiniPort Logistics · Faridabad, Haryana</p>
+          <nav className="flex flex-wrap items-center gap-4">
+            <a className="underline-offset-4 hover:underline" href="/terms.html">
+              Terms &amp; Conditions
+            </a>
+            <a className="underline-offset-4 hover:underline" href="/privacy.html">
+              Privacy Policy
+            </a>
+            <a className="underline-offset-4 hover:underline" href="/delete-account.html">
+              Delete account
+            </a>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

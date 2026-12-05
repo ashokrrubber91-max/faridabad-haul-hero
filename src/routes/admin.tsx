@@ -13,6 +13,7 @@ import {
   IndianRupee,
   MessageSquare,
   LayoutDashboard,
+  Landmark,
   UserCog,
   UserRound,
   Radio,
@@ -55,6 +56,7 @@ import { vehicleLabel, STATUS_META, BOOKING_FIELDS } from "@/lib/booking";
 import { KycReviewTab } from "@/components/admin/KycReviewTab";
 import { FaresVehiclesTab } from "@/components/admin/FaresVehiclesTab";
 import { BroadcastTab } from "@/components/admin/BroadcastTab";
+import { BusinessTaxTab } from "@/components/admin/BusinessTaxTab";
 import { DrillDownDialog, type DrillDownColumn } from "@/components/admin/DrillDownDialog";
 import {
   WithdrawalsTab,
@@ -521,6 +523,10 @@ function AdminPage() {
             <Send className="h-3.5 w-3.5" />
             Broadcast
           </TabsTrigger>
+          <TabsTrigger value="business" className="gap-1.5">
+            <Landmark className="h-3.5 w-3.5" />
+            Business &amp; Tax
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="accounts" className="space-y-4">
           \n <AccountManagementTab />
@@ -734,6 +740,10 @@ function AdminPage() {
         {/* BROADCAST */}
         <TabsContent value="broadcast">
           <BroadcastTab drivers={drivers} customers={customers} />
+        </TabsContent>
+        {/* BUSINESS & TAX — read-only until the post-pilot storage is approved */}
+        <TabsContent value="business">
+          <BusinessTaxTab />
         </TabsContent>
       </Tabs>
     </div>

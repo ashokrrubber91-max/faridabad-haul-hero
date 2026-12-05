@@ -8,7 +8,7 @@ import {
 } from "../src/lib/booking-input";
 
 describe("booking input limits", () => {
-  test("accepts a formatted Indian contact number within the stored 13-character limit", () => {
+  test("normalises a formatted Indian contact number to ten digits", () => {
     expect(normalizeContactPhone("+91 98765 43210")).toBe("+919876543210");
     expect(
       bookingPlaceSchema.parse({
@@ -17,7 +17,7 @@ describe("booking input limits", () => {
         lng: 77.3178,
         contactPhone: "+91 98765 43210",
       }).contactPhone,
-    ).toBe("+919876543210");
+    ).toBe("9876543210");
   });
 
   test("keeps multi-stop addresses and contacts out of the 500-character driver note", () => {

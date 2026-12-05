@@ -31,7 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
-import { buildInvoiceHtml, openInvoice } from "@/lib/invoice";
+import { buildBookingDocument, openInvoice } from "@/lib/invoice";
 import { TripDetailDialog } from "@/components/booking/TripDetailDialog";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -41,12 +41,13 @@ export const Route = createFileRoute("/_authenticated/orders")({
       {
         name: "description",
         content:
-          "Every MiniPort trip you have booked, with invoices, driver details and one-tap re-booking.",
+          "Every MiniPort trip you have booked, with payment receipts, driver details and one-tap re-booking.",
       },
       { property: "og:title", content: "My orders — MiniPort" },
       {
         property: "og:description",
-        content: "Track past and active mini-truck bookings, download tax invoices and book again.",
+        content:
+          "Track past and active mini-truck bookings, download payment receipts and book again.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -145,15 +146,14 @@ function OrdersPage() {
     [all, filter, term],
   );
 
-  const downloadInvoice = (b: (typeof all)[number]) => {
-    const ok = openInvoice(
-      buildInvoiceHtml(
-        b,
-        { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
-        vehicleLabel(b.vehicle_type),
-      ),
+  const downloadReceipt = (b: (typeof all)[number]) => {
+    const doc = buildBookingDocument(
+      b,
+      { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
+      vehicleLabel(b.vehicle_type),
     );
-    if (!ok) toast.error("Allow pop-ups to download the invoice");
+    const ok = openInvoice(doc.html);
+    if (!ok) toast.error("Allow pop-ups to download the receipt");
   };
 
   return (
@@ -314,9 +314,9 @@ function OrdersPage() {
                 </Button>
               )}
               {b.status === "completed" && (
-                <Button size="sm" variant="outline" onClick={() => downloadInvoice(b)}>
+                <Button size="sm" variant="outline" onClick={() => downloadReceipt(b)}>
                   <Download className="h-4 w-4" />
-                  Invoice
+                  Payment Receipt
                 </Button>
               )}
               {b.status === "completed" && !b.rating && (

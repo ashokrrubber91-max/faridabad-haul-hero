@@ -703,7 +703,7 @@ function AccountPage() {
                 </div>
               ) : (gstins.data ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No GSTIN saved. Add one to get GST tax invoices for business bookings.
+                  No GSTIN saved. Add one so your business GSTIN is recorded on your bookings.
                 </p>
               ) : (
                 <ul className="divide-y divide-border">
