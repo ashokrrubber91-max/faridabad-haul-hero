@@ -66,7 +66,8 @@ No separate disposable staging database was available in the connected project's
 
 ## Verification state
 
-- Latest completed CI for commit `613cbf112d869a656d3b5dbb3ab5df81cdfee32e`: passed.
-- Formatting and verification workflow: passed.
-- The subsequent Supabase project-reference correction is a new `main` commit and requires its own CI run.
+- Latest `main` commit at this audit: `cb3aa83ad7349ae72ff7c2c1b772231df85394e5`.
+- GitHub Actions CI for that exact commit: completed successfully (typecheck, unit tests, 10,000-driver/20,000-customer simulation, lint, production build and dependency audit).
+- Format-and-verify workflow for that exact commit: completed successfully.
+- The Supabase project-reference correction is included in this verified commit.
 - This document records read-only findings; it does not certify a production launch or real-device end-to-end test.
