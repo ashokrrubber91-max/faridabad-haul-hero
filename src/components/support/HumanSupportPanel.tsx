@@ -5,6 +5,7 @@ import { Headphones, Phone, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { normalizeIndianMobile } from "@/lib/validation";
+import { notifySupportCallbackRequest } from "@/lib/support.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -143,7 +144,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
     setBusy(true);
     try {
       const id = await getConversation();
-      const { error } = await supabase
+      const { data: callback, error } = await supabase
         .from("support_callback_requests")
         .insert({
           conversation_id: id,
@@ -151,12 +152,27 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
           phone_number: normalizedPhone,
           issue_summary: issue.trim(),
           status: "new",
-        });
+        })
+        .select("id")
+        .single();
       if (error) throw error;
       setIssue("");
-      toast.success(
-        "Callback request submitted. The support team can now see it in the admin inbox.",
-      );
+      try {
+        const notification = await notifySupportCallbackRequest({
+          data: { callbackId: callback.id },
+        });
+        if (notification.configured && notification.sent > 0) {
+          toast.success("Callback request submitted. MiniPort support has been notified.");
+        } else {
+          toast.success(
+            "Callback request saved. The support team can see it in the Admin inbox; push alerts are not configured.",
+          );
+        }
+      } catch {
+        toast.success(
+          "Callback request saved. The support team can see it in the Admin inbox; notification delivery could not be confirmed.",
+        );
+      }
       await qc.invalidateQueries({ queryKey: ["my-human-support-conversation", user.id, role] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not request callback");
