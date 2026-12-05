@@ -5,6 +5,7 @@
 ## Source-level regression identified
 
 `20261107180000_nearest_first_dispatch_windows.sql` replaces `public.accept_booking(uuid)` but omits protections present in the earlier sequential-offer function:
+
 - It does not require an active, unexpired row in `booking_dispatch_offers`.
 - It does not re-check the driver's current approved active vehicle against the booking.
 - It does not serialize two simultaneous accepts by the same driver across different bookings.
