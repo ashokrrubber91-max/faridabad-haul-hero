@@ -34,8 +34,8 @@ jobs:
       - name: Unit tests
         run: bun test tests
 
-      - name: Offline full-flow simulation (10k users)
-        run: bun run test:full-flow --users=10000 --seed=7
+      - name: 10,000-driver and 20,000-customer in-memory ride simulation
+        run: bun run test:full-flow --drivers=10000 --customers=20000 --seed=7
 
       # ESLint 9 flat config: fails on any error; caps warning growth.
       - name: Lint
