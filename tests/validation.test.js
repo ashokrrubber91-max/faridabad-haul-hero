@@ -33,6 +33,7 @@ describe("input rules", () => {
   test("names reject markup and stay within 80 characters", () => {
     expect(personNameSchema.safeParse("<script>").success).toBe(false);
     expect(personNameSchema.safeParse("Ravi Kumar").success).toBe(true);
+    expect(personNameSchema.safeParse("Ravi123").success).toBe(false);
     expect(personNameSchema.safeParse("A".repeat(81)).success).toBe(false);
     expect(cleanText("  hi <b>x</b>  ")).toBe("hi b x /b");
   });
