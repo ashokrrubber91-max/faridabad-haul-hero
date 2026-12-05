@@ -5,18 +5,17 @@
  *
  * It never touches the network or the database. The dispatch rules mirror
  * `dispatch_next_driver` / `process_driver_dispatch_queue` /
- * `accept_dispatch_offer` (nearest eligible driver within 7 km, one live
- * offer per booking, 20 s expiry, never re-offer the same driver, one active
+ * `accept_dispatch_offer` (nearest eligible driver within 3/6/10 km windows,
+ * one live offer per booking, 20 s expiry, never re-offer the same driver, one active
  * ride per driver, 30 min booking expiry) and reuse the app's real matcher
  * from `src/lib/dispatch-match.ts`.
  *
  * Run: bun scripts/ride-lifecycle-sim.ts [users=10000] [seed=42]
  */
-import { DEFAULT_SERVICE_ZONE, isRideAlertMatch } from "../src/lib/dispatch-match";
+import { DEFAULT_SERVICE_ZONE, dispatchRadiusKm, isRideAlertMatch } from "../src/lib/dispatch-match";
 
 export const OFFER_TTL_S = 20;
 export const BOOKING_TTL_S = 30 * 60;
-export const DISPATCH_RADIUS_KM = 7;
 export const RETRY_INTERVAL_S = 10;
 
 type BookingStatus = "pending" | "accepted" | "in_progress" | "completed" | "expired";
@@ -96,7 +95,7 @@ export type SimReport = {
   violations: string[];
 };
 
-const VEHICLES = ["tata_ace", "pickup_8ft", "tata_407"];
+const VEHICLES = ["tata_ace", "pickup_8ft", "tata_407", "bike_delivery"];
 const CENTER = { lat: 28.4089, lng: 77.3178 }; // Faridabad
 
 function mulberry32(seed: number) {
@@ -229,7 +228,8 @@ export function runRideLifecycleSimulation(opts: SimOptions = {}): SimReport {
       if (d.activeBookingId || past.has(d.id)) continue;
       if (!isRideAlertMatch(bookingRow, d, now * 1000)) continue;
       const km = haversineKm(d.lat, d.lng, b.pickupLat, b.pickupLng);
-      if (km > DISPATCH_RADIUS_KM) continue;
+      const radius = dispatchRadiusKm(Math.max(0, now - b.createdAt));
+      if (radius !== null && km > radius) continue;
       if (km < bestKm || (km === bestKm && best && d.completed > best.completed)) {
         best = d;
         bestKm = km;

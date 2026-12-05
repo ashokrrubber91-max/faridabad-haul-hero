@@ -7,7 +7,7 @@
  * this runner never seeds real accounts, never approves real KYC and never
  * writes real bookings. Instead it stands up an in-memory "server" that mirrors
  * the app's server rules (admin-only KYC approval, verification gate before
- * going online, sequential 20 s single-driver offers within 7 km, idempotent
+ * going online, sequential 20 s single-driver offers within 3/6/10 km windows, idempotent
  * acceptance, server-generated pickup/drop OTPs, support tickets) and reuses the
  * app's real ride-alert matcher from src/lib/dispatch-match.ts.
  *
@@ -17,12 +17,11 @@
  * Exits with code 1 when any invariant fails.
  */
 import { mkdir } from "node:fs/promises";
-import { DEFAULT_SERVICE_ZONE, isRideAlertMatch } from "../src/lib/dispatch-match";
+import { DEFAULT_SERVICE_ZONE, dispatchRadiusKm, isRideAlertMatch } from "../src/lib/dispatch-match";
 
 // ---------------------------------------------------------------- constants
 const OFFER_TTL_S = 20;
 const BOOKING_TTL_S = 30 * 60;
-const DISPATCH_RADIUS_KM = 7;
 const RETRY_INTERVAL_S = 10;
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_NETWORK_RETRIES = 3;
@@ -103,6 +102,7 @@ type Booking = {
   drop: { lat: number; lng: number };
   status: Status;
   driverId: string | null;
+  createdAt: number;
   expiresAt: number;
   pickupOtp: string;
   dropOtp: string;
@@ -183,6 +183,7 @@ const api = {
       drop: jitter(hub.lat, hub.lng, 6),
       status: "pending",
       driverId: null,
+      createdAt: now,
       expiresAt: now + BOOKING_TTL_S,
       pickupOtp: otp(), // server-generated, never client supplied
       dropOtp: otp(),
@@ -222,7 +223,8 @@ const api = {
       );
       if (!ok) continue;
       const km = distKm(d, b.pickup);
-      if (km <= DISPATCH_RADIUS_KM && km < bestKm) {
+      const radius = dispatchRadiusKm(Math.max(0, now - b.createdAt));
+      if ((radius === null || km <= radius) && km < bestKm) {
         best = d;
         bestKm = km;
       }
