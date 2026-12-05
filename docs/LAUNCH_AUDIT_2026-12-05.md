@@ -15,7 +15,7 @@ The exact Supabase project must be made accessible before the live monitoring er
 - No open GitHub issue matching “monitoring” was found in this repository.
 - The latest previously completed CI run on commit `51b9041` passed, but later commits in this PR require a fresh run.
 - The actual Supabase project logs and health checks could not be read because the configured project is not available through the connected Supabase account.
-- The repository's dispatch source includes a sequential 20-second offer model. The migration definition for `accept_booking` checks an active, unexpired offer, driver online/KYC status, wallet minimum, service zone and booking row lock. It does not independently re-check the driver's currently approved vehicle at acceptance, and it does not take a shared per-driver lock before checking active trips. These are source-level risks requiring a reviewed database patch and isolated concurrency tests; the live deployed function has not been verified.
+- The repository's latest nearest-first migration replaces `accept_booking` with a distance-window-only path and omits the active, unexpired exclusive-offer check, current approved-vehicle recheck, per-driver serialization and OTP stripping that existed in the earlier sequential-offer function. A corrective source migration, `supabase/migrations/20261205110000_restore_dispatch_acceptance_guards.sql`, is now included in this PR with an isolated test plan. It has not been applied or run against a database. The live deployed function remains unverified.
 - Do not apply dispatch migrations or run fixture/concurrency tests against production. Verify the actual target schema first, then test in a disposable Supabase branch.
 
 ## Customer audit
@@ -86,5 +86,5 @@ The current customer document flow in the feature branch is a payment receipt, n
 - Expanded the Privacy draft's shared-trip disclosure to describe the visible fields and 24-hour revocable link behaviour present in source.
 - Removed the unverified fraud-prevention retention claim and made production deletion verification explicit.
 - Marked the account-deletion page as draft/noindex and removed unsupported promises about immediate completion and an unverified off-app contact channel.
-- Removed an unverified dispatch SQL patch after discovering that the configured Supabase project was not accessible. No speculative database patch remains in this PR.
+- Added a source-based dispatch acceptance correction and isolated staging test plan after identifying the regression in repository migrations. The migration remains unapplied because the configured Supabase project is not accessible.
 - No Lovable build message was sent and no Lovable credits were used.
