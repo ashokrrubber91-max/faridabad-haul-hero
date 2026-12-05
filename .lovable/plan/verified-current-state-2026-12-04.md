@@ -88,8 +88,9 @@ Audited at main `bd8b870` (read-only; nothing changed).
   - mobile 360px layout
   - typecheck, lint, `bun test tests`, build
 - Known open items carried forward:
-  - no `pg_cron`, so offers do not auto-advance and scheduled dispatch does not run
+  - historical 4 Dec report: no `pg_cron`; not re-verified on the configured project on 5 Dec because that Supabase project is not accessible through the connected account
   - `apply_booking_wallet_deduction` caller-supplied id (post-pilot)
+  - source-level dispatch acceptance regression: nearest-first migration omits the exclusive-offer gate, current approved-vehicle recheck, per-driver serialization and OTP stripping; correction drafted in `supabase/migrations/20261205110000_restore_dispatch_acceptance_guards.sql`, not applied
   - 8 of 14 driver vehicle fields hold plates
 
 ## Implementation sequence
