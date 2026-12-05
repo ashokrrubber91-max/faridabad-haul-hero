@@ -47,7 +47,7 @@
   <p>Camera, photo/file, microphone and notification features request or use the relevant device capabilities when those features are used. The exact permissions included in the final Android/iOS package must be checked against the shipped build.</p>
 
   <h2>5. Sharing and service providers</h2>
-  <p>Trip information is made available to the customer, the driver assigned to that trip and authorised operations users as required for the service and subject to the application's access controls. Public trip-sharing pages are designed not to display phone numbers, OTPs or fare breakdowns.</p>
+  <p>Trip information is made available to the customer, the driver assigned to that trip and authorised operations users as required for the service and subject to the application's access controls. A public shared-trip link can show trip status, pickup and drop-off, vehicle label and registration number, driver first name, trip distance and driver-location freshness. The current shared-trip page is designed not to display phone numbers, pickup/drop codes or payment details. The source implementation creates revocable links that expire after 24 hours.</p>
   <p>The repository contains integrations or configuration points for Supabase (authentication, database and storage), Google Maps Platform (maps and routing), Firebase (push notifications), Razorpay (payments), Twilio (SMS/OTP) and the Lovable AI gateway (assistant features). This list describes integrations present in source; it does <strong>not</strong> establish that every provider is enabled in production or identify every subprocessor.</p>
   <div class="missing"><strong>OWNER TO VERIFY BEFORE PUBLICATION:</strong> Exact providers enabled in the production build; each provider's legal name and purpose; data categories sent; hosting/storage regions; subprocessors; cross-border transfers; contractual safeguards; and whether any analytics, advertising, crash-reporting or cookie services are active.</div>
 
@@ -59,7 +59,7 @@
   <p>The codebase uses authenticated sessions, role checks, database row-level security and protected storage/access patterns for relevant features. These are technical controls, not a guarantee that any online service is completely secure. The production database configuration and every deployed policy must be independently audited before launch.</p>
 
   <h2>8. Cookies, local storage and analytics</h2>
-  <p>The application uses browser-side session and application state. Hosting-level cookies, analytics, crash reporting, advertising technologies and their retention behaviour have not been fully verified from the repository alone. No statement that the website uses no cookies or analytics is made in this draft.</p>
+  <p>The Supabase client is configured to persist authentication sessions in browser storage on ordinary website origins; the embedded Lovable preview can broker authentication storage to the editor. Hosting-level cookies, analytics, crash reporting, advertising technologies and their retention behaviour have not been fully verified from the repository alone. No statement that the website uses no cookies or analytics is made in this draft.</p>
   <div class="missing"><strong>OWNER / HOSTING ADMIN TO VERIFY:</strong> Hosting publish settings, cookie names/purposes, authentication storage, analytics and crash-reporting tools, consent requirements and any third-party scripts on the production origin.</div>
 
   <h2>9. Your choices and requests</h2>
