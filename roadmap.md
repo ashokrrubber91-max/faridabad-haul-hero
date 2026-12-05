@@ -15,6 +15,10 @@
 - [ ] Run the complete GitHub CI checks and read-only launch audit. No live database, deployment, DNS, payment, fare, OTP or dispatch changes are included in this branch.
 
 
+## Live database verification status — 5 December 2026
+
+The repository's `supabase/config.toml` identifies the MiniPort project as `dpxaelivsmszrneyitoy`. The currently connected Supabase account exposes only `tecubkfkeyllqxwpbvto` and denies access to the configured project. Therefore the historical “live” observations below (including the earlier `pg_cron`, dispatch table and function findings) have **not** been re-verified for the actual configured project on 5 December. Treat them as historical notes, not current launch evidence. No live database changes were made. Do not apply any dispatch or legal migration until the correct project is accessible and its schema is checked.
+
 ## Monitoring follow-up — source/preview only (9 November 2026)
 
 - [x] Restore driver sender/receiver calling from participant-scoped pickup/drop stop records, including single-stop trips; keep intermediate-stop verification and historical note contacts working. Endpoint records are excluded from stop OTP/completion checks.
