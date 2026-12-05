@@ -10,6 +10,8 @@ import {
 
 const booking = {
   id: "3f2a1b9c-7d4e-4f6a-9b2c-1a2b3c4d5e6f",
+  status: "completed",
+  payment_status: "paid",
   created_at: "2026-11-07T09:30:00.000Z",
   pickup_address: "Sector 15, Faridabad",
   drop_address: "Sector 76, Faridabad",
@@ -33,6 +35,15 @@ describe("customer document", () => {
     expect(TAX_PROFILE).toBeNull();
     expect(canIssueTaxInvoice()).toBe(false);
     expect(buildBookingDocument(booking, party, vehicle).kind).toBe("receipt");
+  });
+
+  test("receipts are blocked until the ride is completed and payment is confirmed", () => {
+    expect(() => buildReceiptHtml({ ...booking, payment_status: "pending" }, party, vehicle)).toThrow(
+      "A payment receipt is available only for completed, paid bookings",
+    );
+    expect(() => buildReceiptHtml({ ...booking, status: "cancelled" }, party, vehicle)).toThrow(
+      "A payment receipt is available only for completed, paid bookings",
+    );
   });
 
   test("the receipt carries no tax wording at all", () => {
