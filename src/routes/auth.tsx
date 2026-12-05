@@ -148,6 +148,12 @@ function AuthPage() {
             ? `Testing mode is active — universal OTP ${TEST_OTP}`
             : "SMS OTP requires configured Twilio Verify credentials. Password sign-in is available now."}
         </p>
+        <footer className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <a className="underline" href="/terms.html">Terms &amp; Conditions</a>
+          <a className="underline" href="/privacy.html">Privacy Policy</a>
+          <a className="underline" href="/contact">Contact &amp; Grievance</a>
+          <a className="underline" href="/delete-account.html">Delete account</a>
+        </footer>
       </main>
     </div>
   );
