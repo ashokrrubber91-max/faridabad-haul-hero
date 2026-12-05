@@ -125,7 +125,9 @@ function Index() {
             <a className="underline-offset-4 hover:underline" href="/privacy.html">
               Privacy Policy
             </a>
-            <a className="underline-offset-4 hover:underline" href="/contact">Contact &amp; Grievance</a>
+            <a className="underline-offset-4 hover:underline" href="/contact">
+              Contact &amp; Grievance
+            </a>
             <a className="underline-offset-4 hover:underline" href="/delete-account.html">
               Delete account
             </a>
