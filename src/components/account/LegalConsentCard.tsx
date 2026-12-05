@@ -1,64 +1,38 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { hasCurrentConsent, recordConsent, TERMS_VERSION } from "@/lib/legal";
+import { FileText, ReceiptText, ShieldCheck } from "lucide-react";
 
 /**
- * Version-based re-consent. Only shows when this account has not accepted the
- * current policy versions — existing users are never marked as accepting a new
- * version silently, and nobody is re-asked on every login.
+ * Persistent in-app document links. The legal pages are intentionally marked
+ * as drafts until the owner supplies verified business/contact details and
+ * obtains legal review. Do not collect new policy acceptance for draft text.
  */
-export function LegalConsentCard({ userId }: { userId: string }) {
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const consent = useQuery({
-    queryKey: ["consent", userId, TERMS_VERSION],
-    queryFn: () => hasCurrentConsent(userId),
-  });
-
-  if (done || consent.data !== false) return null;
-
-  const accept = async () => {
-    setBusy(true);
-    const ok = await recordConsent("reconsent");
-    setBusy(false);
-    if (!ok) return toast.error("We could not save your acceptance. Please try again.");
-    toast.success("Thank you — your acceptance is recorded.");
-    setDone(true);
-  };
-
+export function LegalConsentCard() {
   return (
-    <section className="surface-card border-primary/30 p-5">
+    <section className="surface-card space-y-3 border-primary/30 p-5">
       <h2 className="flex items-center gap-2 font-display text-xl tracking-wide text-secondary">
-        <FileText className="h-4 w-4 text-primary" /> Updated Terms &amp; Privacy Policy
+        <FileText className="h-4 w-4 text-primary" /> Legal documents &amp; billing
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Our{" "}
-        <a
-          href="/terms.html"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-primary underline"
-        >
-          Terms &amp; Conditions
-        </a>{" "}
-        and{" "}
-        <a
-          href="/privacy.html"
-          target="_blank"
-          rel="noreferrer"
-          className="font-medium text-primary underline"
-        >
-          Privacy Policy
-        </a>{" "}
-        (version {TERMS_VERSION}) have not been accepted on this account yet. Please read and accept
-        them.
+      <p className="text-sm text-muted-foreground">
+        Review MiniPort&apos;s current policy drafts and billing status. The Terms and Privacy
+        pages are marked as drafts and are not yet presented for formal acceptance.
       </p>
-      <Button className="mt-3" onClick={accept} disabled={busy}>
-        {busy ? "Saving…" : "I accept"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <a href="/terms.html" target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">
+          <FileText className="h-4 w-4" /> Terms &amp; Conditions
+        </a>
+        <a href="/privacy.html" target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">
+          <ShieldCheck className="h-4 w-4" /> Privacy Policy
+        </a>
+        <a href="/gst.html" target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">
+          <ReceiptText className="h-4 w-4" /> GST &amp; Billing
+        </a>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        GST status: payment receipts only. A GST tax invoice will be enabled only after the
+        business tax profile and tax treatment are verified and approved.
+      </p>
     </section>
   );
 }
