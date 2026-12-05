@@ -98,7 +98,7 @@ export async function startVerification(e164: string): Promise<VerifyOutcome> {
 export async function checkVerification(e164: string, code: string): Promise<VerifyOutcome> {
   const t = transport();
   if (!t) return { outcome: "not_configured" };
-  const sid = await serviceSid(t);
+  const sid = serviceSid();
   if (!sid) return { outcome: "not_configured" };
 
   const { ok, status, json } = await twilioFetch(
