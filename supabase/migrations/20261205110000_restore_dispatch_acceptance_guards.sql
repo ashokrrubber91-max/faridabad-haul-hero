@@ -14,6 +14,25 @@
 -- - per-driver serialization across simultaneous accept/admin-assign requests;
 -- - OTP stripping from the driver acceptance RPC response.
 
+-- Fail early with a clear message if this target schema does not have
+-- the sequential-offer and nearest-first prerequisites.
+DO $preflight$
+BEGIN
+  IF to_regclass('public.booking_dispatch_offers') IS NULL
+     OR to_regclass('public.driver_profiles') IS NULL
+     OR to_regclass('public.driver_kyc') IS NULL
+     OR to_regclass('public.vehicle_types') IS NULL
+     OR to_regclass('public.wallet_accounts') IS NULL
+     OR to_regclass('public.audit_logs') IS NULL THEN
+    RAISE EXCEPTION 'Dispatch acceptance prerequisites are missing; verify the target schema and apply prerequisite migrations in staging first';
+  END IF;
+
+  IF to_regprocedure('public.driver_in_dispatch_window(uuid,public.bookings)') IS NULL THEN
+    RAISE EXCEPTION 'Nearest-first driver_in_dispatch_window(uuid, bookings) is missing; apply its prerequisite migration in staging first';
+  END IF;
+END;
+$preflight$;
+
 CREATE OR REPLACE FUNCTION public.accept_booking(_booking_id uuid)
 RETURNS public.bookings
 LANGUAGE plpgsql
