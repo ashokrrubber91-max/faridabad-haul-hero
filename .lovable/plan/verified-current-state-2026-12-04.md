@@ -169,3 +169,8 @@ Both SQL files remain review-only under .lovable/post-pilot/. No live migration 
 - Dependency audit: BLOCKED — 3 existing transitive dependency advisories remain: cross-spawn (1 critical, 1 high) and ws (1 high). No dependency overrides or lockfile changes were made because this work was scoped to no package additions and the lockfile must be regenerated/tested safely.
 - Live Supabase migration: NOT APPLIED.
 - Authenticated customer/driver/admin UI walkthrough and read-only database security audit: NOT RUN; no dedicated test account was available in this GitHub-only session.
+
+
+## Supabase project access correction — 5 December 2026
+
+The repository's `supabase/config.toml` identifies the MiniPort project as `dpxaelivsmszrneyitoy`. The currently connected Supabase account exposes only `tecubkfkeyllqxwpbvto` and denies access to the configured project. Accordingly, the historical `no pg_cron` and dispatch-schema findings above are not re-verified current facts. Do not apply migrations or make live-schema decisions from those notes until the configured project is accessible and its current schema, logs and migration history are inspected.
