@@ -97,7 +97,7 @@ function AuthPage() {
         <div className="surface-card p-6">
           <h1 className="font-display text-3xl tracking-wide text-secondary">Welcome</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sign in with your phone number and password.
+            Sign in with your phone number and password, or use a secure SMS one-time code.
           </p>
           {MINIPORT_TEST_MODE && (
             <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
@@ -112,7 +112,7 @@ function AuthPage() {
             className="mt-5"
           >
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="otp">{MINIPORT_TEST_MODE ? "Test OTP" : "OTP"}</TabsTrigger>
+              <TabsTrigger value="otp">{MINIPORT_TEST_MODE ? "Test OTP" : "SMS OTP"}</TabsTrigger>
               <TabsTrigger value="signin">Password</TabsTrigger>
               <TabsTrigger value="signup">Sign up</TabsTrigger>
             </TabsList>
@@ -146,7 +146,7 @@ function AuthPage() {
         <p className="mt-4 text-center text-xs text-muted-foreground">
           {MINIPORT_TEST_MODE
             ? `Testing mode is active — universal OTP ${TEST_OTP}`
-            : "Password sign-in is available now."}
+            : "SMS OTP requires configured Twilio Verify credentials. Password sign-in is available now."}
         </p>
       </main>
     </div>
