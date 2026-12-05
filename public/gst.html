@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>MiniPort GST &amp; Billing — Readiness Status</title>
+  <style>
+    :root{color-scheme:light}
+    body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:900px;margin:32px auto;padding:0 20px;line-height:1.65;color:#171717}
+    h1,h2{line-height:1.25}h1{font-size:2rem}h2{margin-top:1.8rem}
+    .status{border:2px solid #b45309;background:#fffbeb;padding:14px 16px;border-radius:10px;color:#78350f}
+    .note{background:#f5f5f5;border-left:4px solid #737373;padding:10px 14px}
+    .meta{color:#525252;font-size:.92rem}a{color:#c2410c}
+  </style>
+</head>
+<body>
+  <h1>MiniPort GST &amp; Billing</h1>
+  <div class="status"><strong>Current app status: PAYMENT RECEIPT ONLY.</strong>
+    MiniPort's current document flow does not have a verified and enabled supplier tax profile.
+    A payment receipt is not a GST tax invoice and must not be used as one.</div>
+
+  <h2>What customers receive today</h2>
+  <p>For a completed payment, the app can generate a payment receipt using the booking and payment details. The receipt does not add a GST rate, CGST/SGST split, SAC code or supplier GSTIN. The app must not imply that GST has been charged or that a GST tax invoice has been issued.</p>
+
+  <h2>When GST tax invoices can be enabled</h2>
+  <p>The tax-invoice feature is intentionally disabled until all required business and tax details are supplied, checked and approved. This includes:</p>
+  <ul>
+    <li>Verified legal entity name and registered address.</li>
+    <li>Valid supplier GSTIN and matching state code, supported by the registration certificate.</li>
+    <li>Correct service classification/SAC and applicable rate, confirmed by a qualified chartered accountant.</li>
+    <li>Confirmation of whether tax is included in the displayed fare and the correct place-of-supply and intra-/inter-state treatment.</li>
+    <li>Approved invoice numbering, issue date, recipient details and required statutory particulars.</li>
+    <li>Reviewed database storage, owner-only controls, audit trail and invoice issuance tests before enabling the feature.</li>
+  </ul>
+
+  <h2>What MiniPort will show</h2>
+  <p>Until the verified tax profile is enabled, customers should see and download a payment receipt. After formal verification and approval, the app can show a GST tax invoice only for eligible transactions and only with the approved tax details. Existing receipts must not be silently relabelled as tax invoices.</p>
+
+  <h2>Owner and accountant action required</h2>
+  <div class="note"><strong>Not yet complete:</strong> The owner must provide the real business registration details and supporting documents. A CA must confirm the SAC, rate, tax-inclusive/exclusive treatment and place-of-supply rules. The production database migration and security controls must then be reviewed and tested in staging before any production rollout. No GSTIN, rate, SAC or legal entity information has been invented on this page.</div>
+
+  <p class="meta">Read also: <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/delete-account.html">Delete account</a></p>
+</body>
+</html>
