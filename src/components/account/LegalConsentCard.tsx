@@ -5,7 +5,7 @@ import { FileText, ReceiptText, ShieldCheck } from "lucide-react";
  * as drafts until the owner supplies verified business/contact details and
  * obtains legal review. Do not collect new policy acceptance for draft text.
  */
-export function LegalConsentCard() {
+export function LegalConsentCard(_props: { userId: string }) {
   return (
     <section className="surface-card space-y-3 border-primary/30 p-5">
       <h2 className="flex items-center gap-2 font-display text-xl tracking-wide text-secondary">
