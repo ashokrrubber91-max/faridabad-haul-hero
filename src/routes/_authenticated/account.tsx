@@ -798,7 +798,6 @@ function AccountPage() {
             </section>
 
             {user && !isDriverProfile && <BecomeDriverCard userId={user.id} />}
-            {user && showCustomerSections && <LegalConsentCard userId={user.id} />}
 
             <section className="surface-card space-y-2 p-5">
               <h2 className="font-display text-xl tracking-wide text-secondary">More</h2>
@@ -841,6 +840,8 @@ function AccountPage() {
             </div>
           </section>
         )}
+
+        {user && driverStateKnown && <LegalConsentCard userId={user.id} />}
 
         <SupportChat role={isDriverMode ? "driver" : "customer"} />
       </div>
