@@ -38,9 +38,9 @@ describe("customer document", () => {
   });
 
   test("receipts are blocked until the ride is completed and payment is confirmed", () => {
-    expect(() => buildReceiptHtml({ ...booking, payment_status: "pending" }, party, vehicle)).toThrow(
-      "A payment receipt is available only for completed, paid bookings",
-    );
+    expect(() =>
+      buildReceiptHtml({ ...booking, payment_status: "pending" }, party, vehicle),
+    ).toThrow("A payment receipt is available only for completed, paid bookings");
     expect(() => buildReceiptHtml({ ...booking, status: "cancelled" }, party, vehicle)).toThrow(
       "A payment receipt is available only for completed, paid bookings",
     );
