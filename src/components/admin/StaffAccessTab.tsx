@@ -48,6 +48,8 @@ const permissions: Permission[] = [
   { key: "sms.view", label: "View SMS delivery logs", group: "Communications" },
   { key: "disputes.manage", label: "Manage disputes and trip issues", group: "Operations" },
   { key: "audit.view", label: "View audit and security reports", group: "Security" },
+  { key: "hr.view", label: "View employee operations records", group: "People & HR" },
+  { key: "hr.manage", label: "Manage shifts, attendance, leave and reviews", group: "People & HR" },
 ];
 
 const presets: Record<string, string[]> = {
@@ -77,6 +79,7 @@ const presets: Record<string, string[]> = {
     "broadcast.send",
   ],
   viewer: ["dashboard.view", "bookings.view", "drivers.view", "customers.view", "finance.view"],
+  hr: ["dashboard.view", "hr.view", "hr.manage"],
 };
 
 export function StaffAccessTab() {
@@ -325,6 +328,7 @@ export function StaffAccessTab() {
               <option value="compliance">KYC & compliance</option>
               <option value="marketing">Marketing & growth</option>
               <option value="viewer">Read-only viewer</option>
+              <option value="hr">HR & employee manager</option>
               <option value="custom">Custom permissions</option>
             </select>
           </div>
