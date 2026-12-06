@@ -117,7 +117,6 @@ function AuthPage() {
               <TabsTrigger value="signup">Sign up</TabsTrigger>
             </TabsList>
             <TabsContent value="otp" className="pt-5 space-y-5">
-              \n{" "}
               <p className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
                 {MINIPORT_TEST_MODE
                   ? `Testing mode: enter ${TEST_OTP}. No SMS is sent.`
