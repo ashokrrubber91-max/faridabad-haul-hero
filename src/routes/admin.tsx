@@ -233,8 +233,8 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
               className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"
             >
               <span>{permissionLabels[key] ?? key}</span>
-              <Badge variant={liveStaffModules.includes(key) ? "default" : "secondary"}>
-                {liveStaffModules.includes(key) ? "Available" : "Configured"}
+              <Badge variant={liveStaffModules.has(key) ? "default" : "secondary"}>
+                {liveStaffModules.has(key) ? "Available" : "Configured"}
               </Badge>
             </div>
           ))}
@@ -249,7 +249,7 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
       </section>
       {permissions.includes("support.manage") && <SupportGrievanceTab />}
       {permissions.includes("legal.manage") && <LegalDocumentsTab />}
-      {liveStaffModules.length === 0 && (
+      {liveStaffModules.size === 0 && (
         <section className="surface-card p-4 text-sm text-muted-foreground">
           No active staff workspace module is enabled for this account yet. Contact the MiniPort
           owner.
