@@ -3319,6 +3319,20 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      grant_admin_staff_access: {
+        Args: {
+          p_user_id: string;
+          p_permission_keys: string[];
+          p_active?: boolean;
+          p_expires_at?: string | null;
+          p_notes?: string;
+        };
+        Returns: string;
+      };
+      revoke_admin_staff_access: {
+        Args: { p_user_id: string; p_permanently?: boolean };
+        Returns: boolean;
+      };
       set_driver_online: { Args: { _is_online: boolean }; Returns: boolean };
       set_my_active_mode: {
         Args: { _mode: string };
