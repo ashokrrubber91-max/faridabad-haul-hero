@@ -104,10 +104,21 @@ export const Route = createFileRoute("/admin")({
     } catch {
       throw redirect({ to: "/admin/login", replace: true });
     }
-    // Only the one-time first-admin setup may pass without the admin role.
+    // Existing admins use the full console. Other signed-in accounts may
+    // enter only when an active, unexpired employee access record exists.
     if (!state.isAdmin && state.adminExists) {
-      await supabase.auth.signOut();
-      throw redirect({ to: "/admin/login", search: { denied: true }, replace: true });
+      const { data: staffAccess } = await supabase
+        .from("admin_staff_access")
+        .select("active, expires_at, permission_keys")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+      const validStaff =
+        staffAccess?.active === true &&
+        (!staffAccess.expires_at || new Date(staffAccess.expires_at).getTime() > Date.now()) &&
+        (staffAccess.permission_keys ?? []).includes("support.manage");
+      if (!validStaff) {
+        throw redirect({ to: "/admin/login", search: { denied: true }, replace: true });
+      }
     }
   },
   component: AdminGate,
@@ -121,14 +132,33 @@ export const Route = createFileRoute("/admin")({
 function AdminGate() {
   const { loading, user, roles } = useAuth();
   const navigate = useNavigate();
+  const [staffPermissions, setStaffPermissions] = useState<string[] | null>(null);
+  const isAdmin = roles.includes("admin");
 
-  // Without a session the control room is never rendered: the visitor is sent to
-  // the dedicated team sign-in page.
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/admin/login", replace: true });
   }, [loading, user, navigate]);
 
-  if (loading || !user) {
+  useEffect(() => {
+    let active = true;
+    if (!loading && user && !isAdmin) {
+      void supabase
+        .from("admin_staff_access")
+        .select("active,expires_at,permission_keys")
+        .eq("user_id", user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!active) return;
+          const valid =
+            data?.active === true &&
+            (!data.expires_at || new Date(data.expires_at).getTime() > Date.now());
+          setStaffPermissions(valid ? data.permission_keys ?? [] : []);
+        });
+    }
+    return () => { active = false; };
+  }, [loading, user, isAdmin]);
+
+  if (loading || !user || (!isAdmin && staffPermissions === null)) {
     return (
       <div className="mt-24 flex justify-center">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
@@ -136,11 +166,30 @@ function AdminGate() {
     );
   }
 
-  if (!roles.includes("admin")) {
+  if (!isAdmin) {
+    if (staffPermissions?.includes("support.manage")) return <StaffSupportPortal />;
     return <AdminSetupOrDenied />;
   }
 
   return <AdminPage />;
+}
+
+function StaffSupportPortal() {
+  const qc = useQueryClient();
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-3xl tracking-wide text-secondary">MiniPort Staff Workspace</h2>
+          <p className="text-sm text-muted-foreground">Restricted employee access · Support & Grievance</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => void signOutEverywhere(qc, "/admin/login")}>
+          <LogOut className="mr-1 h-3.5 w-3.5" /> Log out
+        </Button>
+      </div>
+      <SupportGrievanceTab />
+    </div>
+  );
 }
 
 /**
