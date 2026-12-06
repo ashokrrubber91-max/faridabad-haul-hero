@@ -32,6 +32,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
 import { buildBookingDocument, canDownloadBookingDocument, openInvoice } from "@/lib/invoice";
+import { supportSupabase } from "@/lib/support-client";
 import { TripDetailDialog } from "@/components/booking/TripDetailDialog";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -68,6 +69,15 @@ function OrdersPage() {
   const [detail, setDetail] = useState<string | null>(null);
   const [stars, setStars] = useState(5);
   const [review, setReview] = useState("");
+  const billingProfile = useQuery({
+    queryKey: ["public-verified-tax-profile"],
+    queryFn: async () => {
+      const { data, error } = await supportSupabase.rpc("get_public_tax_profile");
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+    staleTime: 60_000,
+  });
 
   const twoYearsAgo = useMemo(() => {
     const d = new Date();
@@ -155,6 +165,18 @@ function OrdersPage() {
       b,
       { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
       vehicleLabel(b.vehicle_type),
+      billingProfile.data
+        ? {
+            legalName: billingProfile.data.legal_name,
+            gstin: billingProfile.data.gstin,
+            registeredAddress: billingProfile.data.registered_address,
+            stateCode: billingProfile.data.state_code,
+            sac: billingProfile.data.sac,
+            ratePercent: Number(billingProfile.data.rate_percent),
+            invoicePrefix: billingProfile.data.invoice_prefix,
+            enabled: true,
+          }
+        : null,
     );
     const ok = openInvoice(doc.html);
     if (!ok) toast.error("Allow pop-ups to download the receipt");
