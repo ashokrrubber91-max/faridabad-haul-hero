@@ -73,6 +73,7 @@ import { RouteErrorFallback } from "@/components/RouteErrorFallback";
 import { AccountManagementTab } from "@/components/admin/AccountManagementTab";
 import { SupportGrievanceTab } from "@/components/admin/SupportGrievanceTab";
 import { LegalDocumentsTab } from "@/components/admin/LegalDocumentsTab";
+import { StaffAccessTab } from "@/components/admin/StaffAccessTab";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -466,6 +467,10 @@ function AdminPage() {
             \n Authentication\n{" "}
           </TabsTrigger>
           \n{" "}
+          <TabsTrigger value="team" className="gap-1.5">
+            <UserCog className="h-3.5 w-3.5" />
+            Team Access
+          </TabsTrigger>
           <TabsTrigger value="overview" className="gap-1.5">
             <LayoutDashboard className="h-3.5 w-3.5" />
             Overview
@@ -539,6 +544,9 @@ function AdminPage() {
             Support &amp; Grievance
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="team">
+          <StaffAccessTab />
+        </TabsContent>
         <TabsContent value="accounts" className="space-y-4">
           \n <AccountManagementTab />
           \n{" "}
