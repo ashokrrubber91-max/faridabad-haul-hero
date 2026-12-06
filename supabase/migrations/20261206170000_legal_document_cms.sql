@@ -1,5 +1,5 @@
 -- Admin-managed legal document CMS.
--- This migration is staged in GitHub; it is not applied to the live Supabase project by this commit.
+-- Applied to the connected Supabase project after owner approval.
 CREATE TABLE IF NOT EXISTS public.legal_documents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
