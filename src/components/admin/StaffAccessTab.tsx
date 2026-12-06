@@ -44,11 +44,31 @@ const permissions: Permission[] = [
 ];
 
 const presets: Record<string, string[]> = {
-  operations: ["dashboard.view", "bookings.view", "bookings.manage", "drivers.view", "drivers.manage", "disputes.manage"],
-  support: ["dashboard.view", "bookings.view", "customers.view", "drivers.view", "support.manage", "disputes.manage"],
+  operations: [
+    "dashboard.view",
+    "bookings.view",
+    "bookings.manage",
+    "drivers.view",
+    "drivers.manage",
+    "disputes.manage",
+  ],
+  support: [
+    "dashboard.view",
+    "bookings.view",
+    "customers.view",
+    "drivers.view",
+    "support.manage",
+    "disputes.manage",
+  ],
   finance: ["dashboard.view", "finance.view", "payouts.manage"],
   compliance: ["dashboard.view", "kyc.review", "legal.manage"],
-  marketing: ["dashboard.view", "fares.manage", "incentives.manage", "coupons.manage", "broadcast.send"],
+  marketing: [
+    "dashboard.view",
+    "fares.manage",
+    "incentives.manage",
+    "coupons.manage",
+    "broadcast.send",
+  ],
   viewer: ["dashboard.view", "bookings.view", "drivers.view", "customers.view", "finance.view"],
 };
 
@@ -67,28 +87,42 @@ export function StaffAccessTab() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const profileMap = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles]);
-  const activeCount = staff.filter((s) => s.active && (!s.expires_at || new Date(s.expires_at) > new Date())).length;
-  const grouped = useMemo(() => permissions.reduce<Record<string, Permission[]>>((acc, p) => {
-    (acc[p.group] ??= []).push(p);
-    return acc;
-  }, {}), []);
+  const activeCount = staff.filter(
+    (s) => s.active && (!s.expires_at || new Date(s.expires_at) > new Date()),
+  ).length;
+  const grouped = useMemo(
+    () =>
+      permissions.reduce<Record<string, Permission[]>>((acc, p) => {
+        (acc[p.group] ??= []).push(p);
+        return acc;
+      }, {}),
+    [],
+  );
 
   const load = async () => {
     setLoading(true);
     const [profileResult, staffResult, settingsResult] = await Promise.all([
       supabase.from("profiles").select("id,name,phone").order("name"),
       supabase.from("admin_staff_access").select("*").order("created_at", { ascending: false }),
-      supabase.from("admin_workspace_settings").select("max_active_staff").eq("id", true).maybeSingle(),
+      supabase
+        .from("admin_workspace_settings")
+        .select("max_active_staff")
+        .eq("id", true)
+        .maybeSingle(),
     ]);
-    if (profileResult.error) toast.error("Could not load team directory: " + profileResult.error.message);
-    if (staffResult.error) toast.error("Could not load staff permissions: " + staffResult.error.message);
+    if (profileResult.error)
+      toast.error("Could not load team directory: " + profileResult.error.message);
+    if (staffResult.error)
+      toast.error("Could not load staff permissions: " + staffResult.error.message);
     setProfiles((profileResult.data ?? []) as ProfileOption[]);
     setStaff((staffResult.data ?? []) as StaffAccess[]);
     if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
     setLoading(false);
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+  }, []);
 
   const resetEditor = () => {
     setEditingId(null);
@@ -106,9 +140,9 @@ export function StaffAccessTab() {
 
   const togglePermission = (key: string, checked: boolean) => {
     setPreset("custom");
-    setSelectedPermissions((current) => checked
-      ? [...new Set([...current, key])]
-      : current.filter((item) => item !== key));
+    setSelectedPermissions((current) =>
+      checked ? [...new Set([...current, key])] : current.filter((item) => item !== key),
+    );
   };
 
   const editStaff = (item: StaffAccess) => {
@@ -124,7 +158,8 @@ export function StaffAccessTab() {
     if (!user?.id) return toast.error("Admin session not found");
     if (!selectedUser) return toast.error("Select an existing registered account");
     if (selectedPermissions.length === 0) return toast.error("Give at least one permission");
-    if (!editingId && activeCount >= Number(maxSeats)) return toast.error("Active employee seat limit reached");
+    if (!editingId && activeCount >= Number(maxSeats))
+      return toast.error("Active employee seat limit reached");
     setBusy(true);
     const payload = {
       user_id: selectedUser,
@@ -135,12 +170,15 @@ export function StaffAccessTab() {
       created_by: user.id,
     };
     const result = editingId
-      ? await supabase.from("admin_staff_access").update({
-          permission_keys: payload.permission_keys,
-          active: payload.active,
-          expires_at: payload.expires_at,
-          notes: payload.notes,
-        }).eq("id", editingId)
+      ? await supabase
+          .from("admin_staff_access")
+          .update({
+            permission_keys: payload.permission_keys,
+            active: payload.active,
+            expires_at: payload.expires_at,
+            notes: payload.notes,
+          })
+          .eq("id", editingId)
       : await supabase.from("admin_staff_access").insert(payload);
     setBusy(false);
     if (result.error) return toast.error("Could not save staff access: " + result.error.message);
@@ -150,7 +188,10 @@ export function StaffAccessTab() {
   };
 
   const setStaffActive = async (item: StaffAccess, active: boolean) => {
-    const { error } = await supabase.from("admin_staff_access").update({ active }).eq("id", item.id);
+    const { error } = await supabase
+      .from("admin_staff_access")
+      .update({ active })
+      .eq("id", item.id);
     if (error) return toast.error(error.message);
     toast.success(active ? "Employee access restored" : "Employee access revoked");
     await load();
@@ -167,8 +208,10 @@ export function StaffAccessTab() {
 
   const saveSeatLimit = async () => {
     const count = Number(maxSeats);
-    if (!Number.isInteger(count) || count < 1 || count > 500) return toast.error("Seat limit must be between 1 and 500");
-    if (count < activeCount) return toast.error("Seat limit cannot be below the current active employee count");
+    if (!Number.isInteger(count) || count < 1 || count > 500)
+      return toast.error("Seat limit must be between 1 and 500");
+    if (count < activeCount)
+      return toast.error("Seat limit cannot be below the current active employee count");
     const { error } = await supabase.from("admin_workspace_settings").upsert({
       id: true,
       max_active_staff: count,
@@ -183,42 +226,80 @@ export function StaffAccessTab() {
       <section className="surface-card space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-xl tracking-wide text-secondary">Employee access & team seats</h3>
-            <p className="text-sm text-muted-foreground">Grant existing registered accounts only the access needed for their job.</p>
+            <h3 className="font-display text-xl tracking-wide text-secondary">
+              Employee access & team seats
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Grant existing registered accounts only the access needed for their job.
+            </p>
           </div>
-          <Badge variant="outline"><Users className="mr-1 h-3.5 w-3.5" /> {activeCount}/{maxSeats} active seats</Badge>
+          <Badge variant="outline">
+            <Users className="mr-1 h-3.5 w-3.5" /> {activeCount}/{maxSeats} active seats
+          </Badge>
         </div>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <div className="space-y-1.5">
             <Label htmlFor="staff-seat-limit">Maximum active employee accounts</Label>
-            <Input id="staff-seat-limit" type="number" min="1" max="500" value={maxSeats} onChange={(e) => setMaxSeats(e.target.value)} />
+            <Input
+              id="staff-seat-limit"
+              type="number"
+              min="1"
+              max="500"
+              value={maxSeats}
+              onChange={(e) => setMaxSeats(e.target.value)}
+            />
           </div>
-          <Button variant="outline" onClick={() => void saveSeatLimit()}><Save className="mr-2 h-4 w-4" /> Save seat limit</Button>
+          <Button variant="outline" onClick={() => void saveSeatLimit()}>
+            <Save className="mr-2 h-4 w-4" /> Save seat limit
+          </Button>
         </div>
       </section>
 
       <section className="surface-card space-y-4 p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-xl tracking-wide text-secondary">{editingId ? "Edit employee access" : "Grant employee access"}</h3>
-            <p className="text-sm text-muted-foreground">Employees must first create an account in MiniPort. Never share the owner login.</p>
+            <h3 className="font-display text-xl tracking-wide text-secondary">
+              {editingId ? "Edit employee access" : "Grant employee access"}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Employees must first create an account in MiniPort. Never share the owner login.
+            </p>
           </div>
           <ShieldCheck className="h-6 w-6 text-primary" />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="staff-account">Registered employee account</Label>
-            <select id="staff-account" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} disabled={!!editingId} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <select
+              id="staff-account"
+              value={selectedUser}
+              onChange={(e) => setSelectedUser(e.target.value)}
+              disabled={!!editingId}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
               <option value="">Select employee account</option>
-              {profiles.filter((p) => !staff.some((s) => s.user_id === p.id && s.id !== editingId)).map((p) => (
-                <option key={p.id} value={p.id}>{p.name || "Unnamed account"} · {p.phone || p.id.slice(0, 8)}</option>
-              ))}
-              {editingId && selectedUser && <option value={selectedUser}>{profileMap.get(selectedUser)?.name ?? selectedUser}</option>}
+              {profiles
+                .filter((p) => !staff.some((s) => s.user_id === p.id && s.id !== editingId))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name || "Unnamed account"} · {p.phone || p.id.slice(0, 8)}
+                  </option>
+                ))}
+              {editingId && selectedUser && (
+                <option value={selectedUser}>
+                  {profileMap.get(selectedUser)?.name ?? selectedUser}
+                </option>
+              )}
             </select>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="staff-preset">Permission template</Label>
-            <select id="staff-preset" value={preset} onChange={(e) => choosePreset(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <select
+              id="staff-preset"
+              value={preset}
+              onChange={(e) => choosePreset(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
               <option value="operations">Operations manager</option>
               <option value="support">Customer support</option>
               <option value="finance">Finance & payouts</option>
@@ -230,11 +311,22 @@ export function StaffAccessTab() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="staff-expiry">Access expiry (optional)</Label>
-            <Input id="staff-expiry" type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+            <Input
+              id="staff-expiry"
+              type="datetime-local"
+              value={expiresAt}
+              onChange={(e) => setExpiresAt(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="staff-notes">Internal note / job title</Label>
-            <Input id="staff-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Faridabad support executive" maxLength={200} />
+            <Input
+              id="staff-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Faridabad support executive"
+              maxLength={200}
+            />
           </div>
         </div>
         <div className="space-y-3">
@@ -248,7 +340,12 @@ export function StaffAccessTab() {
               <div className="grid gap-2 sm:grid-cols-2">
                 {items.map((permission) => (
                   <label key={permission.key} className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" checked={selectedPermissions.includes(permission.key)} onChange={(e) => togglePermission(permission.key, e.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
+                    <input
+                      type="checkbox"
+                      checked={selectedPermissions.includes(permission.key)}
+                      onChange={(e) => togglePermission(permission.key, e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-primary"
+                    />
                     <span>{permission.label}</span>
                   </label>
                 ))}
@@ -257,40 +354,76 @@ export function StaffAccessTab() {
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void saveStaff()} disabled={busy || loading}>{busy ? "Saving…" : editingId ? "Save employee access" : "Grant access"}</Button>
-          {(editingId || selectedUser || notes) && <Button variant="outline" onClick={resetEditor}>Clear</Button>}
+          <Button onClick={() => void saveStaff()} disabled={busy || loading}>
+            {busy ? "Saving…" : editingId ? "Save employee access" : "Grant access"}
+          </Button>
+          {(editingId || selectedUser || notes) && (
+            <Button variant="outline" onClick={resetEditor}>
+              Clear
+            </Button>
+          )}
         </div>
       </section>
 
       <section className="surface-card space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-xl tracking-wide text-secondary">Current employee access</h3>
-          <Button size="sm" variant="ghost" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" /> Refresh</Button>
+          <h3 className="font-display text-xl tracking-wide text-secondary">
+            Current employee access
+          </h3>
+          <Button size="sm" variant="ghost" onClick={() => void load()}>
+            <RefreshCw className="mr-2 h-4 w-4" /> Refresh
+          </Button>
         </div>
-        {loading ? <p className="text-sm text-muted-foreground">Loading team access…</p> : staff.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No employee accounts have been granted access yet.</p>
-        ) : staff.map((item) => {
-          const person = profileMap.get(item.user_id);
-          const expired = !!item.expires_at && new Date(item.expires_at) <= new Date();
-          return (
-            <div key={item.id} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{person?.name || "Employee account"}</span>
-                  <Badge variant={item.active && !expired ? "default" : "secondary"}>{expired ? "Expired" : item.active ? "Active" : "Revoked"}</Badge>
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Loading team access…</p>
+        ) : staff.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No employee accounts have been granted access yet.
+          </p>
+        ) : (
+          staff.map((item) => {
+            const person = profileMap.get(item.user_id);
+            const expired = !!item.expires_at && new Date(item.expires_at) <= new Date();
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{person?.name || "Employee account"}</span>
+                    <Badge variant={item.active && !expired ? "default" : "secondary"}>
+                      {expired ? "Expired" : item.active ? "Active" : "Revoked"}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{person?.phone || item.user_id}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {item.permission_keys.length} permissions ·{" "}
+                    {item.expires_at
+                      ? "Expires " + new Date(item.expires_at).toLocaleString()
+                      : "No expiry"}
+                  </p>
+                  {item.notes && <p className="text-xs text-muted-foreground">{item.notes}</p>}
                 </div>
-                <p className="text-sm text-muted-foreground">{person?.phone || item.user_id}</p>
-                <p className="text-xs text-muted-foreground">{item.permission_keys.length} permissions · {item.expires_at ? "Expires " + new Date(item.expires_at).toLocaleString() : "No expiry"}</p>
-                {item.notes && <p className="text-xs text-muted-foreground">{item.notes}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => editStaff(item)}>
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void setStaffActive(item, !item.active)}
+                  >
+                    {item.active ? "Revoke" : "Restore"}
+                  </Button>
+                  <Button size="sm" variant="destructive" onClick={() => void removeStaff(item)}>
+                    <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove
+                  </Button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => editStaff(item)}>Edit</Button>
-                <Button size="sm" variant="outline" onClick={() => void setStaffActive(item, !item.active)}>{item.active ? "Revoke" : "Restore"}</Button>
-                <Button size="sm" variant="destructive" onClick={() => void removeStaff(item)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Remove</Button>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </section>
     </div>
   );
