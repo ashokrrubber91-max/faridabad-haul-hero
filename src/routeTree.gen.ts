@@ -194,6 +194,7 @@ export interface FileRoutesById {
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/admin_/login': typeof AdminLoginRoute
   '/trip/$token': typeof TripTokenRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
