@@ -2,7 +2,6 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 /**
  * Read-only owner panel. Saving is deliberately not wired: it needs the
@@ -91,20 +90,13 @@ export function BusinessTaxTab() {
       </section>
 
       <section className="rounded-md border p-4">
-        <h3 className="font-display text-lg tracking-wide text-secondary">
-          Terms &amp; Conditions text
-        </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          The published page lives in <code>public/terms.html</code>. Editing it here needs the same
-          storage, so the text box stays disabled for now.
+        <h3 className="font-display text-lg tracking-wide text-secondary">Legal documents</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Edit, preview, save drafts and publish customer/driver policies from the separate
+          <strong> Legal Documents</strong> tab in the Admin Console. Published policies are served
+          from the public /legal pages. Business and GST identity fields remain locked until verified
+          by the owner and chartered accountant.
         </p>
-        <Textarea
-          className="mt-3 min-h-40"
-          readOnly
-          disabled
-          placeholder={OWNER_TO_CONFIRM}
-          aria-label="Terms and Conditions text"
-        />
       </section>
     </div>
   );
