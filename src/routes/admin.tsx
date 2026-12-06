@@ -612,7 +612,9 @@ function AdminPage() {
       <section className="surface-card space-y-3 p-4">
         <div>
           <h3 className="text-sm font-semibold text-secondary">Find an admin feature</h3>
-          <p className="text-xs text-muted-foreground">Search by feature or business area, then open it directly.</p>
+          <p className="text-xs text-muted-foreground">
+            Search by feature or business area, then open it directly.
+          </p>
         </div>
         <Input
           value={adminSearch}
@@ -637,7 +639,9 @@ function AdminPage() {
               </button>
             ))}
             {matchingAdminShortcuts.length === 0 && (
-              <p className="text-sm text-muted-foreground">No matching feature. Try another keyword.</p>
+              <p className="text-sm text-muted-foreground">
+                No matching feature. Try another keyword.
+              </p>
             )}
           </div>
         )}
