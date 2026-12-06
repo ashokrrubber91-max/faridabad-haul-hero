@@ -53,7 +53,6 @@ const fields: Array<{ key: keyof BillingDraft; label: string; hint?: string }> =
 export function BusinessTaxTab() {
   const [draft, setDraft] = useState<BillingDraft>(emptyDraft);
   const [busy, setBusy] = useState(false);
-  const settings = supportSupabase.useQuery;
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
