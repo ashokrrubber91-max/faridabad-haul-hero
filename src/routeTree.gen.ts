@@ -26,6 +26,7 @@ import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as TripTokenRouteImport } from './routes/trip.$token'
+import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 
@@ -114,6 +115,11 @@ const TripTokenRoute = TripTokenRouteImport.update({
   path: '/trip/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalSlugRoute = LegalSlugRouteImport.update({
+  id: '/legal/$slug',
+  path: '/legal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRazorpayWebhookRoute =
   ApiPublicRazorpayWebhookRouteImport.update({
     id: '/api/public/razorpay-webhook',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof AuthenticatedWalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/trip/$token': typeof TripTokenRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof AuthenticatedWalletRoute
   '/admin/login': typeof AdminLoginRoute
   '/trip/$token': typeof TripTokenRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
@@ -208,6 +216,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/trip/$token'
+    | '/legal/$slug'
     | '/api/public/razorpay-webhook'
     | '/api/public/whatsapp/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/login'
     | '/trip/$token'
+    | '/legal/$slug'
     | '/api/public/razorpay-webhook'
     | '/api/public/whatsapp/webhook'
   id:
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wallet'
     | '/admin_/login'
     | '/trip/$token'
+    | '/legal/$slug'
     | '/api/public/razorpay-webhook'
     | '/api/public/whatsapp/webhook'
   fileRoutesById: FileRoutesById
@@ -261,6 +272,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   AdminLoginRoute: typeof AdminLoginRoute
   TripTokenRoute: typeof TripTokenRoute
+  LegalSlugRoute: typeof LegalSlugRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
 }
@@ -386,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TripTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal/$slug': {
+      id: '/legal/$slug'
+      path: '/legal/$slug'
+      fullPath: '/legal/$slug'
+      preLoaderRoute: typeof LegalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/razorpay-webhook': {
       id: '/api/public/razorpay-webhook'
       path: '/api/public/razorpay-webhook'
@@ -440,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   AdminLoginRoute: AdminLoginRoute,
   TripTokenRoute: TripTokenRoute,
+  LegalSlugRoute: LegalSlugRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
 }
