@@ -8,6 +8,59 @@ import type { Database } from "@/integrations/supabase/types";
  * here instead of weakening typing for unrelated tables.
  */
 type SupportTables = {
+  business_billing_settings: {
+    Row: {
+      id: boolean;
+      document_mode: string;
+      legal_name: string | null;
+      gstin: string | null;
+      registered_address: string | null;
+      state_code: string | null;
+      sac: string | null;
+      rate_percent: number | null;
+      invoice_prefix: string | null;
+      bank_name: string | null;
+      bank_account_number: string | null;
+      bank_ifsc: string | null;
+      tax_profile_verified: boolean;
+      updated_by: string | null;
+      updated_at: string;
+    };
+    Insert: {
+      id?: boolean;
+      document_mode?: string;
+      legal_name?: string | null;
+      gstin?: string | null;
+      registered_address?: string | null;
+      state_code?: string | null;
+      sac?: string | null;
+      rate_percent?: number | null;
+      invoice_prefix?: string | null;
+      bank_name?: string | null;
+      bank_account_number?: string | null;
+      bank_ifsc?: string | null;
+      tax_profile_verified?: boolean;
+      updated_by?: string | null;
+      updated_at?: string;
+    };
+    Update: {
+      document_mode?: string;
+      legal_name?: string | null;
+      gstin?: string | null;
+      registered_address?: string | null;
+      state_code?: string | null;
+      sac?: string | null;
+      rate_percent?: number | null;
+      invoice_prefix?: string | null;
+      bank_name?: string | null;
+      bank_account_number?: string | null;
+      bank_ifsc?: string | null;
+      tax_profile_verified?: boolean;
+      updated_by?: string | null;
+      updated_at?: string;
+    };
+    Relationships: [];
+  };
   support_contact_settings: {
     Row: {
       id: boolean;
