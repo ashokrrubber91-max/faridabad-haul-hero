@@ -182,8 +182,24 @@ type SupportTables = {
 };
 
 type SupportDatabase = Omit<Database, "public"> & {
-  public: Omit<Database["public"], "Tables"> & {
+  public: Omit<Database["public"], "Tables" | "Functions"> & {
     Tables: Database["public"]["Tables"] & SupportTables;
+    Functions: Database["public"]["Functions"] & {
+      get_public_tax_profile: {
+        Args: Record<string, never>;
+        Returns: Array<{
+          document_mode: string;
+          legal_name: string;
+          gstin: string;
+          registered_address: string;
+          state_code: string;
+          sac: string;
+          rate_percent: number;
+          invoice_prefix: string;
+          tax_profile_verified: boolean;
+        }>;
+      };
+    };
   };
 };
 
