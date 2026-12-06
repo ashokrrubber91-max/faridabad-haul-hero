@@ -149,10 +149,10 @@ function AuthPage() {
             : "SMS OTP requires configured Twilio Verify credentials. Password sign-in is available now."}
         </p>
         <footer className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          <a className="underline" href="/terms.html">
+          <a className="underline" href="/legal/terms">
             Terms &amp; Conditions
           </a>
-          <a className="underline" href="/privacy.html">
+          <a className="underline" href="/legal/privacy">
             Privacy Policy
           </a>
           <a className="underline" href="/contact">
@@ -728,7 +728,7 @@ function SignUpForm({
         <span>
           I agree to the{" "}
           <a
-            href="/terms.html"
+            href="/legal/terms"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline"
@@ -737,7 +737,7 @@ function SignUpForm({
           </a>{" "}
           and{" "}
           <a
-            href="/privacy.html"
+            href="/legal/privacy"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-primary underline"
