@@ -58,6 +58,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
     staleTime: Infinity,
   });
   const [agree, setAgree] = useState(false);
+  const [consentDismissed, setConsentDismissed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [permsDone, setPermsDone] = useState(false);
   const [record, setRecord] = useState<PermissionRecord>({});
@@ -92,11 +93,13 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   // First login: show consent, then the one-time permission flow.
   // If a policy version changes later, consent is shown again even when the
   // device onboarding was already completed.
-  const open = dataReady && (needsConsent || (!onboardingDone && consent.data === true));
+  const open =
+    dataReady &&
+    (needsConsent ? !consentDismissed : !onboardingDone && consent.data === true);
 
   const accept = async () => {
     setSaving(true);
-    const ok = await recordConsent("login");
+    const ok = await recordConsent("reconsent");
     setSaving(false);
     if (!ok) return toast.error("We could not save your acceptance. Please try again.");
     qc.setQueryData(["consent", userId, TERMS_VERSION], true);
@@ -165,14 +168,20 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   return (
     <Dialog
       open={open}
-      onOpenChange={() => {
-        // Permission onboarding is one-time and can only be completed with Done.
+      onOpenChange={(nextOpen) => {
+        // The user may dismiss the consent reminder without recording acceptance.
+        // It will be shown again on the next app session until acceptance is saved.
+        if (!nextOpen && needsConsent) setConsentDismissed(true);
       }}
     >
       <DialogContent
         className="max-h-[90vh] overflow-y-auto"
-        onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          if (!needsConsent) e.preventDefault();
+        }}
+        onEscapeKeyDown={(e) => {
+          if (!needsConsent) e.preventDefault();
+        }}
       >
         {needsConsent ? (
           <>
