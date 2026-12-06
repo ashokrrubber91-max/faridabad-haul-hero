@@ -2145,45 +2145,45 @@ export type Database = {
         Relationships: [];
       };
     };
-      legal_documents: {
-        Row: {
-          content: string;
-          created_at: string;
-          id: string;
-          published_at: string | null;
-          slug: string;
-          status: string;
-          title: string;
-          updated_at: string;
-          updated_by: string | null;
-          version: number;
-        };
-        Insert: {
-          content?: string;
-          created_at?: string;
-          id?: string;
-          published_at?: string | null;
-          slug: string;
-          status?: string;
-          title: string;
-          updated_at?: string;
-          updated_by?: string | null;
-          version?: number;
-        };
-        Update: {
-          content?: string;
-          created_at?: string;
-          id?: string;
-          published_at?: string | null;
-          slug?: string;
-          status?: string;
-          title?: string;
-          updated_at?: string;
-          updated_by?: string | null;
-          version?: number;
-        };
-        Relationships: [];
+    legal_documents: {
+      Row: {
+        content: string;
+        created_at: string;
+        id: string;
+        published_at: string | null;
+        slug: string;
+        status: string;
+        title: string;
+        updated_at: string;
+        updated_by: string | null;
+        version: number;
       };
+      Insert: {
+        content?: string;
+        created_at?: string;
+        id?: string;
+        published_at?: string | null;
+        slug: string;
+        status?: string;
+        title: string;
+        updated_at?: string;
+        updated_by?: string | null;
+        version?: number;
+      };
+      Update: {
+        content?: string;
+        created_at?: string;
+        id?: string;
+        published_at?: string | null;
+        slug?: string;
+        status?: string;
+        title?: string;
+        updated_at?: string;
+        updated_by?: string | null;
+        version?: number;
+      };
+      Relationships: [];
+    };
     Views: {
       [_ in never]: never;
     };

@@ -94,8 +94,8 @@ export function BusinessTaxTab() {
         <p className="mt-1 text-sm text-muted-foreground">
           Edit, preview, save drafts and publish customer/driver policies from the separate
           <strong> Legal Documents</strong> tab in the Admin Console. Published policies are served
-          from the public /legal pages. Business and GST identity fields remain locked until verified
-          by the owner and chartered accountant.
+          from the public /legal pages. Business and GST identity fields remain locked until
+          verified by the owner and chartered accountant.
         </p>
       </section>
     </div>
