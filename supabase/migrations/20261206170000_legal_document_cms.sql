@@ -172,6 +172,15 @@ List actual cookies, local storage, analytics, advertising pixels, crash reporti
 MiniPort must verify the actual supplier for each service, GST registration status, legal/trade name, GSTIN, registered address, recipient particulars, invoice serial/date, SAC/service description, taxable value, applicable rate, place of supply, state code, reverse-charge status and other required particulars. E-invoice/e-way bill obligations must be assessed where applicable.
 
 Until the supplier and tax treatment are approved, issue only a payment/trip receipt clearly marked “Not a GST tax invoice”. Never assume GST rate, SAC or registration details.$legal$, 'draft'),
+('account-deletion', 'Account Deletion & Data Retention', $legal$# Account Deletion & Data Retention
+
+**DRAFT — confirm the actual deletion workflow and statutory retention schedule before publishing.**
+
+Customers and drivers should be able to request account deletion through the in-app account controls or the published support channel. Explain identity verification, the steps taken to disable access, what personal data is deleted, what is retained for tax/accounting, payment disputes, safety or legal claims, and the reason and lawful basis for each retention category.
+
+Do not claim that retained trip/payment records are anonymous unless re-identification is not reasonably possible. State realistic deletion timing for live systems, backups and service providers only after end-to-end testing. Account deletion does not necessarily erase records that the Operator is legally required to retain.
+
+**OWNER MUST COMPLETE:** tested in-app deletion path, off-app request contact, category-specific retention periods, backup/vendor deletion timing and applicable legal exceptions.$legal$, 'draft'),
 ('support-contact', 'Customer Support & Contact', $legal$# Customer Support & Contact
 
 **DRAFT — owner must insert monitored contact details.**
