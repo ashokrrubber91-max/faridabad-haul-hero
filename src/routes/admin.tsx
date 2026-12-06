@@ -152,10 +152,12 @@ function AdminGate() {
           const valid =
             data?.active === true &&
             (!data.expires_at || new Date(data.expires_at).getTime() > Date.now());
-          setStaffPermissions(valid ? data.permission_keys ?? [] : []);
+          setStaffPermissions(valid ? (data.permission_keys ?? []) : []);
         });
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [loading, user, isAdmin]);
 
   if (loading || !user || (!isAdmin && staffPermissions === null)) {
@@ -180,10 +182,18 @@ function StaffSupportPortal() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl tracking-wide text-secondary">MiniPort Staff Workspace</h2>
-          <p className="text-sm text-muted-foreground">Restricted employee access · Support & Grievance</p>
+          <h2 className="font-display text-3xl tracking-wide text-secondary">
+            MiniPort Staff Workspace
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Restricted employee access · Support & Grievance
+          </p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => void signOutEverywhere(qc, "/admin/login")}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void signOutEverywhere(qc, "/admin/login")}
+        >
           <LogOut className="mr-1 h-3.5 w-3.5" /> Log out
         </Button>
       </div>
