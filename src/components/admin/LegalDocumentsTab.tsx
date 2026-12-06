@@ -76,15 +76,12 @@ export function LegalDocumentsTab() {
 
     setBusy(true);
     try {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user) throw new Error("Please sign in again.");
       const { error } = await supabase
         .from("legal_documents")
         .update({
           title: title.trim(),
           content,
           status: nextStatus,
-          updated_by: authData.user.id,
         })
         .eq("id", selected.id)
         .eq("updated_at", loadedUpdatedAt ?? selected.updated_at);
