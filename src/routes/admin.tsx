@@ -205,7 +205,9 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
     "hr.manage": "Manage employee shifts, attendance, leave and reviews",
   };
   const liveStaffModules = new Set<string>(
-    permissions.filter((key) => key === "support.manage" || key === "legal.manage" || key === "hr.manage"),
+    permissions.filter(
+      (key) => key === "support.manage" || key === "legal.manage" || key === "hr.manage",
+    ),
   );
   const configuredOnly = permissions.filter((key) => !liveStaffModules.has(key));
   return (
