@@ -1138,6 +1138,90 @@ export type Database = {
         };
         Relationships: [];
       };
+      admin_staff_access: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          created_by: string;
+          expires_at: string | null;
+          id: string;
+          notes: string;
+          permission_keys: string[];
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          created_by: string;
+          expires_at?: string | null;
+          id?: string;
+          notes?: string;
+          permission_keys?: string[];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          created_by?: string;
+          expires_at?: string | null;
+          id?: string;
+          notes?: string;
+          permission_keys?: string[];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      admin_staff_access_audit: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: Json;
+          id: number;
+          staff_user_id: string | null;
+        };
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: Json;
+          id?: number;
+          staff_user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: Json;
+          id?: number;
+          staff_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      admin_workspace_settings: {
+        Row: {
+          id: boolean;
+          max_active_staff: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          id?: boolean;
+          max_active_staff?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: boolean;
+          max_active_staff?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           body: string;
