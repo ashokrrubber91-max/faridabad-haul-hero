@@ -385,6 +385,32 @@ function AdminPage() {
   const { role, loading } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState("overview");
+  const [adminSearch, setAdminSearch] = useState("");
+  const adminShortcuts = [
+    { value: "overview", label: "Overview", group: "Dashboard" },
+    { value: "accounts", label: "Authentication & Accounts", group: "People" },
+    { value: "team", label: "Team Access & HR", group: "People" },
+    { value: "drivers", label: "Drivers", group: "People" },
+    { value: "kyc", label: "KYC Review", group: "People" },
+    { value: "customers", label: "Customers", group: "People" },
+    { value: "trips", label: "Live Trips", group: "Operations" },
+    { value: "fares", label: "Fares & Commission", group: "Finance" },
+    { value: "incentives", label: "Driver Incentives", group: "Finance" },
+    { value: "coupons", label: "Coupons & Promotions", group: "Finance" },
+    { value: "payouts", label: "Payouts", group: "Finance" },
+    { value: "disputes", label: "Disputes", group: "Support" },
+    { value: "issues", label: "Trip Issues", group: "Operations" },
+    { value: "passes", label: "Driver Passes", group: "Operations" },
+    { value: "audit", label: "Audit & Security", group: "Settings" },
+    { value: "sms", label: "SMS Delivery Log", group: "Support" },
+    { value: "broadcast", label: "Broadcast", group: "Support" },
+    { value: "business", label: "Business & Tax", group: "Settings" },
+    { value: "legal", label: "Legal Documents", group: "Settings" },
+    { value: "support", label: "Support & Grievance", group: "Support" },
+  ];
+  const matchingAdminShortcuts = adminShortcuts.filter((item) =>
+    `${item.label} ${item.group}`.toLowerCase().includes(adminSearch.trim().toLowerCase()),
+  );
   const [drill, setDrill] = useState<{
     kind: "bookings" | "profiles";
     title: string;
@@ -582,6 +608,54 @@ function AdminPage() {
           </Button>
         </div>
       </div>
+
+      <section className="surface-card space-y-3 p-4">
+        <div>
+          <h3 className="text-sm font-semibold text-secondary">Find an admin feature</h3>
+          <p className="text-xs text-muted-foreground">Search by feature or business area, then open it directly.</p>
+        </div>
+        <Input
+          value={adminSearch}
+          onChange={(event) => setAdminSearch(event.target.value)}
+          placeholder="Search bookings, drivers, payouts, support, settings..."
+          aria-label="Search admin features"
+        />
+        {adminSearch.trim() && (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {matchingAdminShortcuts.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => {
+                  setTab(item.value);
+                  setAdminSearch("");
+                }}
+                className="flex min-h-12 items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="font-medium text-secondary">{item.label}</span>
+                <span className="ml-2 text-xs text-muted-foreground">{item.group}</span>
+              </button>
+            ))}
+            {matchingAdminShortcuts.length === 0 && (
+              <p className="text-sm text-muted-foreground">No matching feature. Try another keyword.</p>
+            )}
+          </div>
+        )}
+        {!adminSearch.trim() && (
+          <div className="flex flex-wrap gap-2">
+            {["Operations", "People", "Finance", "Support", "Settings"].map((group) => (
+              <button
+                key={group}
+                type="button"
+                onClick={() => setAdminSearch(group)}
+                className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted"
+              >
+                {group}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/50">
