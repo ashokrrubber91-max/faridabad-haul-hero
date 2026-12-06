@@ -201,10 +201,10 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
     "disputes.manage": "Disputes and trip issues",
     "audit.view": "Audit and security reports",
   };
-  const liveStaffModules = permissions.filter(
-    (key) => key === "support.manage" || key === "legal.manage",
+  const liveStaffModules = new Set<string>(
+    permissions.filter((key) => key === "support.manage" || key === "legal.manage"),
   );
-  const configuredOnly = permissions.filter((key) => !liveStaffModules.includes(key));
+  const configuredOnly = permissions.filter((key) => !liveStaffModules.has(key));
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
