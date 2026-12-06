@@ -386,6 +386,7 @@ function AdminPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState("overview");
   const [adminSearch, setAdminSearch] = useState("");
+  // Keep searchable shortcuts aligned with the admin tabs rendered below.
   const adminShortcuts = [
     { value: "overview", label: "Overview", group: "Dashboard" },
     { value: "accounts", label: "Authentication & Accounts", group: "People" },
