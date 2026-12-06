@@ -26,45 +26,59 @@ This pack is a working drafting aid based on the current application source and 
 ## B. Terms of Use — customer-facing draft
 
 ### 1. Parties and scope
+
 These terms govern access to the MiniPort application and any booking requested through it. The contracting operator is [LEGAL ENTITY NAME], doing business as MiniPort, at [REGISTERED ADDRESS] (“MiniPort”, “Operator”, “we”). The initial service area is Faridabad, Haryana. Service outside the displayed area is not promised. The role MiniPort performs for each booking (carrier, contracting transporter, agent or marketplace facilitator) must be stated here after legal review and must match the actual transaction.
 
 ### 2. Account and accurate information
+
 You must provide accurate name, mobile number, pickup/drop addresses, stop details, shipment description, contact details and other information requested for a booking. Keep access credentials and OTPs confidential. Do not impersonate another person, create misleading accounts, interfere with the app, or use another person's information without authority. We may request proportionate verification where reasonably required for safety, fraud prevention or legal compliance.
 
 ### 3. Booking and confirmation
+
 A booking request is not confirmed merely because it is submitted. The booking status shown in the app controls. Assignment depends on eligible driver/vehicle availability and operational conditions. A scheduled request is not a guarantee that a driver has already accepted it. Check vehicle category, route, pickup/drop, shipment details, displayed fare and payment method before confirming.
 
 ### 4. Shipment and customer duties
+
 You must accurately describe the goods, dimensions/weight where requested, handling requirements and declared value if the app asks for it. Pack goods securely and ensure lawful ownership/authority to transport them. Ensure pickup and receiver contacts are reachable and that the pickup/drop locations are accessible to the selected vehicle. Do not conceal dangerous, illegal, restricted, fragile, perishable or unusually valuable goods. You are responsible for obtaining permits or documents legally required from the consignor/consignee, unless the final signed service contract expressly allocates a task differently.
 
 ### 5. Prohibited goods
+
 The current booking flow displays restrictions covering explosives/fireworks/ammunition; flammable liquids or gases (including petrol and LPG cylinders); live animals or birds; illegal/contraband goods or narcotics; hazardous chemicals/toxic substances; and human remains/body parts. This list is a minimum list copied from the current product flow, not a complete legal classification. The Operator must approve a full prohibited/restricted goods schedule with a lawyer and transport insurer before launch. We may refuse or stop a shipment where lawful or reasonably necessary for safety.
 
 ### 6. Fare, payment and receipts
+
 The fare shown before confirmation, together with any separately disclosed charge, is the amount to be reviewed by the customer. Do not rely on an estimate if the app marks it as an estimate. Payment methods are only those displayed in the app. Payment-provider processing is subject to that provider's terms. A payment receipt or trip receipt is not a GST tax invoice. MiniPort must not describe a receipt as a tax invoice unless the supplier is entitled and the document meets applicable GST requirements.
 
 ### 7. Loading, unloading, waiting and extra charges
+
 Any free time, waiting charge, overtime amount or other extra charge must be clearly displayed before the customer becomes liable and must be calculated consistently with the app's configured rules. The final production policy must state the precise free allowance, start/stop events, rate, rounding method and dispute method. Do not insert a fee in this document until it is verified against the production fare engine and disclosed at booking.
 
 ### 8. Cancellation, refunds and failed service
+
 Cancellations, refunds, wallet/coin reversals, failed assignments, driver no-shows, breakdowns and partial trips are governed by the separate Cancellation & Refund Policy. No cancellation fee or refund deadline is created by this draft. The final policy must be consistent with consumer law, the booking UI, backend state transitions and payment provider rules. Nothing limits a remedy that cannot legally be excluded.
 
 ### 9. Delivery and proof
+
 The customer and receiver must cooperate with applicable pickup/delivery verification, including codes or proof-of-delivery features if enabled. Do not share pickup or delivery codes with an unverified person. Report missing, damaged or incorrect delivery promptly through the official support channel and preserve packaging, photographs, receipts and other evidence. The final cargo claims policy and legal allocation of carrier/bailee liability must be approved separately.
 
 ### 10. Driver and vehicle eligibility
+
 A driver may use driver functions only after completing required onboarding and verification and while eligible under the app's rules. The driver must hold valid licences, permits, registration, fitness, insurance and other legally required documents for the vehicle and service. The Operator must verify which obligations apply to each vehicle category and route. App approval is not a substitute for statutory compliance.
 
 ### 11. Location, trip sharing and emergency
+
 Location features operate subject to device permissions, network/GPS availability and the app's stated functionality. Location can be inaccurate or delayed. Shared trip links should be sent only to intended recipients. The in-app emergency action may open the device dialler for emergency number 112; MiniPort does not thereby provide emergency response or guarantee connection.
 
 ### 12. Suspension, safety and misuse
+
 We may restrict access where reasonably necessary to investigate fraud, protect users, address safety risks, comply with law or enforce these terms. Where appropriate, the affected user should receive the reason and a route to contact support or seek review. Any permanent suspension/appeal procedure must be set by the Operator and applied fairly.
 
 ### 13. Complaints and statutory rights
+
 Use the contact details in the Grievance Redressal & Contact Policy. Statutory consumer rights and remedies remain available. Nothing here excludes liability or rights that cannot be excluded under applicable law.
 
 ### 14. Changes and governing law
+
 The Operator must date material changes, publish the current version, and obtain affirmative acceptance where legally or technically required. Governing law and courts: [LAWYER TO CONFIRM INDIA/HARYANA JURISDICTION AND ANY MANDATORY CONSUMER FORUM RIGHTS]. Do not use a clause that purports to remove access to statutory consumer remedies.
 
 ## C. Privacy Notice — supplemental drafting schedule
@@ -72,24 +86,31 @@ The Operator must date material changes, publish the current version, and obtain
 The existing public/privacy.html is already a draft and should be reconciled with this schedule. The Operator must not claim a provider, purpose, retention period or security control unless it is actually enabled and verified in production.
 
 ### Information categories
+
 Depending on the feature used: account name, mobile and authentication identifiers; account role; pickup/drop/stop addresses and coordinates; sender/receiver contacts; trip status and timestamps; driver identity, licence, vehicle and KYC records; location during relevant trip features; payment status and transaction references; payout/bank details; support/chat content; uploaded photos/documents; device/push identifiers; and policy consent/version records.
 
 ### Purposes
+
 Account creation and authentication; booking, dispatch and trip performance; driver verification; routing and location features; payments, refunds and reconciliation; support and complaints; safety, fraud prevention and security; legal/accounting compliance; and recording policy acceptance.
 
 ### Sharing
+
 Disclose only to parties who need the data for the stated purpose: the customer and assigned driver for a trip; authorised operations/support personnel; payment, hosting/database, maps, messaging/OTP, notification and other providers actually used; and public authorities where legally required. The Operator must complete a provider-by-provider list, data fields shared, provider legal identity, hosting region, retention and transfer safeguards before publication. Shared trip links must expose only the minimum trip fields needed and be time-limited/revocable as implemented.
 
 ### Location and permissions
+
 Explain when foreground/background location is requested, whether driver tracking continues during an active booking, how to stop sharing, and what happens when permission is denied or location is stale. Explain camera, file/photo, microphone and notification permissions only if the shipped app requests them. Device permission settings remain under the user's control.
 
 ### Retention and deletion
+
 Publish a category-specific retention schedule. Separate account deletion from records that must lawfully be retained for tax, accounting, payment disputes, fraud prevention or legal claims. Explain whether retained data is de-identified, pseudonymised or still personal data; do not call it anonymous unless re-identification is not reasonably possible. Explain deletion of live systems, backups and third-party copies. The existing delete-account page and actual backend deletion function must be tested end to end before claiming deletion is complete.
 
 ### User rights and contact
+
 Publish the actual channels and process for access/correction/erasure/withdrawal/complaints as applicable under the law in force at the relevant time. Explain identity verification and any lawful retention exception. Name the privacy contact and grievance officer. Do not promise a statutory timeline that is not yet in force or applicable.
 
 ### DPDP commencement note
+
 The Digital Personal Data Protection Act, 2023 and Digital Personal Data Protection Rules, 2025 have phased commencement notifications. As at this draft date, do not state that every substantive provision is already in force. Have counsel map the provisions and commencement dates applicable on the actual launch date and update this notice before launch and again as provisions commence.
 
 ## D. Cancellation & Refund Policy — draft
