@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Eye, Save, Send, Undo2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +47,13 @@ export function LegalDocumentsTab() {
     setLoadedId(doc.id);
     setLoadedUpdatedAt(doc.updated_at);
   };
+
+  useEffect(() => {
+    if (documents.data && !loadedId) {
+      const initial = documents.data.find((doc) => doc.slug === selectedSlug) ?? documents.data[0];
+      if (initial) loadDocument(initial);
+    }
+  }, [documents.data, loadedId, selectedSlug]);
 
   const activeDocument = selected && loadedId === selected.id ? selected : null;
   const hasUnsavedChanges =
