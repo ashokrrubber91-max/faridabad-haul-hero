@@ -28,6 +28,7 @@ import {
   LogOut,
   Clock3,
   CheckCircle2,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,7 @@ import { signOutEverywhere } from "@/lib/session";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
 import { AccountManagementTab } from "@/components/admin/AccountManagementTab";
 import { SupportGrievanceTab } from "@/components/admin/SupportGrievanceTab";
+import { LegalDocumentsTab } from "@/components/admin/LegalDocumentsTab";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -528,6 +530,10 @@ function AdminPage() {
             <Landmark className="h-3.5 w-3.5" />
             Business &amp; Tax
           </TabsTrigger>
+          <TabsTrigger value="legal" className="gap-1.5">
+            <FileText className="h-3.5 w-3.5" />
+            Legal Documents
+          </TabsTrigger>
           <TabsTrigger value="support" className="gap-1.5">
             <MessageSquare className="h-3.5 w-3.5" />
             Support &amp; Grievance
@@ -749,6 +755,9 @@ function AdminPage() {
         {/* BUSINESS & TAX — read-only until the post-pilot storage is approved */}
         <TabsContent value="business">
           <BusinessTaxTab />
+        </TabsContent>
+        <TabsContent value="legal">
+          <LegalDocumentsTab />
         </TabsContent>
         <TabsContent value="support">
           <SupportGrievanceTab />
