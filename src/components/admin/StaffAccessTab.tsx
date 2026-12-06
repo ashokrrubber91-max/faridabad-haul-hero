@@ -183,29 +183,33 @@ export function StaffAccessTab() {
       notes: notes.trim(),
       created_by: user.id,
     };
-    const result = editingId
-      ? await supabase
-          .from("admin_staff_access")
-          .update({
-            permission_keys: payload.permission_keys,
-            active: payload.active,
-            expires_at: payload.expires_at,
-            notes: payload.notes,
-          })
-          .eq("id", editingId)
-      : await supabase.from("admin_staff_access").insert(payload);
+    const { error } = await supabase.rpc("grant_admin_staff_access", {
+      p_user_id: selectedUser,
+      p_permission_keys: selectedPermissions,
+      p_active: true,
+      p_expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+      p_notes: notes.trim(),
+    });
     setBusy(false);
-    if (result.error) return toast.error("Could not save staff access: " + result.error.message);
+    if (error) return toast.error("Could not save staff access: " + error.message);
     toast.success(editingId ? "Employee access updated" : "Employee access granted");
     resetEditor();
     await load();
   };
 
   const setStaffActive = async (item: StaffAccess, active: boolean) => {
-    const { error } = await supabase
-      .from("admin_staff_access")
-      .update({ active })
-      .eq("id", item.id);
+    const { error } = active
+      ? await supabase.rpc("grant_admin_staff_access", {
+          p_user_id: item.user_id,
+          p_permission_keys: item.permission_keys,
+          p_active: true,
+          p_expires_at: item.expires_at,
+          p_notes: item.notes,
+        })
+      : await supabase.rpc("revoke_admin_staff_access", {
+          p_user_id: item.user_id,
+          p_permanently: false,
+        });
     if (error) return toast.error(error.message);
     toast.success(active ? "Employee access restored" : "Employee access revoked");
     await load();
@@ -213,7 +217,10 @@ export function StaffAccessTab() {
 
   const removeStaff = async (item: StaffAccess) => {
     if (!window.confirm("Permanently remove this employee's admin access?")) return;
-    const { error } = await supabase.from("admin_staff_access").delete().eq("id", item.id);
+    const { error } = await supabase.rpc("revoke_admin_staff_access", {
+      p_user_id: item.user_id,
+      p_permanently: true,
+    });
     if (error) return toast.error(error.message);
     toast.success("Employee access removed");
     if (editingId === item.id) resetEditor();
