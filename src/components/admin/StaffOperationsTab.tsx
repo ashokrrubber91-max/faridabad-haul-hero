@@ -59,7 +59,12 @@ type Review = {
 };
 
 const localDateTime = (value: string) => new Date(value).toLocaleString();
-const today = () => {\n  const value = new Date();\n  const month = String(value.getMonth() + 1).padStart(2, "0");\n  const day = String(value.getDate()).padStart(2, "0");\n  return `${value.getFullYear()}-${month}-${day}`;\n};
+const today = () => {
+  const value = new Date();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${value.getFullYear()}-${month}-${day}`;
+};
 
 export function StaffOperationsTab() {
   const { user, roles } = useAuth();
@@ -124,7 +129,7 @@ export function StaffOperationsTab() {
     setLeaves((l.data ?? []) as LeaveRequest[]);
     setReviews((r.data ?? []) as Review[]);
     setLoading(false);
-  }, []);
+  }, [roles]);
 
   useEffect(() => {
     void load();
