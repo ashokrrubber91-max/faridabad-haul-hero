@@ -14,12 +14,21 @@ export type ConsentSource = "signup" | "reconsent" | "account";
  * Never throws: a recording hiccup must not strand a freshly verified sign-up.
  */
 export async function recordConsent(source: ConsentSource): Promise<boolean> {
-  const { error } = await supabase.rpc("record_consent", {
-    _terms_version: TERMS_VERSION,
-    _privacy_version: PRIVACY_VERSION,
-    _source: source,
-  });
-  return !error;
+  try {
+    const { error } = await supabase.rpc("record_consent", {
+      _terms_version: TERMS_VERSION,
+      _privacy_version: PRIVACY_VERSION,
+      _source: source,
+    });
+    if (error) {
+      console.error("MiniPort consent could not be saved:", error.message);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("MiniPort consent request failed:", error);
+    return false;
+  }
 }
 
 export type ConsentStatus = "granted" | "missing";
