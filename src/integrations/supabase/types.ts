@@ -1222,6 +1222,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      staff_shifts: {
+        Row: {
+          id: string; staff_user_id: string; shift_start: string; shift_end: string;
+          break_minutes: number; work_location: string; notes: string; status: string;
+          created_by: string; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; staff_user_id: string; shift_start: string; shift_end: string;
+          break_minutes?: number; work_location?: string; notes?: string; status?: string;
+          created_by: string; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          id?: string; staff_user_id?: string; shift_start?: string; shift_end?: string;
+          break_minutes?: number; work_location?: string; notes?: string; status?: string;
+          created_by?: string; created_at?: string; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_attendance: {
+        Row: {
+          id: string; staff_user_id: string; work_date: string; clock_in: string;
+          clock_out: string | null; status: string; note: string; created_at: string;
+        };
+        Insert: {
+          id?: string; staff_user_id: string; work_date?: string; clock_in?: string;
+          clock_out?: string | null; status?: string; note?: string; created_at?: string;
+        };
+        Update: {
+          id?: string; staff_user_id?: string; work_date?: string; clock_in?: string;
+          clock_out?: string | null; status?: string; note?: string; created_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_leave_requests: {
+        Row: {
+          id: string; staff_user_id: string; leave_type: string; start_date: string;
+          end_date: string; reason: string; status: string; reviewed_by: string | null;
+          reviewed_at: string | null; reviewer_note: string; created_at: string;
+        };
+        Insert: {
+          id?: string; staff_user_id: string; leave_type: string; start_date: string;
+          end_date: string; reason: string; status?: string; reviewed_by?: string | null;
+          reviewed_at?: string | null; reviewer_note?: string; created_at?: string;
+        };
+        Update: {
+          id?: string; staff_user_id?: string; leave_type?: string; start_date?: string;
+          end_date?: string; reason?: string; status?: string; reviewed_by?: string | null;
+          reviewed_at?: string | null; reviewer_note?: string; created_at?: string;
+        };
+        Relationships: [];
+      };
+      staff_performance_reviews: {
+        Row: {
+          id: string; staff_user_id: string; period_start: string; period_end: string;
+          rating: number; goals_met: string; notes: string; created_by: string; created_at: string;
+        };
+        Insert: {
+          id?: string; staff_user_id: string; period_start: string; period_end: string;
+          rating: number; goals_met?: string; notes?: string; created_by: string; created_at?: string;
+        };
+        Update: {
+          id?: string; staff_user_id?: string; period_start?: string; period_end?: string;
+          rating?: number; goals_met?: string; notes?: string; created_by?: string; created_at?: string;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           body: string;
@@ -3333,6 +3399,8 @@ export type Database = {
         Args: { p_user_id: string; p_permanently?: boolean };
         Returns: boolean;
       };
+      staff_clock_in: { Args: Record<PropertyKey, never>; Returns: string };
+      staff_clock_out: { Args: Record<PropertyKey, never>; Returns: boolean };
       set_driver_online: { Args: { _is_online: boolean }; Returns: boolean };
       set_my_active_mode: {
         Args: { _mode: string };
