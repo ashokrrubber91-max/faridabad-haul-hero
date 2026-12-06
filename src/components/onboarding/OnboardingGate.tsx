@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, Camera, CheckCircle2, MapPin, Mic, XCircle } from "lucide-react";
+import { Bell, Camera, CheckCircle2, MapPin, Mic, X, XCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -170,7 +170,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
       onOpenChange={(nextOpen) => {
         // The user may dismiss the consent reminder without recording acceptance.
         // It will be shown again on the next app session until acceptance is saved.
-        if (!nextOpen && needsConsent) setConsentDismissed(true);
+        if (!nextOpen) setConsentDismissed(true);
       }}
     >
       <DialogContent
@@ -184,12 +184,20 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
       >
         {needsConsent ? (
           <>
-            <DialogHeader>
+            <DialogHeader className="relative pr-10">
               <DialogTitle>Terms &amp; Privacy Policy</DialogTitle>
               <DialogDescription>
                 Please read and accept MiniPort's policies (version {TERMS_VERSION}) once for this
                 account.
               </DialogDescription>
+              <button
+                type="button"
+                aria-label="Close policy reminder"
+                onClick={() => setConsentDismissed(true)}
+                className="absolute right-0 top-0 rounded-md p-2 text-muted-foreground hover:bg-muted"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </DialogHeader>
             <div className="flex gap-4 text-sm">
               <a
