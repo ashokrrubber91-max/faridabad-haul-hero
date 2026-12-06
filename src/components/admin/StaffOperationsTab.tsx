@@ -59,10 +59,10 @@ type Review = {
 };
 
 const localDateTime = (value: string) => new Date(value).toLocaleString();
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {\n  const value = new Date();\n  const month = String(value.getMonth() + 1).padStart(2, "0");\n  const day = String(value.getDate()).padStart(2, "0");\n  return `${value.getFullYear()}-${month}-${day}`;\n};
 
 export function StaffOperationsTab() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const [people, setPeople] = useState<Person[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [attendance, setAttendance] = useState<Attendance[]>([]);
@@ -84,8 +84,17 @@ export function StaffOperationsTab() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    let profileQuery = supabase.from("profiles").select("id,name,phone").order("name");
+    if (roles.includes("admin")) {
+      const access = await supabase.from("admin_staff_access").select("user_id");
+      if (access.error) toast.error("Could not load employee directory: " + access.error.message);
+      const ids = (access.data ?? []).map((item) => item.user_id);
+      profileQuery = ids.length
+        ? profileQuery.in("id", ids)
+        : profileQuery.eq("id", "00000000-0000-0000-0000-000000000000");
+    }
     const [p, s, a, l, r] = await Promise.all([
-      supabase.from("profiles").select("id,name,phone").order("name"),
+      profileQuery,
       supabase
         .from("staff_shifts")
         .select("*")
