@@ -206,7 +206,7 @@ This notice applies only if the production website or embedded web view uses coo
 ## N. Primary legal references for counsel
 
 - Consumer Protection (E-Commerce) Rules, 2020 — Department of Consumer Affairs / Government publication: https://thc.nic.in/Central%20Governmental%20Rules/Consumer%20Protection%20%28E-Commerce%29%20Rules%2C%202020.pdf
-- Digital Personal Data Protection Rules, 2025 — Gazette of India, G.S.R. 846(E), 13 November 2025: https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf
+- Digital Personal Data Protection Rules, 2025 — Gazette of India, G.S.R. 846(E), 13 November 2025: https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf
 - DPDP Act commencement notification — Gazette of India, G.S.R. 843(E), 13 November 2025: https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf
 - CBIC GST invoice rules: https://cbic-gst.gov.in/gst-invoice-rules.html
 - MeitY IT Rules, 2021 (updated notifications): https://www.meity.gov.in/documents/gazettes-notifications/information-technology-intermediary-guidelines-and-digital-media-ethics-code-rules-2021-it-rules-2021-IjM5QjMtQWa
