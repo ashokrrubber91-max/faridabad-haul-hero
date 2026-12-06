@@ -94,8 +94,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   // If a policy version changes later, consent is shown again even when the
   // device onboarding was already completed.
   const open =
-    dataReady &&
-    (needsConsent ? !consentDismissed : !onboardingDone && consent.data === true);
+    dataReady && (needsConsent ? !consentDismissed : !onboardingDone && consent.data === true);
 
   const accept = async () => {
     setSaving(true);
