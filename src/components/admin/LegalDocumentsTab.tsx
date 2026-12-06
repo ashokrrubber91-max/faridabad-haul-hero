@@ -51,7 +51,13 @@ export function LegalDocumentsTab() {
   useEffect(() => {
     if (documents.data && !loadedId) {
       const initial = documents.data.find((doc) => doc.slug === selectedSlug) ?? documents.data[0];
-      if (initial) loadDocument(initial);
+      if (initial) {
+        setSelectedSlug(initial.slug);
+        setTitle(initial.title);
+        setContent(initial.content);
+        setLoadedId(initial.id);
+        setLoadedUpdatedAt(initial.updated_at);
+      }
     }
   }, [documents.data, loadedId, selectedSlug]);
 
