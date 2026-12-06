@@ -18,6 +18,7 @@ type StaffAccess = {
   created_at: string;
 };
 type ProfileOption = { id: string; name: string; phone: string };
+type AccessAudit = { id: number; action: string; staff_user_id: string | null; details: Record<string, unknown>; created_at: string };
 type Permission = { key: string; label: string; group: string };
 
 const permissions: Permission[] = [
@@ -76,6 +77,7 @@ export function StaffAccessTab() {
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<ProfileOption[]>([]);
   const [staff, setStaff] = useState<StaffAccess[]>([]);
+  const [audit, setAudit] = useState<AccessAudit[]>([]);
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(presets.support);
   const [preset, setPreset] = useState("support");
@@ -117,6 +119,8 @@ export function StaffAccessTab() {
     setProfiles((profileResult.data ?? []) as ProfileOption[]);
     setStaff((staffResult.data ?? []) as StaffAccess[]);
     if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
+    const auditResult = await supabase.from("admin_staff_access_audit").select("id,action,staff_user_id,details,created_at").order("created_at", { ascending: false }).limit(30);
+    setAudit((auditResult.data ?? []) as AccessAudit[]);
     setLoading(false);
   };
 
@@ -424,6 +428,20 @@ export function StaffAccessTab() {
             );
           })
         )}
+      </section>
+
+      <section className="surface-card space-y-3 p-4">
+        <h3 className="font-display text-xl tracking-wide text-secondary">Employee access audit log</h3>
+        <p className="text-sm text-muted-foreground">Recent grants, permission changes, revocations and removals.</p>
+        {audit.length === 0 ? <p className="text-sm text-muted-foreground">No employee access changes recorded yet.</p> : audit.map((entry) => (
+          <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 last:border-0">
+            <div>
+              <p className="text-sm font-medium">{entry.action.replaceAll("_", " ")}</p>
+              <p className="text-xs text-muted-foreground">{entry.staff_user_id ? (profileMap.get(entry.staff_user_id)?.name ?? entry.staff_user_id) : "Employee account removed"}</p>
+            </div>
+            <span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</span>
+          </div>
+        ))}
       </section>
     </div>
   );
