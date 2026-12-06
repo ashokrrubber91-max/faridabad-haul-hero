@@ -172,17 +172,15 @@ export function StaffAccessTab() {
     if (!user?.id) return toast.error("Admin session not found");
     if (!selectedUser) return toast.error("Select an existing registered account");
     if (selectedPermissions.length === 0) return toast.error("Give at least one permission");
+    if (expiresAt) {
+      const expiry = new Date(expiresAt);
+      if (Number.isNaN(expiry.getTime()) || expiry.getTime() <= Date.now()) {
+        return toast.error("Access expiry must be a valid future date and time");
+      }
+    }
     if (!editingId && activeCount >= Number(maxSeats))
       return toast.error("Active employee seat limit reached");
     setBusy(true);
-    const payload = {
-      user_id: selectedUser,
-      permission_keys: selectedPermissions,
-      active: true,
-      expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
-      notes: notes.trim(),
-      created_by: user.id,
-    };
     const { error } = await supabase.rpc("grant_admin_staff_access", {
       p_user_id: selectedUser,
       p_permission_keys: selectedPermissions,
