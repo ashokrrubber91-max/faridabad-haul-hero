@@ -200,8 +200,8 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
     "disputes.manage": "Disputes and trip issues",
     "audit.view": "Audit and security reports",
   };
-  const liveStaffModules = permissions.filter((key) => key === "support.manage");
-  const configuredOnly = permissions.filter((key) => key !== "support.manage");
+  const liveStaffModules = permissions.filter((key) => key === "support.manage" || key === "legal.manage");
+  const configuredOnly = permissions.filter((key) => !liveStaffModules.includes(key));
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -231,9 +231,9 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
           </p>
         )}
       </section>
-      {permissions.includes("support.manage") ? (
-        <SupportGrievanceTab />
-      ) : (
+      {permissions.includes("support.manage") && <SupportGrievanceTab />}
+      {permissions.includes("legal.manage") && <LegalDocumentsTab />}
+      {liveStaffModules.length === 0 && (
         <section className="surface-card p-4 text-sm text-muted-foreground">
           No active staff workspace module is enabled for this account yet. Contact the MiniPort owner.
         </section>
