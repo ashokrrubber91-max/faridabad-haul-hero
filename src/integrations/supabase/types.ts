@@ -1328,7 +1328,6 @@ export type Database = {
           created_at: string;
           id: boolean;
           updated_at: string;
-          updated_by: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1336,7 +1335,6 @@ export type Database = {
           created_at?: string;
           id?: boolean;
           updated_at?: string;
-          updated_by?: string | null;
         };
         Update: {
           commission_rate?: number;
