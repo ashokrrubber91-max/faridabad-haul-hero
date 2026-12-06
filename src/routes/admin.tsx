@@ -74,6 +74,7 @@ import { AccountManagementTab } from "@/components/admin/AccountManagementTab";
 import { SupportGrievanceTab } from "@/components/admin/SupportGrievanceTab";
 import { LegalDocumentsTab } from "@/components/admin/LegalDocumentsTab";
 import { StaffAccessTab } from "@/components/admin/StaffAccessTab";
+import { StaffOperationsTab, StaffSelfServiceTab } from "@/components/admin/StaffOperationsTab";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -200,9 +201,11 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
     "sms.view": "SMS delivery logs",
     "disputes.manage": "Disputes and trip issues",
     "audit.view": "Audit and security reports",
+    "hr.view": "View employee operations",
+    "hr.manage": "Manage employee shifts, attendance, leave and reviews",
   };
   const liveStaffModules = new Set<string>(
-    permissions.filter((key) => key === "support.manage" || key === "legal.manage"),
+    permissions.filter((key) => key === "support.manage" || key === "legal.manage" || key === "hr.manage"),
   );
   const configuredOnly = permissions.filter((key) => !liveStaffModules.has(key));
   return (
@@ -249,6 +252,8 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
       </section>
       {permissions.includes("support.manage") && <SupportGrievanceTab />}
       {permissions.includes("legal.manage") && <LegalDocumentsTab />}
+      {permissions.includes("hr.manage") && <StaffOperationsTab />}
+      <StaffSelfServiceTab />
       {liveStaffModules.size === 0 && (
         <section className="surface-card p-4 text-sm text-muted-foreground">
           No active staff workspace module is enabled for this account yet. Contact the MiniPort
@@ -660,8 +665,9 @@ function AdminPage() {
             Support &amp; Grievance
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="team">
+        <TabsContent value="team" className="space-y-6">
           <StaffAccessTab />
+          <StaffOperationsTab />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-4">
           \n <AccountManagementTab />
