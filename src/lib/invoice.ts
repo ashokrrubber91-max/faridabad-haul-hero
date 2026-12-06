@@ -78,7 +78,7 @@ export function invoiceNumber(bookingId: string, createdAt: string): string {
  * What the customer actually paid, with no tax columns. Amounts are taken
  * straight from the booking; nothing here is recomputed into tax components.
  */
-function paidRows(b: InvoiceBooking): Array<[string, string]> {
+function fareRows(b: InvoiceBooking, pendingCash: boolean): Array<[string, string]> {
   const total = Number(b.final_fare) || Number(b.fare) || 0;
   const discount = (Number(b.coupon_discount) || 0) + (Number(b.coins_redeemed) || 0);
   const overtime = Number(b.overtime_charge) || 0;
@@ -91,8 +91,18 @@ function paidRows(b: InvoiceBooking): Array<[string, string]> {
       `\u20b9 ${overtime.toFixed(2)}`,
     ]);
   if (discount > 0) rows.push(["Discounts applied", `\u2212 \u20b9 ${discount.toFixed(2)}`]);
-  rows.push(["Amount paid", `\u20b9 ${total.toFixed(2)}`]);
+  rows.push([pendingCash ? "Trip amount" : "Amount paid", `\u20b9 ${total.toFixed(2)}`]);
   return rows;
+}
+
+/** Completed paid rides and completed cash rides with payment still pending may have a document. */
+export function canDownloadBookingDocument(
+  b: Pick<InvoiceBooking, "status" | "payment_status" | "payment_method">,
+): boolean {
+  return (
+    b.status === "completed" &&
+    (b.payment_status === "paid" || (b.payment_method === "cod" && b.payment_status === "pending"))
+  );
 }
 
 /**
@@ -108,11 +118,36 @@ export function buildReceiptHtml(
   if (b.status !== "completed" || b.payment_status !== "paid") {
     throw new Error("A payment receipt is available only for completed, paid bookings");
   }
+  return receiptDocumentHtml(b, party, vehicleName, false);
+}
+
+/**
+ * A completed cash trip can have a document even before cash collection is
+ * confirmed. It is deliberately a trip receipt, never proof of payment.
+ */
+export function buildTripReceiptHtml(
+  b: InvoiceBooking,
+  party: InvoiceParty,
+  vehicleName: string,
+): string {
+  if (b.status !== "completed" || b.payment_method !== "cod" || b.payment_status !== "pending") {
+    throw new Error("A trip receipt is available only for completed cash bookings pending payment");
+  }
+  return receiptDocumentHtml(b, party, vehicleName, true);
+}
+
+function receiptDocumentHtml(
+  b: InvoiceBooking,
+  party: InvoiceParty,
+  vehicleName: string,
+  pendingCash: boolean,
+): string {
   const total = Number(b.final_fare) || Number(b.fare) || 0;
-  const paid = paidRows(b);
+  const rows = fareRows(b, pendingCash);
+  const title = pendingCash ? "Trip Receipt" : "Payment Receipt";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8" />
-<title>Payment Receipt ${receiptNumber(b.id, b.created_at)}</title>
+<title>${title} ${receiptNumber(b.id, b.created_at)}</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;margin:0;padding:32px;max-width:800px}
@@ -134,14 +169,14 @@ export function buildReceiptHtml(
       <p class="muted">Mini-truck goods transport &middot; Faridabad, Haryana</p>
     </div>
     <div class="right">
-      <p style="margin:0;font-weight:700">PAYMENT RECEIPT</p>
+      <p style="margin:0;font-weight:700">${title.toUpperCase()}</p>
       <p class="muted" style="margin:2px 0">No. ${receiptNumber(b.id, b.created_at)}<br/>Date ${new Date(b.created_at).toLocaleDateString("en-IN")}</p>
     </div>
   </div>
 
   <div class="grid">
     <div class="box">
-      <p class="muted" style="margin:0 0 4px">Received from</p>
+      <p class="muted" style="margin:0 0 4px">${pendingCash ? "Customer" : "Received from"}</p>
       <p style="margin:0;font-weight:600">${escapeHtml(party.name || "Customer")}</p>
       <p class="muted" style="margin:2px 0">${escapeHtml(party.phone)}</p>
     </div>
@@ -156,14 +191,14 @@ export function buildReceiptHtml(
   <table>
     <thead><tr><th>Description</th><th class="right">Amount</th></tr></thead>
     <tbody>
-      ${paid.map(([k, v]) => `<tr><td>${k}</td><td class="right">${v}</td></tr>`).join("")}
-      <tr><td class="total">Total paid</td><td class="right total">\u20b9 ${total.toFixed(2)}</td></tr>
+      ${rows.map(([k, v]) => `<tr><td>${k}</td><td class="right">${v}</td></tr>`).join("")}
+      <tr><td class="total">${pendingCash ? "Total payable" : "Total paid"}</td><td class="right total">\u20b9 ${total.toFixed(2)}</td></tr>
     </tbody>
   </table>
 
   <p class="muted" style="margin-top:20px">
-    This is a payment receipt, not a GST tax invoice. Trip reference
-    ${b.id.slice(0, 8).toUpperCase()}. Computer-generated; no signature required.
+    ${pendingCash ? "Cash payment is still pending confirmation. This trip receipt is not proof of payment or a GST tax invoice." : "This is a payment receipt, not a GST tax invoice."}
+    Trip reference ${b.id.slice(0, 8).toUpperCase()}. Computer-generated; no signature required.
   </p>
   <script>window.onload = function () { window.print(); };</script>
 </body></html>`;
@@ -272,13 +307,13 @@ export function buildInvoiceHtml(
 }
 
 export type BookingDocument = {
-  kind: "receipt" | "tax-invoice";
+  kind: "receipt" | "trip-receipt" | "tax-invoice";
   html: string;
 };
 
 /**
- * The document a customer may download for a completed ride. A tax invoice is
- * produced only when a verified tax profile exists; otherwise a payment receipt.
+ * Paid rides receive a payment receipt (or verified tax invoice). A completed
+ * cash ride with unconfirmed collection receives a clearly labelled trip receipt.
  */
 export function buildBookingDocument(
   b: InvoiceBooking,
@@ -286,6 +321,9 @@ export function buildBookingDocument(
   vehicleName: string,
   profile: TaxProfile | null = TAX_PROFILE,
 ): BookingDocument {
+  if (b.payment_method === "cod" && b.payment_status === "pending") {
+    return { kind: "trip-receipt", html: buildTripReceiptHtml(b, party, vehicleName) };
+  }
   if (canIssueTaxInvoice(profile)) {
     return { kind: "tax-invoice", html: buildInvoiceHtml(b, party, vehicleName, profile) };
   }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Headphones, Phone, Send, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supportSupabase } from "@/lib/support-client";
 import { useAuth } from "@/hooks/useAuth";
 import { normalizeIndianMobile } from "@/lib/validation";
 import { notifySupportCallbackRequest } from "@/lib/support.functions";
@@ -39,7 +39,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
   const contact = useQuery({
     queryKey: ["published-support-contact"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_contact_settings")
         .select(
           "customer_support_name,customer_support_email,customer_support_phone,grievance_officer_name,grievance_officer_designation,grievance_officer_email,grievance_officer_phone",
@@ -54,7 +54,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
     queryKey: ["my-human-support-conversation", user?.id, role],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_conversations")
         .select("id,status")
         .eq("user_id", user!.id)
@@ -74,7 +74,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
     queryKey: ["my-human-support-messages", conversationId],
     enabled: !!conversationId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_messages")
         .select("*")
         .eq("conversation_id", conversationId!)
@@ -85,7 +85,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
   });
   useEffect(() => {
     if (!conversationId) return;
-    const channel = supabase
+    const channel = supportSupabase
       .channel("human-support-user-" + conversationId)
       .on(
         "postgres_changes",
@@ -100,13 +100,13 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
       )
       .subscribe();
     return () => {
-      void supabase.removeChannel(channel);
+      void supportSupabase.removeChannel(channel);
     };
   }, [conversationId, qc]);
   const getConversation = async () => {
     if (conversationId) return conversationId;
     if (!user) throw new Error("Please sign in again");
-    const { data, error } = await supabase
+    const { data, error } = await supportSupabase
       .from("support_conversations")
       .insert({ user_id: user.id, user_role: role, subject: "Support request", status: "new" })
       .select("id")
@@ -122,7 +122,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
     setBusy(true);
     try {
       const id = await getConversation();
-      const { error } = await supabase
+      const { error } = await supportSupabase
         .from("support_messages")
         .insert({ conversation_id: id, sender_id: user.id, sender_role: role, body });
       if (error) throw error;
@@ -144,7 +144,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
     setBusy(true);
     try {
       const id = await getConversation();
-      const { data: callback, error } = await supabase
+      const { data: callback, error } = await supportSupabase
         .from("support_callback_requests")
         .insert({
           conversation_id: id,

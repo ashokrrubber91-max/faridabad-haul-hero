@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Phone, Send, RefreshCw, Save, Headphones } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supportSupabase } from "@/lib/support-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,7 +61,7 @@ export function SupportGrievanceTab() {
   const contacts = useQuery({
     queryKey: ["admin-support-contact"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_contact_settings")
         .select("*")
         .eq("id", true)
@@ -86,7 +86,7 @@ export function SupportGrievanceTab() {
   const conversations = useQuery({
     queryKey: ["admin-support-conversations"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_conversations")
         .select("id,user_id,user_role,subject,status,last_message_at")
         .order("last_message_at", { ascending: false })
@@ -98,7 +98,7 @@ export function SupportGrievanceTab() {
   const callbacks = useQuery({
     queryKey: ["admin-support-callbacks"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_callback_requests")
         .select("*")
         .order("created_at", { ascending: false })
@@ -111,7 +111,7 @@ export function SupportGrievanceTab() {
     queryKey: ["admin-support-messages", selectedId],
     enabled: !!selectedId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_messages")
         .select("*")
         .eq("conversation_id", selectedId!)
@@ -121,7 +121,7 @@ export function SupportGrievanceTab() {
     },
   });
   useEffect(() => {
-    const channel = supabase
+    const channel = supportSupabase
       .channel("admin-human-support-live")
       .on(
         "postgres_changes",
@@ -139,19 +139,19 @@ export function SupportGrievanceTab() {
       )
       .subscribe();
     return () => {
-      void supabase.removeChannel(channel);
+      void supportSupabase.removeChannel(channel);
     };
   }, [qc]);
   const saveContact = async () => {
     setBusy(true);
-    const { data: auth } = await supabase.auth.getUser();
+    const { data: auth } = await supportSupabase.auth.getUser();
     if (!auth.user) {
       toast.error("Admin session expired");
       setBusy(false);
       return;
     }
     const payload = { ...contact, updated_by: auth.user.id, updated_at: new Date().toISOString() };
-    const { error } = await supabase
+    const { error } = await supportSupabase
       .from("support_contact_settings")
       .upsert({ id: true, ...payload }, { onConflict: "id" });
     setBusy(false);
@@ -166,13 +166,13 @@ export function SupportGrievanceTab() {
     const body = reply.trim();
     if (!body || !selectedId || busy) return;
     setBusy(true);
-    const { data: auth } = await supabase.auth.getUser();
+    const { data: auth } = await supportSupabase.auth.getUser();
     if (!auth.user) {
       toast.error("Admin session expired");
       setBusy(false);
       return;
     }
-    const { error } = await supabase.from("support_messages").insert({
+    const { error } = await supportSupabase.from("support_messages").insert({
       conversation_id: selectedId,
       sender_id: auth.user.id,
       sender_role: "admin",
@@ -187,7 +187,7 @@ export function SupportGrievanceTab() {
     await qc.invalidateQueries({ queryKey: ["admin-support-messages", selectedId] });
   };
   const updateStatus = async (id: string, status: string) => {
-    const { error } = await supabase
+    const { error } = await supportSupabase
       .from("support_conversations")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", id);
@@ -198,7 +198,7 @@ export function SupportGrievanceTab() {
     await qc.invalidateQueries({ queryKey: ["admin-support-conversations"] });
   };
   const updateCallback = async (id: string, status: string) => {
-    const { error } = await supabase
+    const { error } = await supportSupabase
       .from("support_callback_requests")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", id);

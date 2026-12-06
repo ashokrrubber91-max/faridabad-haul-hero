@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { SupportClient } from "@/lib/support-client";
 
 /** Notify registered admin devices after an authenticated callback request is saved. */
 export const notifySupportCallbackRequest = createServerFn({ method: "POST" })
@@ -8,7 +9,8 @@ export const notifySupportCallbackRequest = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ callbackId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: callback, error: callbackError } = await supabaseAdmin
+    const supportAdmin = supabaseAdmin as unknown as SupportClient;
+    const { data: callback, error: callbackError } = await supportAdmin
       .from("support_callback_requests")
       .select("id, requester_id")
       .eq("id", data.callbackId)

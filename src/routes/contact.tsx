@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Headphones, Mail, Phone } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supportSupabase } from "@/lib/support-client";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -20,7 +20,7 @@ function ContactPage() {
   const contact = useQuery({
     queryKey: ["public-contact-page"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supportSupabase
         .from("support_contact_settings")
         .select(
           "customer_support_name,customer_support_email,customer_support_phone,grievance_officer_name,grievance_officer_designation,grievance_officer_email,grievance_officer_phone",

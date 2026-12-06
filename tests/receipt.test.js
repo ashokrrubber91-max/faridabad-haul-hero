@@ -4,6 +4,8 @@ import {
   buildBookingDocument,
   buildInvoiceHtml,
   buildReceiptHtml,
+  buildTripReceiptHtml,
+  canDownloadBookingDocument,
   canIssueTaxInvoice,
   receiptNumber,
 } from "../src/lib/invoice";
@@ -44,6 +46,32 @@ describe("customer document", () => {
     expect(() => buildReceiptHtml({ ...booking, status: "cancelled" }, party, vehicle)).toThrow(
       "A payment receipt is available only for completed, paid bookings",
     );
+  });
+
+  test("completed cash rides get a trip receipt while collection is pending", () => {
+    const cashBooking = { ...booking, payment_method: "cod", payment_status: "pending" };
+    expect(canDownloadBookingDocument(cashBooking)).toBe(true);
+
+    const doc = buildBookingDocument(cashBooking, party, vehicle);
+    expect(doc.kind).toBe("trip-receipt");
+    expect(doc.html).toContain("TRIP RECEIPT");
+    expect(doc.html).toContain("Total payable");
+    expect(doc.html).toContain("Cash payment is still pending confirmation");
+    expect(doc.html).not.toContain("PAYMENT RECEIPT");
+    expect(doc.html).not.toContain("Amount paid");
+    expect(doc.html).not.toContain("Total paid");
+  });
+
+  test("cash trip receipts never unlock for unfinished or non-cash rides", () => {
+    const cashBooking = { ...booking, payment_method: "cod", payment_status: "pending" };
+    expect(canDownloadBookingDocument({ ...cashBooking, status: "in_progress" })).toBe(false);
+    expect(canDownloadBookingDocument({ ...cashBooking, payment_method: "upi" })).toBe(false);
+    expect(() =>
+      buildTripReceiptHtml({ ...cashBooking, status: "in_progress" }, party, vehicle),
+    ).toThrow("A trip receipt is available only for completed cash bookings pending payment");
+    expect(() =>
+      buildTripReceiptHtml({ ...cashBooking, payment_method: "upi" }, party, vehicle),
+    ).toThrow("A trip receipt is available only for completed cash bookings pending payment");
   });
 
   test("the receipt carries no tax wording at all", () => {

@@ -31,7 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
-import { buildBookingDocument, openInvoice } from "@/lib/invoice";
+import { buildBookingDocument, canDownloadBookingDocument, openInvoice } from "@/lib/invoice";
 import { TripDetailDialog } from "@/components/booking/TripDetailDialog";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -147,8 +147,8 @@ function OrdersPage() {
   );
 
   const downloadReceipt = (b: (typeof all)[number]) => {
-    if (b.status !== "completed" || b.payment_status !== "paid") {
-      toast.error("A payment receipt is available only after payment is confirmed");
+    if (!canDownloadBookingDocument(b)) {
+      toast.error("A receipt is available after the trip is completed");
       return;
     }
     const doc = buildBookingDocument(
@@ -317,10 +317,10 @@ function OrdersPage() {
                   </Link>
                 </Button>
               )}
-              {b.status === "completed" && b.payment_status === "paid" && (
+              {canDownloadBookingDocument(b) && (
                 <Button size="sm" variant="outline" onClick={() => downloadReceipt(b)}>
                   <Download className="h-4 w-4" />
-                  Payment Receipt
+                  {b.payment_status === "paid" ? "Payment Receipt" : "Trip Receipt"}
                 </Button>
               )}
               {b.status === "completed" && !b.rating && (
