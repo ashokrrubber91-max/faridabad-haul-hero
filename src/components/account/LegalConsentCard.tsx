@@ -16,7 +16,7 @@ export function LegalConsentCard(_props: { userId: string }) {
       </p>
       <div className="flex flex-wrap gap-2">
         <a
-          href="/terms.html"
+          href="/legal/terms"
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
@@ -24,7 +24,7 @@ export function LegalConsentCard(_props: { userId: string }) {
           <FileText className="h-4 w-4" /> Terms &amp; Conditions
         </a>
         <a
-          href="/privacy.html"
+          href="/legal/privacy"
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
