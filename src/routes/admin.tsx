@@ -115,7 +115,7 @@ export const Route = createFileRoute("/admin")({
       const validStaff =
         staffAccess?.active === true &&
         (!staffAccess.expires_at || new Date(staffAccess.expires_at).getTime() > Date.now()) &&
-        (staffAccess.permission_keys ?? []).includes("support.manage");
+        (staffAccess.permission_keys ?? []).length > 0;
       if (!validStaff) {
         throw redirect({ to: "/admin/login", search: { denied: true }, replace: true });
       }
@@ -169,35 +169,75 @@ function AdminGate() {
   }
 
   if (!isAdmin) {
-    if (staffPermissions?.includes("support.manage")) return <StaffSupportPortal />;
+    if (staffPermissions && staffPermissions.length > 0) return <StaffWorkspace permissions={staffPermissions} />;
     return <AdminSetupOrDenied />;
   }
 
   return <AdminPage />;
 }
 
-function StaffSupportPortal() {
+function StaffWorkspace({ permissions }: { permissions: string[] }) {
   const qc = useQueryClient();
+  const permissionLabels: Record<string, string> = {
+    "dashboard.view": "Business dashboard",
+    "bookings.view": "Bookings and trip details",
+    "bookings.manage": "Booking operations",
+    "drivers.view": "Driver directory",
+    "drivers.manage": "Driver operations",
+    "customers.view": "Customer directory",
+    "customers.manage": "Customer account support",
+    "kyc.review": "Driver KYC review",
+    "legal.manage": "Legal documents",
+    "business.manage": "Business and tax settings",
+    "finance.view": "Financial reports",
+    "payouts.manage": "Payout processing",
+    "fares.manage": "Fares and commissions",
+    "incentives.manage": "Driver incentives",
+    "coupons.manage": "Coupons and promotions",
+    "broadcast.send": "Customer and driver broadcasts",
+    "support.manage": "Support and grievance cases",
+    "sms.view": "SMS delivery logs",
+    "disputes.manage": "Disputes and trip issues",
+    "audit.view": "Audit and security reports",
+  };
+  const liveStaffModules = permissions.filter((key) => key === "support.manage");
+  const configuredOnly = permissions.filter((key) => key !== "support.manage");
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl tracking-wide text-secondary">
-            MiniPort Staff Workspace
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Restricted employee access · Support & Grievance
-          </p>
+          <h2 className="font-display text-3xl tracking-wide text-secondary">MiniPort Staff Workspace</h2>
+          <p className="text-sm text-muted-foreground">Restricted employee access · Owner-controlled permissions</p>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void signOutEverywhere(qc, "/admin/login")}
-        >
+        <Button size="sm" variant="outline" onClick={() => void signOutEverywhere(qc, "/admin/login")}>
           <LogOut className="mr-1 h-3.5 w-3.5" /> Log out
         </Button>
       </div>
-      <SupportGrievanceTab />
+      <section className="surface-card space-y-3 p-4">
+        <h3 className="font-display text-xl tracking-wide text-secondary">Your assigned access</h3>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {permissions.map((key) => (
+            <div key={key} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <span>{permissionLabels[key] ?? key}</span>
+              <Badge variant={liveStaffModules.includes(key) ? "default" : "secondary"}>
+                {liveStaffModules.includes(key) ? "Available" : "Configured"}
+              </Badge>
+            </div>
+          ))}
+        </div>
+        {configuredOnly.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Some permissions are saved for your role, but their dedicated staff screens and database rules are still being integrated. They do not grant owner-console access. Only modules marked Available can currently be used here.
+          </p>
+        )}
+      </section>
+      {permissions.includes("support.manage") ? (
+        <SupportGrievanceTab />
+      ) : (
+        <section className="surface-card p-4 text-sm text-muted-foreground">
+          No active staff workspace module is enabled for this account yet. Contact the MiniPort owner.
+        </section>
+      )}
     </div>
   );
 }
