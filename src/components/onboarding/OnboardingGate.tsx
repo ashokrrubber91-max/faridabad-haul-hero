@@ -44,6 +44,20 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
     queryFn: () => hasCurrentConsent(userId),
     staleTime: Infinity,
   });
+  const publishedPolicies = useQuery({
+    queryKey: ["published-legal-policies"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("legal_documents")
+        .select("slug")
+        .eq("status", "published")
+        .in("slug", ["terms", "privacy"]);
+      if (error) throw error;
+      const slugs = new Set((data ?? []).map((row) => row.slug));
+      return slugs.has("terms") && slugs.has("privacy");
+    },
+    staleTime: 60_000,
+  });
   const onboardingProfile = useQuery({
     queryKey: ["onboarding-profile", userId],
     queryFn: async () => {
@@ -87,14 +101,19 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   const localOnboardingDone = permsDone;
   const accountOnboardingDone = onboardingProfile.data === true;
   const onboardingDone = localOnboardingDone || accountOnboardingDone;
-  const dataReady = consent.isSuccess && onboardingProfile.isSuccess;
-  const needsConsent = dataReady && consent.data === false;
+  const dataReady =
+    consent.isSuccess && onboardingProfile.isSuccess && publishedPolicies.isSuccess;
+  // Never require acceptance of draft or unavailable legal documents. The
+  // consent gate becomes active only when both current public policies exist.
+  const consentRequired = publishedPolicies.data === true;
+  const needsConsent = dataReady && consentRequired && consent.data === false;
+  const consentSatisfied = !consentRequired || consent.data === true;
 
-  // First login: show consent, then the one-time permission flow.
-  // If a policy version changes later, consent is shown again even when the
-  // device onboarding was already completed.
+  // First login: show consent only for published policies, then permissions.
+  // A later policy publication/version change triggers a fresh acceptance.
   const open =
-    dataReady && (needsConsent ? !consentDismissed : !onboardingDone && consent.data === true);
+    dataReady &&
+    (needsConsent ? !consentDismissed : !onboardingDone && consentSatisfied);
 
   const accept = async () => {
     setSaving(true);
