@@ -1102,6 +1102,42 @@ export type Database = {
           },
         ];
       };
+      legal_documents: {
+        Row: {
+          content: string;
+          created_at: string;
+          id: string;
+          published_at: string | null;
+          slug: string;
+          status: string;
+          title: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          content?: string;
+          created_at?: string;
+          id?: string;
+          published_at?: string | null;
+          slug: string;
+          status?: string;
+          title: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          id?: string;
+          published_at?: string | null;
+          slug?: string;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           body: string;
