@@ -101,8 +101,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   const localOnboardingDone = permsDone;
   const accountOnboardingDone = onboardingProfile.data === true;
   const onboardingDone = localOnboardingDone || accountOnboardingDone;
-  const dataReady =
-    consent.isSuccess && onboardingProfile.isSuccess && publishedPolicies.isSuccess;
+  const dataReady = consent.isSuccess && onboardingProfile.isSuccess && publishedPolicies.isSuccess;
   // Never require acceptance of draft or unavailable legal documents. The
   // consent gate becomes active only when both current public policies exist.
   const consentRequired = publishedPolicies.data === true;
@@ -112,8 +111,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   // First login: show consent only for published policies, then permissions.
   // A later policy publication/version change triggers a fresh acceptance.
   const open =
-    dataReady &&
-    (needsConsent ? !consentDismissed : !onboardingDone && consentSatisfied);
+    dataReady && (needsConsent ? !consentDismissed : !onboardingDone && consentSatisfied);
 
   const accept = async () => {
     setSaving(true);
