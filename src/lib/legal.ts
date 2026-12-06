@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const TERMS_VERSION = "2026-09-14";
 export const PRIVACY_VERSION = "2026-09-14";
 
-export type ConsentSource = "signup" | "reconsent" | "login" | "account";
+export type ConsentSource = "signup" | "reconsent" | "account";
 
 /**
  * Records acceptance server-side (account id, versions, timestamp, source).
