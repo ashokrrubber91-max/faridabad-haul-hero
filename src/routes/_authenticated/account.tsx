@@ -804,13 +804,13 @@ function AccountPage() {
               <h2 className="font-display text-xl tracking-wide text-secondary">More</h2>
               <a
                 className="flex w-full items-center justify-start rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
-                href="/privacy.html"
+                href="/legal/privacy"
               >
                 Privacy policy
               </a>
               <a
                 className="flex w-full items-center justify-start rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
-                href="/terms.html"
+                href="/legal/terms"
               >
                 Terms of service
               </a>
