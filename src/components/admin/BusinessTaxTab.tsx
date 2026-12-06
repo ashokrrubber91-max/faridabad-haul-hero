@@ -1,103 +1,225 @@
-import { Lock, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Lock, ReceiptText, Save, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { supportSupabase } from "@/lib/support-client";
 
-/**
- * Read-only owner panel. Saving is deliberately not wired: it needs the
- * business_tax_profile storage in .lovable/post-pilot/tax-profile.sql, which the
- * owner chose to apply only after the physical-testing pilot ends. The values
- * below stay empty because the app must never invent a legal name, GSTIN,
- * address, tax rate or bank account.
- */
-const OWNER_TO_CONFIRM = "Owner to confirm";
+type BillingDraft = {
+  document_mode: "receipt_only" | "tax_invoice";
+  legal_name: string;
+  gstin: string;
+  registered_address: string;
+  state_code: string;
+  sac: string;
+  rate_percent: string;
+  invoice_prefix: string;
+  bank_name: string;
+  bank_account_number: string;
+  bank_ifsc: string;
+  tax_profile_verified: boolean;
+};
 
-const BUSINESS_FIELDS: Array<{ id: string; label: string; hint: string }> = [
-  { id: "bt-legal-name", label: "Legal entity name", hint: "As printed on the GST certificate" },
-  { id: "bt-gstin", label: "GSTIN", hint: "15 characters, e.g. 06ABCDE1234F1Z5" },
-  {
-    id: "bt-address",
-    label: "Registered address",
-    hint: "The address on the GST certificate",
-  },
-  { id: "bt-state", label: "State code", hint: "Two digits, e.g. 06 for Haryana" },
-  { id: "bt-sac", label: "SAC code", hint: "Six digits, e.g. 996599" },
-  { id: "bt-rate", label: "GST rate (%)", hint: "Confirmed by a chartered accountant" },
-  { id: "bt-prefix", label: "Invoice number prefix", hint: "e.g. MP" },
-];
+const emptyDraft: BillingDraft = {
+  document_mode: "receipt_only",
+  legal_name: "",
+  gstin: "",
+  registered_address: "",
+  state_code: "06",
+  sac: "",
+  rate_percent: "",
+  invoice_prefix: "MP",
+  bank_name: "",
+  bank_account_number: "",
+  bank_ifsc: "",
+  tax_profile_verified: false,
+};
 
-const BANK_FIELDS: Array<{ id: string; label: string; hint: string }> = [
-  { id: "bt-bank-name", label: "Bank name", hint: "e.g. State Bank of India" },
-  { id: "bt-bank-account", label: "Bank account number", hint: "8–18 digits" },
-  { id: "bt-bank-ifsc", label: "IFSC code", hint: "e.g. SBIN0001234" },
+const fields: Array<{ key: keyof BillingDraft; label: string; hint?: string }> = [
+  { key: "legal_name", label: "Legal entity name", hint: "Exactly as printed on GST certificate" },
+  { key: "gstin", label: "GSTIN", hint: "15-character GSTIN" },
+  { key: "registered_address", label: "Registered address", hint: "As printed on GST certificate" },
+  { key: "state_code", label: "GST state code", hint: "06 for Haryana" },
+  { key: "sac", label: "SAC code", hint: "Six digits; confirm with your CA" },
+  { key: "rate_percent", label: "GST rate (%)", hint: "Confirm the applicable rate with your CA" },
+  { key: "invoice_prefix", label: "Invoice number prefix" },
+  { key: "bank_name", label: "Bank name" },
+  { key: "bank_account_number", label: "Bank account number", hint: "8–18 digits" },
+  { key: "bank_ifsc", label: "IFSC code" },
 ];
 
 export function BusinessTaxTab() {
+  const [draft, setDraft] = useState<BillingDraft>(emptyDraft);
+  const [busy, setBusy] = useState(false);
+  const settings = supportSupabase.useQuery;
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error } = await supportSupabase
+        .from("business_billing_settings")
+        .select("*")
+        .eq("id", true)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        toast.error("Could not load billing settings: " + error.message);
+        return;
+      }
+      if (data) {
+        setDraft({
+          document_mode: data.document_mode === "tax_invoice" ? "tax_invoice" : "receipt_only",
+          legal_name: data.legal_name ?? "",
+          gstin: data.gstin ?? "",
+          registered_address: data.registered_address ?? "",
+          state_code: data.state_code ?? "06",
+          sac: data.sac ?? "",
+          rate_percent: data.rate_percent == null ? "" : String(data.rate_percent),
+          invoice_prefix: data.invoice_prefix ?? "MP",
+          bank_name: data.bank_name ?? "",
+          bank_account_number: data.bank_account_number ?? "",
+          bank_ifsc: data.bank_ifsc ?? "",
+          tax_profile_verified: data.tax_profile_verified,
+        });
+      }
+      setLoaded(true);
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const gstinValid = /^\\d{2}[A-Z]{5}\\d{4}[A-Z]\\d[A-Z0-9][A-Z0-9]$/.test(draft.gstin.trim().toUpperCase());
+  const taxProfileComplete = useMemo(() =>
+    Boolean(
+      draft.legal_name.trim() &&
+      gstinValid &&
+      draft.registered_address.trim() &&
+      /^\\d{2}$/.test(draft.state_code) &&
+      draft.gstin.trim().slice(0, 2) === draft.state_code &&
+      /^\\d{6}$/.test(draft.sac) &&
+      Number(draft.rate_percent) > 0 &&
+      Number(draft.rate_percent) <= 28 &&
+      draft.invoice_prefix.trim() &&
+      draft.tax_profile_verified
+    ), [draft, gstinValid]);
+
+  const setField = (key: keyof BillingDraft, value: string | boolean) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+
+  const save = async () => {
+    if (draft.document_mode === "tax_invoice" && !taxProfileComplete) {
+      toast.error("Tax invoices need a complete GST profile, CA-confirmed tax details and owner verification.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data: auth } = await supportSupabase.auth.getUser();
+      if (!auth.user) throw new Error("Admin session expired. Please sign in again.");
+      const { error } = await supportSupabase.from("business_billing_settings").upsert({
+        id: true,
+        document_mode: draft.document_mode,
+        legal_name: draft.legal_name.trim() || null,
+        gstin: draft.gstin.trim().toUpperCase() || null,
+        registered_address: draft.registered_address.trim() || null,
+        state_code: draft.state_code.trim() || null,
+        sac: draft.sac.trim() || null,
+        rate_percent: draft.rate_percent ? Number(draft.rate_percent) : null,
+        invoice_prefix: draft.invoice_prefix.trim() || null,
+        bank_name: draft.bank_name.trim() || null,
+        bank_account_number: draft.bank_account_number.trim() || null,
+        bank_ifsc: draft.bank_ifsc.trim().toUpperCase() || null,
+        tax_profile_verified: draft.tax_profile_verified,
+        updated_by: auth.user.id,
+      }, { onConflict: "id" });
+      if (error) throw error;
+      toast.success(draft.document_mode === "receipt_only"
+        ? "Saved. Customers will receive payment receipts only."
+        : "Tax invoice mode saved. New eligible paid bookings will use the verified tax profile.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save billing settings.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <div className="rounded-md border bg-muted/30 p-4">
+      <section className="rounded-md border border-primary/30 bg-muted/30 p-4">
         <div className="flex items-start gap-3">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-secondary">
-              This panel is read-only until the pilot ends
+          <ReceiptText className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div>
+            <h3 className="font-semibold text-secondary">Customer document setting</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Choose exactly one document mode. The safe default is payment receipt only.
+              Do not switch to tax invoices until the GST certificate is received and a CA verifies the tax details.
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Saving these details needs new storage in the shared database. The prepared plan is
-              saved for review in <code>.lovable/post-pilot/tax-profile.sql</code> and will be
-              applied only after the physical-testing pilot, once a chartered accountant confirms
-              the SAC code, the GST rate and the inter-state rule, and the owner supplies the real
-              legal name, GSTIN, registered address and bank account.
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Until then, customers download a payment receipt only — never a tax invoice.
-            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-start gap-2 rounded-md border bg-background p-3">
+                <input type="radio" name="document-mode" checked={draft.document_mode === "receipt_only"}
+                  onChange={() => setField("document_mode", "receipt_only")} />
+                <span><strong className="block text-sm">Payment receipt only</strong>
+                  <span className="text-xs text-muted-foreground">Current mode — no GST/tax invoice.</span></span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-2 rounded-md border bg-background p-3">
+                <input type="radio" name="document-mode" checked={draft.document_mode === "tax_invoice"}
+                  disabled={!taxProfileComplete}
+                  onChange={() => setField("document_mode", "tax_invoice")} />
+                <span><strong className="block text-sm">GST tax invoice</strong>
+                  <span className="text-xs text-muted-foreground">Unlocks only after all tax details are complete and verified.</span></span>
+              </label>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <section className="rounded-md border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg tracking-wide text-secondary">
-            Business &amp; tax details
-          </h3>
-          <Badge variant="secondary">
-            <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Not saved anywhere yet
+          <h3 className="font-display text-lg tracking-wide text-secondary">Business &amp; tax details</h3>
+          <Badge variant={draft.document_mode === "tax_invoice" ? "default" : "secondary"}>
+            {draft.document_mode === "tax_invoice" ? "Tax invoice mode" : "Receipt-only mode"}
           </Badge>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {BUSINESS_FIELDS.map((f) => (
-            <div key={f.id}>
-              <Label htmlFor={f.id}>{f.label}</Label>
-              <Input id={f.id} readOnly disabled placeholder={OWNER_TO_CONFIRM} />
-              <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>
+          {fields.map((field) => (
+            <div key={field.key}>
+              <Label htmlFor={field.key}>{field.label}</Label>
+              <Input id={field.key} value={String(draft[field.key])}
+                onChange={(event) => setField(field.key, event.target.value)}
+                disabled={!loaded || busy}
+                autoComplete="off" />
+              {field.hint && <p className="mt-1 text-xs text-muted-foreground">{field.hint}</p>}
             </div>
           ))}
         </div>
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={draft.tax_profile_verified}
+            onChange={(event) => setField("tax_profile_verified", event.target.checked)}
+            disabled={!loaded || busy} />
+          I confirm the GST certificate details are genuine and the SAC/rate/inter-state treatment has been checked with a chartered accountant.
+        </label>
       </section>
 
       <section className="rounded-md border p-4">
-        <h3 className="font-display text-lg tracking-wide text-secondary">Payout bank details</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {BANK_FIELDS.map((f) => (
-            <div key={f.id}>
-              <Label htmlFor={f.id}>{f.label}</Label>
-              <Input id={f.id} readOnly disabled placeholder={OWNER_TO_CONFIRM} />
-              <p className="mt-1 text-xs text-muted-foreground">{f.hint}</p>
-            </div>
-          ))}
+        <div className="flex items-center gap-2">
+          <Lock className="h-4 w-4 text-primary" />
+          <h3 className="font-display text-lg tracking-wide text-secondary">How this affects customers</h3>
         </div>
-      </section>
-
-      <section className="rounded-md border p-4">
-        <h3 className="font-display text-lg tracking-wide text-secondary">Legal documents</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Edit, preview, save drafts and publish customer/driver policies from the separate
-          <strong> Legal Documents</strong> tab in the Admin Console. Published policies are served
-          from the public /legal pages. Business and GST identity fields remain locked until
-          verified by the owner and chartered accountant.
+        <p className="mt-2 text-sm text-muted-foreground">
+          In receipt-only mode, completed paid bookings download a payment receipt and completed cash bookings with pending collection download a trip receipt. No GST amount, CGST/SGST or tax invoice claim is shown.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Bank details are stored for admin reference only and are never printed on customer receipts.
         </p>
       </section>
+      <Button onClick={() => void save()} disabled={!loaded || busy}>
+        <Save className="mr-2 h-4 w-4" /> {busy ? "Saving…" : "Save billing settings"}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />
+        Receipt-only is selected by default. A tax invoice cannot be selected until the verified profile is complete.
+      </p>
     </div>
   );
 }
