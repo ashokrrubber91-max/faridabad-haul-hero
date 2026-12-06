@@ -169,7 +169,8 @@ function AdminGate() {
   }
 
   if (!isAdmin) {
-    if (staffPermissions && staffPermissions.length > 0) return <StaffWorkspace permissions={staffPermissions} />;
+    if (staffPermissions && staffPermissions.length > 0)
+      return <StaffWorkspace permissions={staffPermissions} />;
     return <AdminSetupOrDenied />;
   }
 
@@ -200,16 +201,26 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
     "disputes.manage": "Disputes and trip issues",
     "audit.view": "Audit and security reports",
   };
-  const liveStaffModules = permissions.filter((key) => key === "support.manage" || key === "legal.manage");
+  const liveStaffModules = permissions.filter(
+    (key) => key === "support.manage" || key === "legal.manage",
+  );
   const configuredOnly = permissions.filter((key) => !liveStaffModules.includes(key));
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl tracking-wide text-secondary">MiniPort Staff Workspace</h2>
-          <p className="text-sm text-muted-foreground">Restricted employee access · Owner-controlled permissions</p>
+          <h2 className="font-display text-3xl tracking-wide text-secondary">
+            MiniPort Staff Workspace
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Restricted employee access · Owner-controlled permissions
+          </p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => void signOutEverywhere(qc, "/admin/login")}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void signOutEverywhere(qc, "/admin/login")}
+        >
           <LogOut className="mr-1 h-3.5 w-3.5" /> Log out
         </Button>
       </div>
@@ -217,7 +228,10 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
         <h3 className="font-display text-xl tracking-wide text-secondary">Your assigned access</h3>
         <div className="grid gap-2 sm:grid-cols-2">
           {permissions.map((key) => (
-            <div key={key} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+            <div
+              key={key}
+              className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+            >
               <span>{permissionLabels[key] ?? key}</span>
               <Badge variant={liveStaffModules.includes(key) ? "default" : "secondary"}>
                 {liveStaffModules.includes(key) ? "Available" : "Configured"}
@@ -227,7 +241,9 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
         </div>
         {configuredOnly.length > 0 && (
           <p className="text-sm text-muted-foreground">
-            Some permissions are saved for your role, but their dedicated staff screens and database rules are still being integrated. They do not grant owner-console access. Only modules marked Available can currently be used here.
+            Some permissions are saved for your role, but their dedicated staff screens and database
+            rules are still being integrated. They do not grant owner-console access. Only modules
+            marked Available can currently be used here.
           </p>
         )}
       </section>
@@ -235,7 +251,8 @@ function StaffWorkspace({ permissions }: { permissions: string[] }) {
       {permissions.includes("legal.manage") && <LegalDocumentsTab />}
       {liveStaffModules.length === 0 && (
         <section className="surface-card p-4 text-sm text-muted-foreground">
-          No active staff workspace module is enabled for this account yet. Contact the MiniPort owner.
+          No active staff workspace module is enabled for this account yet. Contact the MiniPort
+          owner.
         </section>
       )}
     </div>
