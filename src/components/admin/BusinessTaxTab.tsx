@@ -91,7 +91,7 @@ export function BusinessTaxTab() {
     };
   }, []);
 
-  const gstinValid = /^\\d{2}[A-Z]{5}\\d{4}[A-Z]\\d[A-Z0-9][A-Z0-9]$/.test(
+  const gstinValid = /^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z0-9][A-Z0-9]$/.test(
     draft.gstin.trim().toUpperCase(),
   );
   const taxProfileComplete = useMemo(
@@ -100,9 +100,9 @@ export function BusinessTaxTab() {
         draft.legal_name.trim() &&
         gstinValid &&
         draft.registered_address.trim() &&
-        /^\\d{2}$/.test(draft.state_code) &&
+        /^\d{2}$/.test(draft.state_code) &&
         draft.gstin.trim().slice(0, 2) === draft.state_code &&
-        /^\\d{6}$/.test(draft.sac) &&
+        /^\d{6}$/.test(draft.sac) &&
         Number(draft.rate_percent) > 0 &&
         Number(draft.rate_percent) <= 28 &&
         draft.invoice_prefix.trim() &&
