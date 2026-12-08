@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { staffSupabase } from "@/lib/staff-client";
 import { useAuth } from "@/hooks/useAuth";
 
 type Person = { id: string; name: string; phone: string };
@@ -91,7 +92,7 @@ export function StaffOperationsTab() {
     setLoading(true);
     let profileQuery = supabase.from("profiles").select("id,name,phone").order("name");
     if (roles.includes("admin")) {
-      const access = await supabase.from("admin_staff_access").select("user_id");
+      const access = await staffSupabase.from("admin_staff_access").select("user_id");
       if (access.error) toast.error("Could not load employee directory: " + access.error.message);
       const ids = (access.data ?? []).map((item) => item.user_id);
       profileQuery = ids.length
@@ -100,22 +101,22 @@ export function StaffOperationsTab() {
     }
     const [p, s, a, l, r] = await Promise.all([
       profileQuery,
-      supabase
+      staffSupabase
         .from("staff_shifts")
         .select("*")
         .order("shift_start", { ascending: false })
         .limit(150),
-      supabase
+      staffSupabase
         .from("staff_attendance")
         .select("*")
         .order("work_date", { ascending: false })
         .limit(200),
-      supabase
+      staffSupabase
         .from("staff_leave_requests")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(150),
-      supabase
+      staffSupabase
         .from("staff_performance_reviews")
         .select("*")
         .order("period_end", { ascending: false })
@@ -144,7 +145,7 @@ export function StaffOperationsTab() {
       return toast.error("Shift end must be later than shift start");
     }
     setBusy(true);
-    const { error } = await supabase.from("staff_shifts").insert({
+    const { error } = await staffSupabase.from("staff_shifts").insert({
       staff_user_id: personId,
       shift_start: start.toISOString(),
       shift_end: end.toISOString(),
@@ -162,7 +163,7 @@ export function StaffOperationsTab() {
 
   const decideLeave = async (item: LeaveRequest, status: "approved" | "rejected") => {
     if (!user?.id) return;
-    const { error } = await supabase
+    const { error } = await staffSupabase
       .from("staff_leave_requests")
       .update({
         status,
@@ -182,7 +183,7 @@ export function StaffOperationsTab() {
       return toast.error("Choose a valid review period");
     }
     setBusy(true);
-    const { error } = await supabase.from("staff_performance_reviews").insert({
+    const { error } = await staffSupabase.from("staff_performance_reviews").insert({
       staff_user_id: personId,
       period_start: reviewPeriodStart,
       period_end: reviewPeriodEnd,
@@ -477,18 +478,22 @@ export function StaffSelfServiceTab() {
   const load = useCallback(async () => {
     if (!user?.id) return;
     const [a, s, l, r] = await Promise.all([
-      supabase
+      staffSupabase
         .from("staff_attendance")
         .select("*")
         .order("work_date", { ascending: false })
         .limit(30),
-      supabase.from("staff_shifts").select("*").order("shift_start", { ascending: true }).limit(30),
-      supabase
+      staffSupabase
+        .from("staff_shifts")
+        .select("*")
+        .order("shift_start", { ascending: true })
+        .limit(30),
+      staffSupabase
         .from("staff_leave_requests")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(30),
-      supabase
+      staffSupabase
         .from("staff_performance_reviews")
         .select("*")
         .order("period_end", { ascending: false })
@@ -509,7 +514,7 @@ export function StaffSelfServiceTab() {
   const todayRecord = attendance.find((a) => a.work_date === today());
   const clockIn = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("staff_clock_in");
+    const { error } = await staffSupabase.rpc("staff_clock_in");
     setBusy(false);
     if (error) return toast.error("Could not clock in: " + error.message);
     toast.success("Attendance started");
@@ -517,7 +522,7 @@ export function StaffSelfServiceTab() {
   };
   const clockOut = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("staff_clock_out");
+    const { error } = await staffSupabase.rpc("staff_clock_out");
     setBusy(false);
     if (error) return toast.error("Could not clock out: " + error.message);
     toast.success("Attendance completed");
@@ -528,7 +533,7 @@ export function StaffSelfServiceTab() {
       return toast.error("Enter a valid leave period and reason");
     }
     setBusy(true);
-    const { error } = await supabase.from("staff_leave_requests").insert({
+    const { error } = await staffSupabase.from("staff_leave_requests").insert({
       staff_user_id: user.id,
       leave_type: leaveType,
       start_date: leaveStart,

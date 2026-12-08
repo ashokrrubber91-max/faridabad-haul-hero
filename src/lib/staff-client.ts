@@ -1,0 +1,162 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+/**
+ * Optional staff schema reviewed in the 20261206170000 and 20261206181000
+ * migrations and their follow-ups. Keep it bounded until generated types catch up.
+ */
+type AdminWorkspaceSettings = {
+  id: boolean;
+  max_active_staff: number;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+type AdminStaffAccess = {
+  id: string;
+  user_id: string;
+  permission_keys: string[];
+  active: boolean;
+  expires_at: string | null;
+  notes: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type AdminStaffAccessAudit = {
+  id: number;
+  actor_id: string | null;
+  staff_user_id: string | null;
+  action: string;
+  details: Record<string, unknown>;
+  created_at: string;
+};
+
+type StaffShift = {
+  id: string;
+  staff_user_id: string;
+  shift_start: string;
+  shift_end: string;
+  break_minutes: number;
+  work_location: string;
+  notes: string;
+  status: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type StaffAttendance = {
+  id: string;
+  staff_user_id: string;
+  work_date: string;
+  clock_in: string;
+  clock_out: string | null;
+  status: string;
+  note: string;
+  created_at: string;
+};
+
+type StaffLeaveRequest = {
+  id: string;
+  staff_user_id: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  reason: string;
+  status: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  reviewer_note: string;
+  created_at: string;
+};
+
+type StaffPerformanceReview = {
+  id: string;
+  staff_user_id: string;
+  period_start: string;
+  period_end: string;
+  rating: number;
+  goals_met: string;
+  notes: string;
+  created_by: string;
+  created_at: string;
+};
+
+type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
+
+type StaffTables = {
+  admin_workspace_settings: Table<AdminWorkspaceSettings>;
+  admin_staff_access: Table<AdminStaffAccess>;
+  admin_staff_access_audit: Table<AdminStaffAccessAudit>;
+  staff_shifts: Table<
+    StaffShift,
+    Pick<StaffShift, "staff_user_id" | "shift_start" | "shift_end" | "created_by"> &
+      Partial<
+        Pick<
+          StaffShift,
+          | "id"
+          | "break_minutes"
+          | "work_location"
+          | "notes"
+          | "status"
+          | "created_at"
+          | "updated_at"
+        >
+      >
+  >;
+  staff_attendance: Table<StaffAttendance>;
+  staff_leave_requests: Table<
+    StaffLeaveRequest,
+    Pick<StaffLeaveRequest, "staff_user_id" | "leave_type" | "start_date" | "end_date" | "reason"> &
+      Partial<
+        Pick<
+          StaffLeaveRequest,
+          "id" | "status" | "reviewed_by" | "reviewed_at" | "reviewer_note" | "created_at"
+        >
+      >
+  >;
+  staff_performance_reviews: Table<
+    StaffPerformanceReview,
+    Pick<
+      StaffPerformanceReview,
+      "staff_user_id" | "period_start" | "period_end" | "rating" | "created_by"
+    > &
+      Partial<Pick<StaffPerformanceReview, "id" | "goals_met" | "notes" | "created_at">>
+  >;
+};
+
+type StaffFunctions = {
+  grant_admin_staff_access: {
+    Args: {
+      p_user_id: string;
+      p_permission_keys: string[];
+      p_active: boolean;
+      p_expires_at: string | null;
+      p_notes: string;
+    };
+    Returns: string;
+  };
+  revoke_admin_staff_access: {
+    Args: { p_user_id: string; p_permanently: boolean };
+    Returns: boolean;
+  };
+  staff_clock_in: { Args: Record<string, never>; Returns: string };
+  staff_clock_out: { Args: Record<string, never>; Returns: boolean };
+};
+
+type StaffDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Tables" | "Functions"> & {
+    Tables: Database["public"]["Tables"] & StaffTables;
+    Functions: Database["public"]["Functions"] & StaffFunctions;
+  };
+};
+
+export const staffSupabase = supabase as unknown as SupabaseClient<StaffDatabase>;

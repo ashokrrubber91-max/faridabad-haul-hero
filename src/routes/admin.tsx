@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
+import { staffSupabase } from "@/lib/staff-client";
 import { useAuth } from "@/hooks/useAuth";
 import { vehicleLabel, STATUS_META, BOOKING_FIELDS } from "@/lib/booking";
 import { KycReviewTab } from "@/components/admin/KycReviewTab";
@@ -108,7 +109,7 @@ export const Route = createFileRoute("/admin")({
     // Existing admins use the full console. Other signed-in accounts may
     // enter only when an active, unexpired employee access record exists.
     if (!state.isAdmin && state.adminExists) {
-      const { data: staffAccess } = await supabase
+      const { data: staffAccess } = await staffSupabase
         .from("admin_staff_access")
         .select("active, expires_at, permission_keys")
         .eq("user_id", data.user.id)
@@ -143,7 +144,7 @@ function AdminGate() {
   useEffect(() => {
     let active = true;
     if (!loading && user && !isAdmin) {
-      void supabase
+      void staffSupabase
         .from("admin_staff_access")
         .select("active,expires_at,permission_keys")
         .eq("user_id", user.id)

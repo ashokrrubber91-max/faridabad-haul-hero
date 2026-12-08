@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { staffSupabase } from "@/lib/staff-client";
 import { useAuth } from "@/hooks/useAuth";
 
 type StaffAccess = {
@@ -114,8 +115,11 @@ export function StaffAccessTab() {
     setLoading(true);
     const [profileResult, staffResult, settingsResult] = await Promise.all([
       supabase.from("profiles").select("id,name,phone").order("name"),
-      supabase.from("admin_staff_access").select("*").order("created_at", { ascending: false }),
-      supabase
+      staffSupabase
+        .from("admin_staff_access")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      staffSupabase
         .from("admin_workspace_settings")
         .select("max_active_staff")
         .eq("id", true)
@@ -128,7 +132,7 @@ export function StaffAccessTab() {
     setProfiles((profileResult.data ?? []) as ProfileOption[]);
     setStaff((staffResult.data ?? []) as StaffAccess[]);
     if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
-    const auditResult = await supabase
+    const auditResult = await staffSupabase
       .from("admin_staff_access_audit")
       .select("id,action,staff_user_id,details,created_at")
       .order("created_at", { ascending: false })
@@ -184,7 +188,7 @@ export function StaffAccessTab() {
     if (!editingId && activeCount >= Number(maxSeats))
       return toast.error("Active employee seat limit reached");
     setBusy(true);
-    const { error } = await supabase.rpc("grant_admin_staff_access", {
+    const { error } = await staffSupabase.rpc("grant_admin_staff_access", {
       p_user_id: selectedUser,
       p_permission_keys: selectedPermissions,
       p_active: true,
@@ -200,14 +204,14 @@ export function StaffAccessTab() {
 
   const setStaffActive = async (item: StaffAccess, active: boolean) => {
     const { error } = active
-      ? await supabase.rpc("grant_admin_staff_access", {
+      ? await staffSupabase.rpc("grant_admin_staff_access", {
           p_user_id: item.user_id,
           p_permission_keys: item.permission_keys,
           p_active: true,
           p_expires_at: item.expires_at,
           p_notes: item.notes,
         })
-      : await supabase.rpc("revoke_admin_staff_access", {
+      : await staffSupabase.rpc("revoke_admin_staff_access", {
           p_user_id: item.user_id,
           p_permanently: false,
         });
@@ -218,7 +222,7 @@ export function StaffAccessTab() {
 
   const removeStaff = async (item: StaffAccess) => {
     if (!window.confirm("Permanently remove this employee's admin access?")) return;
-    const { error } = await supabase.rpc("revoke_admin_staff_access", {
+    const { error } = await staffSupabase.rpc("revoke_admin_staff_access", {
       p_user_id: item.user_id,
       p_permanently: true,
     });
@@ -234,7 +238,7 @@ export function StaffAccessTab() {
       return toast.error("Seat limit must be between 1 and 500");
     if (count < activeCount)
       return toast.error("Seat limit cannot be below the current active employee count");
-    const { error } = await supabase.from("admin_workspace_settings").upsert({
+    const { error } = await staffSupabase.from("admin_workspace_settings").upsert({
       id: true,
       max_active_staff: count,
       updated_by: user?.id ?? null,
