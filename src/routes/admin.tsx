@@ -905,7 +905,16 @@ function AdminPage() {
         </TabsContent>
         {/* CUSTOMERS */}
         <TabsContent value="customers">
-          <CustomersTab customers={customers} bookings={all} />
+          <CustomersTab
+            customers={customers}
+            bookings={all}
+            loading={profiles.isLoading || userRoles.isLoading}
+            error={profiles.isError || userRoles.isError}
+            onRetry={() => {
+              void profiles.refetch();
+              void userRoles.refetch();
+            }}
+          />
         </TabsContent>
         {/* LIVE TRIPS */}
         <TabsContent value="trips">
@@ -1158,10 +1167,25 @@ function DriversTab({
 }
 
 /* ============================== Customers ============================== */
-function CustomersTab({ customers, bookings }: { customers: Profile[]; bookings: Booking[] }) {
+function CustomersTab({
+  customers,
+  bookings,
+  loading,
+  error,
+  onRetry,
+}: {
+  customers: Profile[];
+  bookings: Booking[];
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
+}) {
   const [q, setQ] = useState("");
   const filtered = customers.filter(
-    (c) => !q || c.name.toLowerCase().includes(q.toLowerCase()) || c.phone.includes(q),
+    (c) =>
+      !q ||
+      String(c.name ?? "").toLowerCase().includes(q.toLowerCase()) ||
+      String(c.phone ?? "").includes(q),
   );
 
   return (
@@ -1180,6 +1204,17 @@ function CustomersTab({ customers, bookings }: { customers: Profile[]; bookings:
           />
         </div>
       </div>
+      {loading ? (
+        <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+          <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
+          Loading customer accounts…
+        </div>
+      ) : error ? (
+        <div className="px-4 py-8 text-center text-sm">
+          <p className="text-muted-foreground">Customer accounts could not be loaded. Check the connection or admin permissions.</p>
+          <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>Retry</Button>
+        </div>
+      ) : (
       <div className="divide-y divide-border">
         {filtered.map((c) => {
           const trips = bookings.filter((b) => b.customer_id === c.id);
@@ -1212,6 +1247,7 @@ function CustomersTab({ customers, bookings }: { customers: Profile[]; bookings:
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">No customers.</p>
         )}
       </div>
+      )}
     </section>
   );
 }
