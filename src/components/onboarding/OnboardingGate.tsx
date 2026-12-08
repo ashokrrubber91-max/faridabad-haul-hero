@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { legalSupabase } from "@/lib/legal-client";
 import { Bell, Camera, CheckCircle2, MapPin, Mic, X, XCircle } from "lucide-react";
 import {
   Dialog,
@@ -47,7 +48,7 @@ export function OnboardingGate({ userId, isDriver }: { userId: string; isDriver:
   const publishedPolicies = useQuery({
     queryKey: ["published-legal-policies"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await legalSupabase
         .from("legal_documents")
         .select("slug")
         .eq("status", "published")

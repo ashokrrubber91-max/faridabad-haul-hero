@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Eye, Save, Send, Undo2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { legalSupabase, type LegalDocument } from "@/lib/legal-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,9 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ReactMarkdown from "react-markdown";
-import type { Tables } from "@/integrations/supabase/types";
-
-type LegalDocument = Tables<"legal_documents">;
 
 export function LegalDocumentsTab() {
   const queryClient = useQueryClient();
@@ -26,7 +23,10 @@ export function LegalDocumentsTab() {
   const documents = useQuery({
     queryKey: ["admin-legal-documents"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("legal_documents").select("*").order("title");
+      const { data, error } = await legalSupabase
+        .from("legal_documents")
+        .select("*")
+        .order("title");
       if (error) throw error;
       return data as LegalDocument[];
     },
@@ -84,7 +84,7 @@ export function LegalDocumentsTab() {
 
     setBusy(true);
     try {
-      const { error } = await supabase
+      const { error } = await legalSupabase
         .from("legal_documents")
         .update({
           title: title.trim(),
@@ -98,7 +98,7 @@ export function LegalDocumentsTab() {
       const refreshed = await queryClient.fetchQuery({
         queryKey: ["admin-legal-documents"],
         queryFn: async () => {
-          const { data, error: fetchError } = await supabase
+          const { data, error: fetchError } = await legalSupabase
             .from("legal_documents")
             .select("*")
             .order("title");
@@ -133,7 +133,7 @@ export function LegalDocumentsTab() {
       return;
     setBusy(true);
     try {
-      const { error } = await supabase
+      const { error } = await legalSupabase
         .from("legal_documents")
         .update({ status: "draft" })
         .eq("id", selected.id);
@@ -142,7 +142,7 @@ export function LegalDocumentsTab() {
       const refreshed = await queryClient.fetchQuery({
         queryKey: ["admin-legal-documents"],
         queryFn: async () => {
-          const { data, error: fetchError } = await supabase
+          const { data, error: fetchError } = await legalSupabase
             .from("legal_documents")
             .select("*")
             .order("title");

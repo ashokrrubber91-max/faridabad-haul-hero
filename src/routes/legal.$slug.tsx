@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Loader2 } from "lucide-react";
+import { useEffect } from "react";
 import ReactMarkdown from "react-markdown";
-import { supabase } from "@/integrations/supabase/client";
+import { legalSupabase } from "@/lib/legal-client";
+import { legalDraftPath } from "@/lib/legal-links";
 
 export const Route = createFileRoute("/legal/$slug")({
   head: () => ({ meta: [{ title: "Legal information — MiniPort" }] }),
@@ -14,7 +16,7 @@ function PublicLegalDocument() {
   const query = useQuery({
     queryKey: ["public-legal-document", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await legalSupabase
         .from("legal_documents")
         .select("slug,title,content,version,published_at")
         .eq("slug", slug)
@@ -24,6 +26,13 @@ function PublicLegalDocument() {
       return data;
     },
   });
+  const draftPath = legalDraftPath(slug);
+  const draftFallback =
+    draftPath && (query.isError || (query.isSuccess && !query.data)) ? draftPath : null;
+
+  useEffect(() => {
+    if (draftFallback) window.location.replace(draftFallback);
+  }, [draftFallback]);
 
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:py-12">
@@ -34,7 +43,19 @@ function PublicLegalDocument() {
         <ArrowLeft className="h-4 w-4" />
         Back to MiniPort
       </Link>
-      {query.isLoading ? (
+      {draftFallback ? (
+        <section className="rounded-xl border p-6 text-center">
+          <Loader2 className="mx-auto mb-2 h-7 w-7 animate-spin text-muted-foreground" />
+          <h1 className="text-lg font-semibold">Opening the policy draft</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The approved policy is not available yet. If the draft does not open,{" "}
+            <a className="font-medium text-primary underline" href={draftFallback}>
+              read it here
+            </a>
+            .
+          </p>
+        </section>
+      ) : query.isLoading ? (
         <div className="flex justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
