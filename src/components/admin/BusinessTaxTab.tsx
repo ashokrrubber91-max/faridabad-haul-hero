@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Lock, ReceiptText, Save, ShieldCheck } from "lucide-react";
+import { Lock, ReceiptText, Save, ShieldCheck, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,9 +54,13 @@ export function BusinessTaxTab() {
   const [draft, setDraft] = useState<BillingDraft>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoaded(false);
+    setLoadError(null);
     void (async () => {
       const { data, error } = await supportSupabase
         .from("business_billing_settings")
@@ -65,7 +69,9 @@ export function BusinessTaxTab() {
         .maybeSingle();
       if (!active) return;
       if (error) {
+        setLoadError(error.message);
         toast.error("Could not load billing settings: " + error.message);
+        setLoaded(true);
         return;
       }
       if (data) {
@@ -89,7 +95,7 @@ export function BusinessTaxTab() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const gstinValid = /^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z0-9][A-Z0-9]$/.test(
     draft.gstin.trim().toUpperCase(),
@@ -159,6 +165,15 @@ export function BusinessTaxTab() {
 
   return (
     <div className="space-y-4">
+      {loadError && (
+        <section className="rounded-md border border-destructive/40 bg-destructive/5 p-4">
+          <p className="text-sm font-medium text-destructive">Billing settings could not be loaded.</p>
+          <p className="mt-1 break-words text-xs text-muted-foreground">{loadError}</p>
+          <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => setReloadKey((key) => key + 1)}>
+            <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry loading
+          </Button>
+        </section>
+      )}
       <section className="rounded-md border border-primary/30 bg-muted/30 p-4">
         <div className="flex items-start gap-3">
           <ReceiptText className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -257,7 +272,7 @@ export function BusinessTaxTab() {
           receipts.
         </p>
       </section>
-      <Button onClick={() => void save()} disabled={!loaded || busy}>
+      <Button onClick={() => void save()} disabled={!loaded || !!loadError || busy}>
         <Save className="mr-2 h-4 w-4" /> {busy ? "Saving…" : "Save billing settings"}
       </Button>
       <p className="text-xs text-muted-foreground">
