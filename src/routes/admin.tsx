@@ -1184,7 +1184,9 @@ function CustomersTab({
   const filtered = customers.filter(
     (c) =>
       !q ||
-      String(c.name ?? "").toLowerCase().includes(q.toLowerCase()) ||
+      String(c.name ?? "")
+        .toLowerCase()
+        .includes(q.toLowerCase()) ||
       String(c.phone ?? "").includes(q),
   );
 
@@ -1211,42 +1213,49 @@ function CustomersTab({
         </div>
       ) : error ? (
         <div className="px-4 py-8 text-center text-sm">
-          <p className="text-muted-foreground">Customer accounts could not be loaded. Check the connection or admin permissions.</p>
-          <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>Retry</Button>
+          <p className="text-muted-foreground">
+            Customer accounts could not be loaded. Check the connection or admin permissions.
+          </p>
+          <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>
+            Retry
+          </Button>
         </div>
       ) : (
-      <div className="divide-y divide-border">
-        {filtered.map((c) => {
-          const trips = bookings.filter((b) => b.customer_id === c.id);
-          const active = trips.filter(
-            (b) => b.status === "accepted" || b.status === "in_progress" || b.status === "pending",
-          ).length;
-          const spend = trips
-            .filter((b) => b.status === "completed")
-            .reduce((s, b) => s + Number(b.fare), 0);
-          return (
-            <div
-              key={c.id}
-              className="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
-            >
-              <div>
-                <p className="text-sm font-semibold text-secondary">
-                  {c.name}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">{c.phone}</span>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Total bookings: <strong className="text-secondary">{trips.length}</strong> ·
-                  Active: <strong className="text-secondary">{active}</strong> · Spend:{" "}
-                  <strong className="text-secondary">₹{spend.toFixed(0)}</strong>
-                </p>
+        <div className="divide-y divide-border">
+          {filtered.map((c) => {
+            const trips = bookings.filter((b) => b.customer_id === c.id);
+            const active = trips.filter(
+              (b) =>
+                b.status === "accepted" || b.status === "in_progress" || b.status === "pending",
+            ).length;
+            const spend = trips
+              .filter((b) => b.status === "completed")
+              .reduce((s, b) => s + Number(b.fare), 0);
+            return (
+              <div
+                key={c.id}
+                className="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-secondary">
+                    {c.name}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {c.phone}
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Total bookings: <strong className="text-secondary">{trips.length}</strong> ·
+                    Active: <strong className="text-secondary">{active}</strong> · Spend:{" "}
+                    <strong className="text-secondary">₹{spend.toFixed(0)}</strong>
+                  </p>
+                </div>
               </div>
-            </div>
-          );
-        })}
-        {filtered.length === 0 && (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">No customers.</p>
-        )}
-      </div>
+            );
+          })}
+          {filtered.length === 0 && (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">No customers.</p>
+          )}
+        </div>
       )}
     </section>
   );

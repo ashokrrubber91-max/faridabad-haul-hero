@@ -167,9 +167,17 @@ export function BusinessTaxTab() {
     <div className="space-y-4">
       {loadError && (
         <section className="rounded-md border border-destructive/40 bg-destructive/5 p-4">
-          <p className="text-sm font-medium text-destructive">Billing settings could not be loaded.</p>
+          <p className="text-sm font-medium text-destructive">
+            Billing settings could not be loaded.
+          </p>
           <p className="mt-1 break-words text-xs text-muted-foreground">{loadError}</p>
-          <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => setReloadKey((key) => key + 1)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => setReloadKey((key) => key + 1)}
+          >
             <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry loading
           </Button>
         </section>
