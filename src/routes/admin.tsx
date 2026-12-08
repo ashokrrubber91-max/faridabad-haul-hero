@@ -664,85 +664,85 @@ function AdminPage() {
       </section>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/50">
-          <TabsTrigger value="accounts" className="gap-1.5">
+        <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto overflow-y-hidden bg-muted/50">
+          <TabsTrigger value="accounts" className="shrink-0 whitespace-nowrap gap-1.5">
             \n <UserCog className="h-3.5 w-3.5" />
             \n Authentication\n{" "}
           </TabsTrigger>
           \n{" "}
-          <TabsTrigger value="team" className="gap-1.5">
+          <TabsTrigger value="team" className="shrink-0 whitespace-nowrap gap-1.5">
             <UserCog className="h-3.5 w-3.5" />
             Team Access
           </TabsTrigger>
-          <TabsTrigger value="overview" className="gap-1.5">
+          <TabsTrigger value="overview" className="shrink-0 whitespace-nowrap gap-1.5">
             <LayoutDashboard className="h-3.5 w-3.5" />
             Overview
           </TabsTrigger>
-          <TabsTrigger value="drivers" className="gap-1.5">
+          <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap gap-1.5">
             <UserCog className="h-3.5 w-3.5" />
             Drivers
           </TabsTrigger>
-          <TabsTrigger value="kyc" className="gap-1.5">
+          <TabsTrigger value="kyc" className="shrink-0 whitespace-nowrap gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
             KYC Review
           </TabsTrigger>
-          <TabsTrigger value="customers" className="gap-1.5">
+          <TabsTrigger value="customers" className="shrink-0 whitespace-nowrap gap-1.5">
             <UserRound className="h-3.5 w-3.5" />
             Customers
           </TabsTrigger>
-          <TabsTrigger value="trips" className="gap-1.5">
+          <TabsTrigger value="trips" className="shrink-0 whitespace-nowrap gap-1.5">
             <Radio className="h-3.5 w-3.5" />
             Live Trips
           </TabsTrigger>
-          <TabsTrigger value="fares" className="gap-1.5">
+          <TabsTrigger value="fares" className="shrink-0 whitespace-nowrap gap-1.5">
             <Percent className="h-3.5 w-3.5" />
             Fares & Commission
           </TabsTrigger>
-          <TabsTrigger value="incentives" className="gap-1.5">
+          <TabsTrigger value="incentives" className="shrink-0 whitespace-nowrap gap-1.5">
             <Trophy className="h-3.5 w-3.5" />
             Incentives
           </TabsTrigger>
-          <TabsTrigger value="coupons" className="gap-1.5">
+          <TabsTrigger value="coupons" className="shrink-0 whitespace-nowrap gap-1.5">
             <Ticket className="h-3.5 w-3.5" />
             Coupons
           </TabsTrigger>
-          <TabsTrigger value="payouts" className="gap-1.5">
+          <TabsTrigger value="payouts" className="shrink-0 whitespace-nowrap gap-1.5">
             <WalletIcon className="h-3.5 w-3.5" />
             Payouts
           </TabsTrigger>
-          <TabsTrigger value="disputes" className="gap-1.5">
+          <TabsTrigger value="disputes" className="shrink-0 whitespace-nowrap gap-1.5">
             <Ban className="h-3.5 w-3.5" />
             Disputes
           </TabsTrigger>
-          <TabsTrigger value="issues" className="gap-1.5">
+          <TabsTrigger value="issues" className="shrink-0 whitespace-nowrap gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Trip Issues
           </TabsTrigger>
-          <TabsTrigger value="passes" className="gap-1.5">
+          <TabsTrigger value="passes" className="shrink-0 whitespace-nowrap gap-1.5">
             <Clock3 className="h-3.5 w-3.5" />
             Driver Passes
           </TabsTrigger>
-          <TabsTrigger value="audit" className="gap-1.5">
+          <TabsTrigger value="audit" className="shrink-0 whitespace-nowrap gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
             Audit & Security
           </TabsTrigger>
-          <TabsTrigger value="sms" className="gap-1.5">
+          <TabsTrigger value="sms" className="shrink-0 whitespace-nowrap gap-1.5">
             <MessageSquare className="h-3.5 w-3.5" />
             SMS Log
           </TabsTrigger>
-          <TabsTrigger value="broadcast" className="gap-1.5">
+          <TabsTrigger value="broadcast" className="shrink-0 whitespace-nowrap gap-1.5">
             <Send className="h-3.5 w-3.5" />
             Broadcast
           </TabsTrigger>
-          <TabsTrigger value="business" className="gap-1.5">
+          <TabsTrigger value="business" className="shrink-0 whitespace-nowrap gap-1.5">
             <Landmark className="h-3.5 w-3.5" />
             Business &amp; Tax
           </TabsTrigger>
-          <TabsTrigger value="legal" className="gap-1.5">
+          <TabsTrigger value="legal" className="shrink-0 whitespace-nowrap gap-1.5">
             <FileText className="h-3.5 w-3.5" />
             Legal Documents
           </TabsTrigger>
-          <TabsTrigger value="support" className="gap-1.5">
+          <TabsTrigger value="support" className="shrink-0 whitespace-nowrap gap-1.5">
             <MessageSquare className="h-3.5 w-3.5" />
             Support &amp; Grievance
           </TabsTrigger>
@@ -1056,7 +1056,7 @@ function DriversTab({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name / phone"
-            className="h-8 w-52 pl-7 text-xs"
+            className="h-9 w-full min-w-0 pl-7 text-xs sm:w-52"
           />
         </div>
       </div>
@@ -1190,7 +1190,7 @@ function CustomersTab({
 
   return (
     <section className="surface-card">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <h3 className="font-display text-xl tracking-wide text-secondary">
           Customers ({customers.length})
         </h3>
