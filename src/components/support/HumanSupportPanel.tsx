@@ -6,6 +6,8 @@ import { supportSupabase } from "@/lib/support-client";
 import { useAuth } from "@/hooks/useAuth";
 import { normalizeIndianMobile } from "@/lib/validation";
 import { notifySupportCallbackRequest } from "@/lib/support.functions";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
+import { toastError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,6 +48,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
         )
         .eq("id", true)
         .maybeSingle();
+      if (error && isBackendFeatureMissing(error)) return null;
       if (error) throw error;
       return data as Contact | null;
     },
@@ -66,7 +69,11 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
       if (error) throw error;
       return data;
     },
+    // Do not keep retrying while the support inbox is not installed.
+    retry: (count, error) => !isBackendFeatureMissing(error) && count < 2,
   });
+  // The support inbox waits for a reviewed migration; say so instead of failing on send.
+  const unavailable = existing.isError && isBackendFeatureMissing(existing.error);
   useEffect(() => {
     if (existing.data?.id) setConversationId(existing.data.id);
   }, [existing.data]);
@@ -129,7 +136,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
       setMessage("");
       await qc.invalidateQueries({ queryKey: ["my-human-support-messages", id] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send message");
+      toastError(e, "Could not send your message. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -175,7 +182,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
       }
       await qc.invalidateQueries({ queryKey: ["my-human-support-conversation", user.id, role] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not request callback");
+      toastError(e, "Could not request a callback. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -246,6 +253,12 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
           </div>
         </div>
       )}
+      {unavailable && (
+        <p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          Human support messages and callback requests are not switched on yet. Nothing you type
+          here can be sent for now.
+        </p>
+      )}
       <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">
         {(messages.data ?? []).map((m) => (
           <div
@@ -272,7 +285,10 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
           placeholder="Write a message to support…"
           maxLength={2000}
         />
-        <Button onClick={() => void sendMessage()} disabled={busy || !message.trim()}>
+        <Button
+          onClick={() => void sendMessage()}
+          disabled={busy || unavailable || !message.trim()}
+        >
           <Send className="h-4 w-4" />
         </Button>
       </div>
@@ -296,7 +312,7 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
         <Button
           variant="outline"
           onClick={() => void requestCallback()}
-          disabled={busy || !phone.trim() || !issue.trim()}
+          disabled={busy || unavailable || !phone.trim() || !issue.trim()}
         >
           {busy ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

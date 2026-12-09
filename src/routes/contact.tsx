@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Headphones, Mail, Phone } from "lucide-react";
 import { supportSupabase } from "@/lib/support-client";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -27,6 +28,8 @@ function ContactPage() {
         )
         .eq("id", true)
         .maybeSingle();
+      // Contact storage waits for a reviewed migration: show "not yet published".
+      if (error && isBackendFeatureMissing(error)) return null;
       if (error) throw error;
       return data;
     },
