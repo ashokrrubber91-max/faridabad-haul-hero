@@ -52,7 +52,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
-import { staffSupabase } from "@/lib/staff-client";
 import { useAuth } from "@/hooks/useAuth";
 import { vehicleLabel, STATUS_META, BOOKING_FIELDS } from "@/lib/booking";
 import { KycReviewTab } from "@/components/admin/KycReviewTab";
@@ -67,7 +66,7 @@ import {
   TripIssuesTab,
   DriverPassesTab,
 } from "@/components/admin/OpsTabs";
-import { getAdminSetupState, claimFirstAdmin } from "@/lib/admin.functions";
+import { getAdminSetupState } from "@/lib/admin.functions";
 import { SystemStatus } from "@/components/admin/SystemStatus";
 import { signOutEverywhere } from "@/lib/session";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
@@ -94,33 +93,20 @@ export const Route = createFileRoute("/admin")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  // The session lives in the browser, so the role check runs client-side
-  // against the server (never trusting cached roles) before anything renders.
+  // Fail closed: only a database-assigned admin role may enter this route.
+  // The check runs before the route component can render any admin UI.
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/admin/login", replace: true });
-    let state: { adminExists: boolean; isAdmin: boolean };
+
     try {
-      state = await getAdminSetupState({});
-    } catch {
-      throw redirect({ to: "/admin/login", replace: true });
-    }
-    // Existing admins use the full console. Other signed-in accounts may
-    // enter only when an active, unexpired employee access record exists.
-    if (!state.isAdmin && state.adminExists) {
-      const { data: staffAccess } = await staffSupabase
-        .from("admin_staff_access")
-        .select("active, expires_at, permission_keys")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
-      const validStaff =
-        staffAccess?.active === true &&
-        (!staffAccess.expires_at || new Date(staffAccess.expires_at).getTime() > Date.now()) &&
-        (staffAccess.permission_keys ?? []).length > 0;
-      if (!validStaff) {
-        throw redirect({ to: "/admin/login", search: { denied: true }, replace: true });
-      }
+      const state = await getAdminSetupState({});
+      if (!state.isAdmin) throw redirect({ to: "/", replace: true });
+    } catch (error) {
+      // Preserve intentional router redirects; deny access on any role-check failure.
+      if (error && typeof error === "object" && "isRedirect" in error) throw error;
+      throw redirect({ to: "/", replace: true });
     }
   },
   component: AdminGate,
@@ -179,110 +165,22 @@ function AdminGate() {
   return <AdminPage />;
 }
 
-function StaffWorkspace({ permissions }: { permissions: string[] }) {
-  const qc = useQueryClient();
-  const permissionLabels: Record<string, string> = {
-    "dashboard.view": "Business dashboard",
-    "bookings.view": "Bookings and trip details",
-    "bookings.manage": "Booking operations",
-    "drivers.view": "Driver directory",
-    "drivers.manage": "Driver operations",
-    "customers.view": "Customer directory",
-    "customers.manage": "Customer account support",
-    "kyc.review": "Driver KYC review",
-    "legal.manage": "Legal documents",
-    "business.manage": "Business and tax settings",
-    "finance.view": "Financial reports",
-    "payouts.manage": "Payout processing",
-    "fares.manage": "Fares and commissions",
-    "incentives.manage": "Driver incentives",
-    "coupons.manage": "Coupons and promotions",
-    "broadcast.send": "Customer and driver broadcasts",
-    "support.manage": "Support and grievance cases",
-    "sms.view": "SMS delivery logs",
-    "disputes.manage": "Disputes and trip issues",
-    "audit.view": "Audit and security reports",
-    "hr.view": "View employee operations",
-    "hr.manage": "Manage employee shifts, attendance, leave and reviews",
-  };
-  const liveStaffModules = new Set<string>(
-    permissions.filter(
-      (key) => key === "support.manage" || key === "legal.manage" || key === "hr.manage",
-    ),
-  );
-  const configuredOnly = permissions.filter((key) => !liveStaffModules.has(key));
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-3xl tracking-wide text-secondary">
-            MiniPort Staff Workspace
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Restricted employee access · Owner-controlled permissions
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void signOutEverywhere(qc, "/admin/login")}
-        >
-          <LogOut className="mr-1 h-3.5 w-3.5" /> Log out
-        </Button>
-      </div>
-      <section className="surface-card space-y-3 p-4">
-        <h3 className="font-display text-xl tracking-wide text-secondary">Your assigned access</h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {permissions.map((key) => (
-            <div
-              key={key}
-              className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-            >
-              <span>{permissionLabels[key] ?? key}</span>
-              <Badge variant={liveStaffModules.has(key) ? "default" : "secondary"}>
-                {liveStaffModules.has(key) ? "Available" : "Configured"}
-              </Badge>
-            </div>
-          ))}
-        </div>
-        {configuredOnly.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Some permissions are saved for your role, but their dedicated staff screens and database
-            rules are still being integrated. They do not grant owner-console access. Only modules
-            marked Available can currently be used here.
-          </p>
-        )}
-      </section>
-      {permissions.includes("support.manage") && <SupportGrievanceTab />}
-      {permissions.includes("legal.manage") && <LegalDocumentsTab />}
-      {permissions.includes("hr.manage") && <StaffOperationsTab />}
-      <StaffSelfServiceTab />
-      {liveStaffModules.size === 0 && (
-        <section className="surface-card p-4 text-sm text-muted-foreground">
-          No active staff workspace module is enabled for this account yet. Contact the MiniPort
-          owner.
-        </section>
-      )}
-    </div>
-  );
-}
-
 /**
- * A signed-in account without the admin role either needs an existing admin to
- * grant access, or — when the platform has no admin at all — can complete the
- * one-time setup. The database refuses the setup call once any admin exists.
+ * A second client-side guard prevents stale sessions or role changes from
+ * leaving the admin console visible after the route has loaded.
  */
-function AdminSetupOrDenied() {
-  const qc = useQueryClient();
-  const setupState = useServerFn(getAdminSetupState);
-  const claim = useServerFn(claimFirstAdmin);
-  const [busy, setBusy] = useState(false);
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin-setup-state"],
-    queryFn: () => setupState({}),
-  });
+function AdminGate() {
+  const { loading, user, roles } = useAuth();
+  const navigate = useNavigate();
+  const isAdmin = roles.includes("admin");
 
-  if (isLoading) {
+  useEffect(() => {
+    if (loading) return;
+    if (!user) navigate({ to: "/admin/login", replace: true });
+    else if (!isAdmin) navigate({ to: "/", replace: true });
+  }, [loading, user, isAdmin, navigate]);
+
+  if (loading || !user || !isAdmin) {
     return (
       <div className="mt-24 flex justify-center">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
@@ -290,68 +188,7 @@ function AdminSetupOrDenied() {
     );
   }
 
-  if (isError) {
-    return (
-      <div className="mx-auto mt-24 max-w-sm rounded-lg border bg-card p-6 text-center shadow-sm">
-        <Ban className="mx-auto mb-2 h-6 w-6 text-destructive" />
-        <h1 className="font-display text-2xl tracking-wide text-secondary">
-          Could not check access
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
-        <Button variant="outline" className="mt-4 w-full" onClick={() => refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  if (data && !data.adminExists) {
-    return (
-      <div className="mx-auto mt-24 max-w-sm rounded-lg border bg-card p-6 text-center shadow-sm">
-        <ShieldCheck className="mx-auto mb-2 h-6 w-6 text-primary" />
-        <h1 className="font-display text-2xl tracking-wide text-secondary">Set up your team</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          No team account exists yet. Claim this signed-in account as the first MiniPort admin. This
-          is available only once — afterwards, access is granted by an existing admin.
-        </p>
-        <Button
-          className="mt-4 w-full"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await claim({});
-              toast.success("You are now the MiniPort admin");
-              window.location.reload();
-            } catch (e) {
-              toast.error(e instanceof Error ? e.message : "Setup failed");
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? "Setting up\u2026" : "Make me the first admin"}
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mx-auto mt-24 max-w-sm rounded-lg border bg-card p-6 text-center shadow-sm">
-      <Ban className="mx-auto mb-2 h-6 w-6 text-destructive" />
-      <h1 className="font-display text-2xl tracking-wide text-secondary">Not authorised</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        This area is limited to MiniPort team accounts. Ask an existing admin to grant you access.
-      </p>
-      <Button
-        variant="outline"
-        className="mt-4 w-full"
-        onClick={() => void signOutEverywhere(qc, "/admin/login")}
-      >
-        Sign out
-      </Button>
-    </div>
-  );
+  return <AdminPage />;
 }
 
 type Booking = {
