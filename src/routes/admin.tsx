@@ -117,54 +117,6 @@ export const Route = createFileRoute("/admin")({
  * Access is decided by the account's stored role, not by a shared passcode.
  * Every admin action is additionally checked by the database itself.
  */
-function AdminGate() {
-  const { loading, user, roles } = useAuth();
-  const navigate = useNavigate();
-  const [staffPermissions, setStaffPermissions] = useState<string[] | null>(null);
-  const isAdmin = roles.includes("admin");
-
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/admin/login", replace: true });
-  }, [loading, user, navigate]);
-
-  useEffect(() => {
-    let active = true;
-    if (!loading && user && !isAdmin) {
-      void staffSupabase
-        .from("admin_staff_access")
-        .select("active,expires_at,permission_keys")
-        .eq("user_id", user.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!active) return;
-          const valid =
-            data?.active === true &&
-            (!data.expires_at || new Date(data.expires_at).getTime() > Date.now());
-          setStaffPermissions(valid ? (data.permission_keys ?? []) : []);
-        });
-    }
-    return () => {
-      active = false;
-    };
-  }, [loading, user, isAdmin]);
-
-  if (loading || !user || (!isAdmin && staffPermissions === null)) {
-    return (
-      <div className="mt-24 flex justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    if (staffPermissions && staffPermissions.length > 0)
-      return <StaffWorkspace permissions={staffPermissions} />;
-    return <AdminSetupOrDenied />;
-  }
-
-  return <AdminPage />;
-}
-
 /**
  * A second client-side guard prevents stale sessions or role changes from
  * leaving the admin console visible after the route has loaded.
