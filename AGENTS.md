@@ -38,3 +38,5 @@
 - Use the shared `personNameSchema`, `indianMobileSchema`, `vehicleNumberSchema` and `gstinSchema` for new forms and repeat validation in server functions. Normalize Indian vehicle plates to uppercase and support BH series.
 - A customer document is a payment receipt unless a verified tax profile exists: `src/lib/invoice.ts` gates its tax-invoice builder on `canIssueTaxInvoice(TAX_PROFILE)`, and `TAX_PROFILE` stays null until the post-pilot tax-profile migration is approved. Why: the business is not registered for tax invoicing, so the app must never issue a document implying GST.
 - Booking sender/receiver contacts are validated by `bookingPlaceSchema` in `src/lib/booking-input.ts`, which reuses the shared name and mobile rules. Why: the same check runs in the form and in the server validator, so a tampered client cannot store an unreachable number.
+
+- Use the shared backend-availability classifier for optional not-yet-installed capabilities; permission and network errors must remain errors, so source-only pilot screens cannot pretend a missing service works.

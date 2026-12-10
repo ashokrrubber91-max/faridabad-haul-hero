@@ -1,5 +1,17 @@
 # MiniPort roadmap
 
+## Launch audit — 9–10 December 2026
+
+- [x] Audited customer, driver and admin source, live schema/aggregate state and signed-out desktop/mobile screens; report in `docs/launch-audit.md`. No live writes or deployments.
+- [x] Corrected missing-support availability states with three regression tests; preserved existing booking and financial behaviour.
+- [x] Basic security and production dependency checks passed; final preview build OK, all 96 tests passed, full lint completed with 0 errors and 17 warnings after excluding compiler cache. Contact fallback verified at desktop/mobile sizes.
+- [ ] Full authenticated physical flows and database race/RLS checks — blocked by unavailable safe session/isolated environment and shared pilot no-write restriction.
+- [ ] Phone verification and payment callbacks — blocked by missing provider verification and webhook-signing setup.
+- [ ] Approved legal/contact/tax facts and missing support/staff capabilities — blocked by owner review and post-pilot backend installation approval.
+- [ ] Reliable unattended dispatch expiry/advancement, realtime delivery and GPS/push — blocked by unverified scheduling, publication gaps and no fresh driver/device state.
+- [ ] Historical payment/trip reconciliation — blocked by authorised owner review; never auto-repair money or trips during audit.
+- [ ] Deep security result — scan started, result pending.
+
 ## GST receipt, owner panel and input rules — source/preview only (5 December 2026)
 
 - [x] Customers download a payment receipt, never a tax invoice: `src/lib/invoice.ts` keeps `TAX_PROFILE = null`, so `buildBookingDocument` returns a receipt carrying no GST rate, CGST/SGST split, SAC code or supplier GSTIN, and `buildInvoiceHtml` refuses to run without a verified profile. The My Rides button and the page description now say "Payment Receipt".

@@ -12,6 +12,13 @@ export const Route = createFileRoute("/contact")({
         name: "description",
         content: "Official MiniPort customer support and grievance contact details.",
       },
+      { property: "og:title", content: "Contact & Grievance — MiniPort" },
+      {
+        property: "og:description",
+        content: "Official MiniPort customer support and grievance contact details.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ContactPage,

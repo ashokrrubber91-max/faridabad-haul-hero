@@ -11,6 +11,7 @@ export default tseslint.config(
       "dist",
       ".output",
       ".vinxi",
+      ".oj-cache",
       // Auto-generated integration files must not be edited by hand.
       "src/integrations/supabase/previewAuthStorage.ts",
       "src/integrations/supabase/client.ts",
