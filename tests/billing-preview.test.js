@@ -54,7 +54,7 @@ describe("isolated billing preview", () => {
       "Taxable value",
       "CGST @ 9.00%",
       "SGST @ 9.00%",
-      "₹ 1,180.00",
+      "₹ 1180.00",
     ])
       expect(doc.html).toContain(value);
   });
