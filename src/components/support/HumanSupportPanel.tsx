@@ -38,6 +38,10 @@ export function HumanSupportPanel({ role }: { role: "customer" | "driver" }) {
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
+  // The account loads after this panel mounts; fill the callback number once it arrives.
+  useEffect(() => {
+    if (profile?.phone) setPhone((current) => current || profile.phone);
+  }, [profile?.phone]);
   const contact = useQuery({
     queryKey: ["published-support-contact"],
     queryFn: async () => {

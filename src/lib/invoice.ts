@@ -68,10 +68,30 @@ export function receiptNumber(bookingId: string, createdAt: string): string {
   return `MP-R/${ym}/${bookingId.slice(0, 8).toUpperCase()}`;
 }
 
-export function invoiceNumber(bookingId: string, createdAt: string): string {
+export function invoiceNumber(bookingId: string, createdAt: string, prefix = "MP"): string {
   const d = new Date(createdAt);
   const ym = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
-  return `MP/${ym}/${bookingId.slice(0, 8).toUpperCase()}`;
+  return `${prefix.trim() || "MP"}/${ym}/${bookingId.slice(0, 8).toUpperCase()}`;
+}
+
+/**
+ * Splits a tax-inclusive total into taxable value and two equal halves (CGST
+ * and SGST). Worked in paise so the three printed lines always add up to the
+ * total exactly; any rounding paisa stays in the taxable value.
+ */
+export function taxBreakdown(
+  total: number,
+  ratePercent: number,
+): { taxable: number; cgst: number; sgst: number; gst: number } {
+  const totalPaise = Math.round(total * 100);
+  const rate = ratePercent / 100;
+  const halfPaise = Math.round((totalPaise * rate) / (1 + rate) / 2);
+  return {
+    taxable: (totalPaise - 2 * halfPaise) / 100,
+    cgst: halfPaise / 100,
+    sgst: halfPaise / 100,
+    gst: (2 * halfPaise) / 100,
+  };
 }
 
 /**
@@ -224,11 +244,9 @@ export function buildInvoiceHtml(
     );
   }
   const tax = profile as TaxProfile;
-  const rate = tax.ratePercent / 100;
   const total = Number(b.final_fare) || Number(b.fare) || 0;
-  const taxable = +(total / (1 + rate)).toFixed(2);
-  const gst = +(total - taxable).toFixed(2);
-  const half = +(gst / 2).toFixed(2);
+  const { taxable, cgst: half } = taxBreakdown(total, tax.ratePercent);
+  const number = invoiceNumber(b.id, b.created_at, tax.invoicePrefix);
   const discount = (Number(b.coupon_discount) || 0) + (Number(b.coins_redeemed) || 0);
   const overtime = Number(b.overtime_charge) || 0;
   const overtimeMins =
@@ -247,7 +265,7 @@ export function buildInvoiceHtml(
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8" />
-<title>Tax Invoice ${invoiceNumber(b.id, b.created_at)}</title>
+<title>Tax Invoice ${number}</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1917;margin:0;padding:32px;max-width:800px}
@@ -266,11 +284,11 @@ export function buildInvoiceHtml(
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
     <div>
       <h1>${escapeHtml(tax.legalName)}</h1>
-      <p class="muted">${escapeHtml(tax.registeredAddress)}<br/>GSTIN ${escapeHtml(tax.gstin)} &middot; SAC ${escapeHtml(tax.sac)}</p>
+      <p class="muted">${escapeHtml(tax.registeredAddress)}<br/>GSTIN ${escapeHtml(tax.gstin.trim().toUpperCase())} &middot; State code ${escapeHtml(tax.stateCode)} &middot; SAC ${escapeHtml(tax.sac)}</p>
     </div>
     <div class="right">
       <p style="margin:0;font-weight:700">TAX INVOICE</p>
-      <p class="muted" style="margin:2px 0">No. ${invoiceNumber(b.id, b.created_at)}<br/>Date ${new Date(b.created_at).toLocaleDateString("en-IN")}</p>
+      <p class="muted" style="margin:2px 0">No. ${number}<br/>Date ${new Date(b.created_at).toLocaleDateString("en-IN")}</p>
     </div>
   </div>
 

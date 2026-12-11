@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Phone, Send, RefreshCw, Save, Headphones } from "lucide-react";
 import { supportSupabase } from "@/lib/support-client";
+import { supabase } from "@/integrations/supabase/client";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
+import { toastError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +55,10 @@ const statusLabel: Record<string, string> = {
   resolved: "Resolved",
 };
 
+// Do not keep retrying while the support inbox is not installed.
+const retryUnlessMissing = (count: number, error: unknown) =>
+  !isBackendFeatureMissing(error) && count < 2;
+
 export function SupportGrievanceTab() {
   const qc = useQueryClient();
   const [contact, setContact] = useState<ContactDraft>(emptyContact);
@@ -69,6 +76,7 @@ export function SupportGrievanceTab() {
       if (error) throw error;
       return data;
     },
+    retry: retryUnlessMissing,
   });
   useEffect(() => {
     if (contacts.data)
@@ -94,6 +102,7 @@ export function SupportGrievanceTab() {
       if (error) throw error;
       return (data ?? []) as Conversation[];
     },
+    retry: retryUnlessMissing,
   });
   const callbacks = useQuery({
     queryKey: ["admin-support-callbacks"],
@@ -106,7 +115,39 @@ export function SupportGrievanceTab() {
       if (error) throw error;
       return data ?? [];
     },
+    retry: retryUnlessMissing,
   });
+  // The inbox stores account ids only; look up each person's name and account mobile.
+  const personIds = useMemo(
+    () =>
+      [
+        ...new Set([
+          ...(conversations.data ?? []).map((c) => c.user_id),
+          ...(callbacks.data ?? []).map((c) => c.requester_id),
+        ]),
+      ].sort(),
+    [conversations.data, callbacks.data],
+  );
+  const people = useQuery({
+    queryKey: ["admin-support-people", personIds],
+    enabled: personIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id,name,phone")
+        .in("id", personIds);
+      if (error) throw error;
+      return new Map((data ?? []).map((p) => [p.id, { name: p.name, phone: p.phone }]));
+    },
+  });
+  const personName = (id: string) => people.data?.get(id)?.name?.trim() || "Name not on file";
+  const personPhone = (id: string) => people.data?.get(id)?.phone?.trim() || "";
+  const unavailable =
+    (conversations.isError && isBackendFeatureMissing(conversations.error)) ||
+    (callbacks.isError && isBackendFeatureMissing(callbacks.error)) ||
+    (contacts.isError && isBackendFeatureMissing(contacts.error));
+  const loadFailed =
+    !unavailable && (conversations.isError || callbacks.isError || contacts.isError);
   const messages = useQuery({
     queryKey: ["admin-support-messages", selectedId],
     enabled: !!selectedId,
@@ -156,7 +197,7 @@ export function SupportGrievanceTab() {
       .upsert({ id: true, ...payload }, { onConflict: "id" });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toastError(error, "Could not save. Please try again.");
       return;
     }
     toast.success("Support and grievance contacts saved");
@@ -180,7 +221,7 @@ export function SupportGrievanceTab() {
     });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toastError(error, "Could not save. Please try again.");
       return;
     }
     setReply("");
@@ -192,7 +233,7 @@ export function SupportGrievanceTab() {
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", id);
     if (error) {
-      toast.error(error.message);
+      toastError(error, "Could not save. Please try again.");
       return;
     }
     await qc.invalidateQueries({ queryKey: ["admin-support-conversations"] });
@@ -203,7 +244,7 @@ export function SupportGrievanceTab() {
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", id);
     if (error) {
-      toast.error(error.message);
+      toastError(error, "Could not save. Please try again.");
       return;
     }
     await qc.invalidateQueries({ queryKey: ["admin-support-callbacks"] });
@@ -211,6 +252,32 @@ export function SupportGrievanceTab() {
   const active = conversations.data?.find((c) => c.id === selectedId);
   return (
     <div className="space-y-5">
+      {unavailable && (
+        <p role="status" className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
+          The support inbox is not switched on yet. Customer messages and callback requests cannot
+          be received, and contact details cannot be saved for now.
+        </p>
+      )}
+      {loadFailed && (
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+          <p className="text-sm font-medium text-destructive">
+            Support messages could not be loaded.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            onClick={() => {
+              void contacts.refetch();
+              void conversations.refetch();
+              void callbacks.refetch();
+            }}
+          >
+            <RefreshCw className="mr-1 h-3.5 w-3.5" />
+            Try again
+          </Button>
+        </div>
+      )}
       <section className="surface-card space-y-4 p-4">
         <div>
           <h3 className="font-display text-xl text-secondary">
@@ -238,6 +305,7 @@ export function SupportGrievanceTab() {
               <Input
                 value={contact[key]}
                 onChange={(e) => setContact((v) => ({ ...v, [key]: e.target.value }))}
+                disabled={unavailable}
                 maxLength={key.includes("email") ? 254 : 120}
               />
             </div>
@@ -251,7 +319,7 @@ export function SupportGrievanceTab() {
           />{" "}
           Publish these details for customers and drivers
         </label>
-        <Button onClick={() => void saveContact()} disabled={busy}>
+        <Button onClick={() => void saveContact()} disabled={busy || unavailable}>
           <Save className="mr-2 h-4 w-4" />
           Save contacts
         </Button>
@@ -283,7 +351,10 @@ export function SupportGrievanceTab() {
                   </span>
                   <Badge>{statusLabel[c.status] ?? c.status}</Badge>
                 </div>
-                <p className="mt-1 truncate text-xs text-muted-foreground">{c.user_id}</p>
+                <p className="mt-1 truncate text-sm">{personName(c.user_id)}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {personPhone(c.user_id) || "Mobile not on file"}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {new Date(c.last_message_at).toLocaleString("en-IN")}
                 </p>
@@ -301,7 +372,17 @@ export function SupportGrievanceTab() {
                     <p className="font-semibold">
                       {active.user_role === "driver" ? "Driver" : "Customer"} conversation
                     </p>
-                    <p className="text-xs text-muted-foreground">User ID: {active.user_id}</p>
+                    <p className="text-sm">{personName(active.user_id)}</p>
+                    {personPhone(active.user_id) ? (
+                      <a
+                        className="text-sm text-primary underline"
+                        href={`tel:${personPhone(active.user_id)}`}
+                      >
+                        {personPhone(active.user_id)}
+                      </a>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Mobile not on file</p>
+                    )}
                   </div>
                   <select
                     className="rounded-md border bg-background p-2 text-sm"
@@ -358,11 +439,15 @@ export function SupportGrievanceTab() {
           >
             <div>
               <p className="font-medium">
-                {c.phone_number} · {statusLabel[c.status] ?? c.status}
+                Call back on {c.phone_number} · {statusLabel[c.status] ?? c.status}
               </p>
               <p className="text-sm">{c.issue_summary}</p>
               <p className="text-xs text-muted-foreground">
-                {new Date(c.created_at).toLocaleString("en-IN")} · {c.requester_id}
+                Requested by {personName(c.requester_id)} · account mobile{" "}
+                {personPhone(c.requester_id) || "not on file"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {new Date(c.created_at).toLocaleString("en-IN")}
               </p>
             </div>
             <div className="flex gap-2">

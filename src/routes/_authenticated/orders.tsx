@@ -31,6 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { STATUS_META, vehicleLabel, BOOKING_FIELDS } from "@/lib/booking";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
 import { buildBookingDocument, canDownloadBookingDocument, openInvoice } from "@/lib/invoice";
 import { supportSupabase } from "@/lib/support-client";
 import { TripDetailDialog } from "@/components/booking/TripDetailDialog";
@@ -75,6 +76,25 @@ function OrdersPage() {
       const { data, error } = await supportSupabase.rpc("get_public_tax_profile");
       if (error) throw error;
       return data?.[0] ?? null;
+    },
+    staleTime: 60_000,
+    // Receipt-only mode is the fallback, so do not keep asking for a missing tax profile.
+    retry: (count, error) => !isBackendFeatureMissing(error) && count < 2,
+  });
+  // A tax invoice is billed to the customer's saved business details when they have any.
+  const customerGstin = useQuery({
+    queryKey: ["my-default-gstin", user?.id],
+    enabled: !!user && !!billingProfile.data,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("customer_gstins")
+        .select("gstin,business_name,business_address")
+        .eq("user_id", user!.id)
+        .order("is_default", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
     },
     staleTime: 60_000,
   });
@@ -163,7 +183,13 @@ function OrdersPage() {
     }
     const doc = buildBookingDocument(
       b,
-      { name: profile?.name ?? "Customer", phone: profile?.phone ?? "" },
+      {
+        name: profile?.name ?? "Customer",
+        phone: profile?.phone ?? "",
+        gstin: customerGstin.data?.gstin ?? null,
+        businessName: customerGstin.data?.business_name ?? null,
+        businessAddress: customerGstin.data?.business_address ?? null,
+      },
       vehicleLabel(b.vehicle_type),
       billingProfile.data
         ? {

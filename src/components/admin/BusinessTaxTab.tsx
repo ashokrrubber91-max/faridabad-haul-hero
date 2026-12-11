@@ -6,36 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supportSupabase } from "@/lib/support-client";
-
-type BillingDraft = {
-  document_mode: "receipt_only" | "tax_invoice";
-  legal_name: string;
-  gstin: string;
-  registered_address: string;
-  state_code: string;
-  sac: string;
-  rate_percent: string;
-  invoice_prefix: string;
-  bank_name: string;
-  bank_account_number: string;
-  bank_ifsc: string;
-  tax_profile_verified: boolean;
-};
-
-const emptyDraft: BillingDraft = {
-  document_mode: "receipt_only",
-  legal_name: "",
-  gstin: "",
-  registered_address: "",
-  state_code: "06",
-  sac: "",
-  rate_percent: "",
-  invoice_prefix: "MP",
-  bank_name: "",
-  bank_account_number: "",
-  bank_ifsc: "",
-  tax_profile_verified: false,
-};
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
+import { friendlyError, toastError } from "@/lib/errors";
+import {
+  type BillingDraft,
+  checkBillingDraft,
+  emptyBillingDraft as emptyDraft,
+  isTaxProfileComplete,
+} from "@/lib/billing-settings";
 
 const fields: Array<{ key: keyof BillingDraft; label: string; hint?: string }> = [
   { key: "legal_name", label: "Legal entity name", hint: "Exactly as printed on GST certificate" },
@@ -56,6 +34,8 @@ export function BusinessTaxTab() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // The settings storage waits for a reviewed migration; say so instead of a raw error.
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -69,11 +49,15 @@ export function BusinessTaxTab() {
         .maybeSingle();
       if (!active) return;
       if (error) {
-        setLoadError(error.message);
-        toast.error("Could not load billing settings: " + error.message);
+        if (isBackendFeatureMissing(error)) {
+          setUnavailable(true);
+        } else {
+          setLoadError(friendlyError(error, "Please try again in a moment."));
+        }
         setLoaded(true);
         return;
       }
+      setUnavailable(false);
       if (data) {
         setDraft({
           document_mode: data.document_mode === "tax_invoice" ? "tax_invoice" : "receipt_only",
@@ -97,74 +81,56 @@ export function BusinessTaxTab() {
     };
   }, [reloadKey]);
 
-  const gstinValid = /^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z0-9][A-Z0-9]$/.test(
-    draft.gstin.trim().toUpperCase(),
-  );
-  const taxProfileComplete = useMemo(
-    () =>
-      Boolean(
-        draft.legal_name.trim() &&
-        gstinValid &&
-        draft.registered_address.trim() &&
-        /^\d{2}$/.test(draft.state_code) &&
-        draft.gstin.trim().slice(0, 2) === draft.state_code &&
-        /^\d{6}$/.test(draft.sac) &&
-        Number(draft.rate_percent) > 0 &&
-        Number(draft.rate_percent) <= 28 &&
-        draft.invoice_prefix.trim() &&
-        draft.tax_profile_verified,
-      ),
-    [draft, gstinValid],
-  );
+  const taxProfileComplete = useMemo(() => isTaxProfileComplete(draft), [draft]);
 
   const setField = (key: keyof BillingDraft, value: string | boolean) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
   const save = async () => {
-    if (draft.document_mode === "tax_invoice" && !taxProfileComplete) {
-      toast.error(
-        "Tax invoices need a complete GST profile, CA-confirmed tax details and owner verification.",
-      );
+    const checked = checkBillingDraft(draft);
+    if (!checked.ok) {
+      toast.error(checked.message);
       return;
     }
     setBusy(true);
     try {
       const { data: auth } = await supportSupabase.auth.getUser();
       if (!auth.user) throw new Error("Admin session expired. Please sign in again.");
-      const { error } = await supportSupabase.from("business_billing_settings").upsert(
-        {
-          id: true,
-          document_mode: draft.document_mode,
-          legal_name: draft.legal_name.trim() || null,
-          gstin: draft.gstin.trim().toUpperCase() || null,
-          registered_address: draft.registered_address.trim() || null,
-          state_code: draft.state_code.trim() || null,
-          sac: draft.sac.trim() || null,
-          rate_percent: draft.rate_percent ? Number(draft.rate_percent) : null,
-          invoice_prefix: draft.invoice_prefix.trim() || null,
-          bank_name: draft.bank_name.trim() || null,
-          bank_account_number: draft.bank_account_number.trim() || null,
-          bank_ifsc: draft.bank_ifsc.trim().toUpperCase() || null,
-          tax_profile_verified: draft.tax_profile_verified,
-          updated_by: auth.user.id,
-        },
-        { onConflict: "id" },
-      );
+      const { error } = await supportSupabase
+        .from("business_billing_settings")
+        .upsert({ id: true, ...checked.payload, updated_by: auth.user.id }, { onConflict: "id" });
       if (error) throw error;
+      // Show the cleaned values that were actually stored.
+      setDraft({
+        ...draft,
+        legal_name: checked.payload.legal_name ?? "",
+        gstin: checked.payload.gstin ?? "",
+        registered_address: checked.payload.registered_address ?? "",
+        bank_account_number: checked.payload.bank_account_number ?? "",
+        bank_ifsc: checked.payload.bank_ifsc ?? "",
+      });
       toast.success(
         draft.document_mode === "receipt_only"
           ? "Saved. Customers will receive payment receipts only."
           : "Tax invoice mode saved. New eligible paid bookings will use the verified tax profile.",
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save billing settings.");
+      toastError(error, "Could not save billing settings. Please try again.");
     } finally {
       setBusy(false);
     }
   };
 
+  const locked = !loaded || busy || unavailable;
+
   return (
     <div className="space-y-4">
+      {unavailable && (
+        <p role="status" className="rounded-md border border-border bg-muted/40 p-4 text-sm">
+          Business and tax settings are not switched on yet, so nothing here can be saved for now.
+          Customers keep receiving payment receipts only.
+        </p>
+      )}
       {loadError && (
         <section className="rounded-md border border-destructive/40 bg-destructive/5 p-4">
           <p className="text-sm font-medium text-destructive">
@@ -198,6 +164,7 @@ export function BusinessTaxTab() {
                   type="radio"
                   name="document-mode"
                   checked={draft.document_mode === "receipt_only"}
+                  disabled={locked}
                   onChange={() => setField("document_mode", "receipt_only")}
                 />
                 <span>
@@ -212,7 +179,7 @@ export function BusinessTaxTab() {
                   type="radio"
                   name="document-mode"
                   checked={draft.document_mode === "tax_invoice"}
-                  disabled={!taxProfileComplete}
+                  disabled={locked || !taxProfileComplete}
                   onChange={() => setField("document_mode", "tax_invoice")}
                 />
                 <span>
@@ -244,7 +211,7 @@ export function BusinessTaxTab() {
                 id={field.key}
                 value={String(draft[field.key])}
                 onChange={(event) => setField(field.key, event.target.value)}
-                disabled={!loaded || busy}
+                disabled={locked}
                 autoComplete="off"
               />
               {field.hint && <p className="mt-1 text-xs text-muted-foreground">{field.hint}</p>}
@@ -256,7 +223,7 @@ export function BusinessTaxTab() {
             type="checkbox"
             checked={draft.tax_profile_verified}
             onChange={(event) => setField("tax_profile_verified", event.target.checked)}
-            disabled={!loaded || busy}
+            disabled={locked}
           />
           I confirm the GST certificate details are genuine and the SAC/rate/inter-state treatment
           has been checked with a chartered accountant.
@@ -280,7 +247,7 @@ export function BusinessTaxTab() {
           receipts.
         </p>
       </section>
-      <Button onClick={() => void save()} disabled={!loaded || !!loadError || busy}>
+      <Button onClick={() => void save()} disabled={locked || !!loadError}>
         <Save className="mr-2 h-4 w-4" /> {busy ? "Saving…" : "Save billing settings"}
       </Button>
       <p className="text-xs text-muted-foreground">
