@@ -152,6 +152,7 @@ type StaffTables = {
 
 type StaffFunctions = {
   has_admin_permission: { Args: { _permission: string }; Returns: boolean };
+  get_team_module_data: { Args: { _module: string }; Returns: import("@/integrations/supabase/types").Json };
   grant_admin_staff_access: {
     Args: {
       p_user_id: string;
