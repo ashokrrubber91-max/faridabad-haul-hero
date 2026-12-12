@@ -110,8 +110,8 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
           : value === "business"
             ? "Business & Compliance"
             : value === "viewer"
-            ? "Administration"
-            : (roleTitles[value] ?? "Operations"),
+              ? "Administration"
+              : (roleTitles[value] ?? "Operations"),
       );
     }
   };
