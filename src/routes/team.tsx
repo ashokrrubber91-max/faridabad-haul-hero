@@ -163,23 +163,16 @@ function TeamWorkspace() {
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="self"><UserRound className="mr-1.5 h-4 w-4" /> My Work</TabsTrigger>
-          {can("hr.manage") && <TabsTrigger value="hr"><Users className="mr-1.5 h-4 w-4" /> HR Operations</TabsTrigger>}
+          {(can("hr.view") || can("hr.manage")) && <TabsTrigger value="hr"><Users className="mr-1.5 h-4 w-4" /> HR Operations</TabsTrigger>}
           {can("support.manage") && <TabsTrigger value="support"><Headphones className="mr-1.5 h-4 w-4" /> Support Inbox</TabsTrigger>}
           {can("legal.manage") && <TabsTrigger value="legal"><FileText className="mr-1.5 h-4 w-4" /> Legal Documents</TabsTrigger>}
         </TabsList>
         <TabsContent value="self"><StaffSelfServiceTab /></TabsContent>
-        {can("hr.manage") && <TabsContent value="hr"><StaffOperationsTab /></TabsContent>}
+        {(can("hr.view") || can("hr.manage")) && <TabsContent value="hr"><StaffOperationsTab readOnly={!can("hr.manage")} /></TabsContent>}
         {can("support.manage") && <TabsContent value="support"><SupportGrievanceTab /></TabsContent>}
         {can("legal.manage") && <TabsContent value="legal"><LegalDocumentsTab /></TabsContent>}
       </Tabs>
 
-      {(can("hr.view") && !can("hr.manage")) && (
-        <Card>
-          <CardContent className="pt-5 text-sm text-muted-foreground">
-            HR view access is active. Your assigned role does not include HR management actions.
-          </CardContent>
-        </Card>
-      )}
       {permissions.some((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission)) && (
         <Card>
           <CardHeader>
