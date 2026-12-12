@@ -107,10 +107,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Maximum active employee seat limit reached" }, 409);
   }
 
-  const redirectTo = typeof body.redirect_to === "string" ? body.redirect_to : undefined;
   const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
     data: { full_name: fullName, name: fullName, job_title: jobTitle, department, miniport_employee: true },
-    ...(redirectTo ? { redirectTo } : {}),
   });
   const invitedUser = inviteData.user;
   if (inviteError || !invitedUser) {
