@@ -136,13 +136,19 @@ export function StaffAccessTab() {
         .select("max_active_staff")
         .eq("id", true)
         .maybeSingle(),
+      staffSupabase
+        .from("admin_staff_directory")
+        .select("user_id,full_name,work_email,job_title,department,invitation_status,invited_at,accepted_at")
+        .order("invited_at", { ascending: false }),
     ]);
     if (profileResult.error)
       toast.error("Could not load team directory: " + profileResult.error.message);
     if (staffResult.error)
       toast.error("Could not load staff permissions: " + staffResult.error.message);
     setProfiles((profileResult.data ?? []) as ProfileOption[]);
-    setStaff((staffResult.data ?? []) as StaffAccess[]);\n    if (directoryResult.error) toast.error("Could not load employee directory: " + directoryResult.error.message);\n    setDirectory((directoryResult.data ?? []) as StaffDirectoryEntry[]);
+    setStaff((staffResult.data ?? []) as StaffAccess[]);
+    if (directoryResult.error) toast.error("Could not load employee directory: " + directoryResult.error.message);
+    setDirectory((directoryResult.data ?? []) as StaffDirectoryEntry[]);
     if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
     const auditResult = await staffSupabase
       .from("admin_staff_access_audit")
@@ -437,7 +443,12 @@ export function StaffAccessTab() {
                       {expired ? "Expired" : item.active ? "Active" : "Revoked"}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">{directoryPerson?.work_email || person?.phone || item.user_id}</p>\n                  {directoryPerson && (\n                    <p className="text-xs text-muted-foreground">\n                      {directoryPerson.job_title} · {directoryPerson.department} · Invitation {directoryPerson.invitation_status}\n                    </p>\n                  )}
+                  <p className="text-sm text-muted-foreground">{directoryPerson?.work_email || person?.phone || item.user_id}</p>
+                  {directoryPerson && (
+                    <p className="text-xs text-muted-foreground">
+                      {directoryPerson.job_title} · {directoryPerson.department} · Invitation {directoryPerson.invitation_status}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     {item.permission_keys.length} permissions ·{" "}
                     {item.expires_at
