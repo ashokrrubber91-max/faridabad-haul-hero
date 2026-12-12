@@ -143,8 +143,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/team': typeof TeamRoute
-  '/team': typeof TeamRoute
-  '/team': typeof TeamRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -215,8 +213,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/team'
-    | '/team'
-    | '/team'
     | '/auth'
     | '/contact'
     | '/account'
@@ -238,6 +234,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/team'
     | '/auth'
     | '/contact'
     | '/account'
@@ -260,6 +257,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/admin'
+    | '/team'
     | '/auth'
     | '/contact'
     | '/_authenticated/account'
