@@ -36,7 +36,6 @@ export type SharedTrip =
       expires_at: string;
     };
 
-
 /**
  * Send the drop contact a booking confirmation and a private, expiring live-trip link.
  * The customer identity is verified server-side; recipient phone numbers and tokens
@@ -116,7 +115,9 @@ export const notifyBookingRecipient = createServerFn({ method: "POST" })
       dropStop?.address ? `Delivery: ${dropStop.address}.` : "",
       `Track the driver live: ${trackingUrl}`,
       "This private link expires in 24 hours. If unexpected, please ignore this message.",
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const { data: log, error: logError } = await supabaseAdmin
       .from("sms_logs")

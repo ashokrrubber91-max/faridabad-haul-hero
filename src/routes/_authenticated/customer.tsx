@@ -477,7 +477,8 @@ function CustomerPage() {
           });
         } else if (recipientNotice.status === "not_configured") {
           toast.warning("Receiver SMS is not configured", {
-            description: recipientNotice.reason ?? "Set APP_URL and Twilio SMS credentials on the server.",
+            description:
+              recipientNotice.reason ?? "Set APP_URL and Twilio SMS credentials on the server.",
           });
         } else if (recipientNotice.status === "failed") {
           toast.warning("Receiver SMS could not be sent", {
@@ -487,7 +488,8 @@ function CustomerPage() {
       } catch (noticeError) {
         console.error("[MiniPort] Receiver notification failed", noticeError);
         toast.warning("Receiver notification could not be sent", {
-          description: "Your booking is safe. Please contact support if the receiver needs the link.",
+          description:
+            "Your booking is safe. Please contact support if the receiver needs the link.",
         });
       }
 
