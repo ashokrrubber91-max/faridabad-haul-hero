@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { StaffOperationsTab, StaffSelfServiceTab } from "@/components/admin/StaffOperationsTab";
 import { SupportGrievanceTab } from "@/components/admin/SupportGrievanceTab";
 import { LegalDocumentsTab } from "@/components/admin/LegalDocumentsTab";
+import { StaffModulesTab } from "@/components/admin/StaffModulesTab";
 
 const permissionLabels: Record<string, string> = {
   "dashboard.view": "Business dashboard",
@@ -253,6 +254,9 @@ function TeamWorkspace() {
           <TabsTrigger value="self">
             <UserRound className="mr-1.5 h-4 w-4" /> My Work
           </TabsTrigger>
+          {permissions.some((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission)) && (
+            <TabsTrigger value="modules"><ShieldCheck className="mr-1.5 h-4 w-4" /> Work Modules</TabsTrigger>
+          )}
           {(can("hr.view") || can("hr.manage")) && (
             <TabsTrigger value="hr">
               <Users className="mr-1.5 h-4 w-4" /> HR Operations
@@ -272,6 +276,9 @@ function TeamWorkspace() {
         <TabsContent value="self">
           <StaffSelfServiceTab />
         </TabsContent>
+        {permissions.some((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission)) && (
+          <TabsContent value="modules"><StaffModulesTab permissions={permissions} /></TabsContent>
+        )}
         {(can("hr.view") || can("hr.manage")) && (
           <TabsContent value="hr">
             <StaffOperationsTab readOnly={!can("hr.manage")} />
@@ -289,33 +296,6 @@ function TeamWorkspace() {
         )}
       </Tabs>
 
-      {permissions.some(
-        (permission) =>
-          !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission),
-      ) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Additional assigned modules</CardTitle>
-            <CardDescription>
-              These permissions are recorded and checked by the database. Their employee-facing
-              screens are not yet enabled in this portal; they are not being upgraded to
-              administrator access.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {permissions
-              .filter(
-                (permission) =>
-                  !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission),
-              )
-              .map((permission) => (
-                <Badge key={permission} variant="outline">
-                  {permissionLabels[permission] ?? permission}
-                </Badge>
-              ))}
-          </CardContent>
-        </Card>
-      )}
     </main>
   );
 }
