@@ -41,13 +41,13 @@ export type SharedTrip =
  * The customer identity is verified server-side; recipient phone numbers and tokens
  * are never accepted from an unauthenticated caller.
  */
-export const notifyBookingRecipient = createServerFn({ method: "POST" })
+export const notifyPickupContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ bookingId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: booking, error: bookingError } = await context.supabase
       .from("bookings")
-      .select("id,status")
+      .select("id,status,drop_address")
       .eq("id", data.bookingId)
       .eq("customer_id", context.userId)
       .maybeSingle();
@@ -78,21 +78,21 @@ export const notifyBookingRecipient = createServerFn({ method: "POST" })
     const trackingUrl = `${origin}/trip/${share.token}`;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: dropStop, error: stopError } = await supabaseAdmin
+    const { data: pickupContact, error: stopError } = await supabaseAdmin
       .from("booking_stops")
       .select("contact_name,contact_phone,address")
       .eq("booking_id", data.bookingId)
-      .eq("kind", "drop")
+      .eq("kind", "pickup")
       .maybeSingle();
     if (stopError) throw new Error(stopError.message);
-    const phone = String(dropStop?.contact_phone ?? "").trim();
+    const phone = String(pickupContact?.contact_phone ?? "").trim();
     if (!phone) return { status: "skipped" as const };
 
     const { data: existing, error: existingError } = await supabaseAdmin
       .from("sms_logs")
       .select("id,status")
       .eq("booking_id", data.bookingId)
-      .eq("recipient", "receiver")
+      .eq("recipient", "pickup_contact")
       .eq("event", "booked")
       .maybeSingle();
     if (existingError) throw new Error(existingError.message);
@@ -103,16 +103,11 @@ export const notifyBookingRecipient = createServerFn({ method: "POST" })
       return { status: "queued" as const, trackingUrl };
     }
 
-    const receiverName = String(dropStop?.contact_name ?? "").trim() || "Receiver";
-    const pickupAddress = await supabaseAdmin
-      .from("bookings")
-      .select("pickup_address")
-      .eq("id", data.bookingId)
-      .maybeSingle();
+    const pickupName = String(pickupContact?.contact_name ?? "").trim() || "Pickup contact";
     const message = [
-      `MiniPort: Hi ${receiverName}, a delivery has been booked for you.`,
-      pickupAddress.data?.pickup_address ? `Pickup: ${pickupAddress.data.pickup_address}.` : "",
-      dropStop?.address ? `Delivery: ${dropStop.address}.` : "",
+      `MiniPort: Hi ${pickupName}, a delivery has been booked from your location.`,
+      pickupContact?.address ? `Pickup: ${pickupContact.address}.` : "",
+      booking.drop_address ? `Delivery to: ${booking.drop_address}.` : "",
       `Track the driver live: ${trackingUrl}`,
       "This private link expires in 24 hours. If unexpected, please ignore this message.",
     ]
@@ -123,7 +118,7 @@ export const notifyBookingRecipient = createServerFn({ method: "POST" })
       .from("sms_logs")
       .insert({
         booking_id: data.bookingId,
-        recipient: "receiver",
+        recipient: "pickup_contact",
         recipient_user_id: null,
         phone,
         event: "booked",
