@@ -638,7 +638,9 @@ export function StaffModulesTab({ permissions }: Props) {
         )}
       {can("customers.manage") && (
         <p className="text-xs text-muted-foreground">
-          Customer account suspension, deletion and personal-data corrections are not enabled in this employee portal. This permission currently exposes the customer directory only; use the owner workflow for account changes.
+          Customer account suspension, deletion and personal-data corrections are not enabled in
+          this employee portal. This permission currently exposes the customer directory only; use
+          the owner workflow for account changes.
         </p>
       )}
       {can("kyc.review") &&

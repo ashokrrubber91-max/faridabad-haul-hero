@@ -16,7 +16,11 @@ const permissionOptions: Permission[] = [
   { key: "drivers.view", label: "View drivers", group: "People" },
   { key: "drivers.manage", label: "Manage drivers", group: "People" },
   { key: "customers.view", label: "View customers", group: "People" },
-  { key: "customers.manage", label: "Customer account actions (restricted pending safe workflow)", group: "People" },
+  {
+    key: "customers.manage",
+    label: "Customer account actions (restricted pending safe workflow)",
+    group: "People",
+  },
   { key: "kyc.review", label: "Review KYC", group: "Compliance" },
   { key: "legal.manage", label: "Manage legal documents", group: "Compliance" },
   { key: "business.manage", label: "Manage business and tax settings", group: "Compliance" },
@@ -29,7 +33,11 @@ const permissionOptions: Permission[] = [
   { key: "support.manage", label: "Manage support cases", group: "Communications" },
   { key: "sms.view", label: "View SMS logs", group: "Communications" },
   { key: "disputes.manage", label: "Manage disputes", group: "Operations" },
-  { key: "audit.view", label: "View employee access and configuration audit trail", group: "Security" },
+  {
+    key: "audit.view",
+    label: "View employee access and configuration audit trail",
+    group: "Security",
+  },
   { key: "hr.view", label: "View employee records", group: "People & HR" },
   { key: "hr.manage", label: "Manage shifts, attendance and leave", group: "People & HR" },
 ];
