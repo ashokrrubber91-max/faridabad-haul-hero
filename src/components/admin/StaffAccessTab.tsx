@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { staffSupabase } from "@/lib/staff-client";
 import { useAuth } from "@/hooks/useAuth";
+import { EmployeeInvitePanel } from "@/components/admin/EmployeeInvitePanel";
 
 type StaffAccess = {
   id: string;
@@ -280,6 +281,8 @@ export function StaffAccessTab() {
           </Button>
         </div>
       </section>
+
+      <EmployeeInvitePanel onInvited={() => void load()} />
 
       <section className="surface-card space-y-4 p-4">
         <div className="flex items-center justify-between gap-2">
