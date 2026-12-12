@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
+import { staffSupabase } from "@/lib/staff-client";
 import { lovable } from "@/integrations/lovable/index";
 import {
   isValidIndianMobile,
@@ -30,7 +31,7 @@ const searchSchema = z.object({
   as: z.enum(["customer", "driver"]).optional(),
   // Only a known in-app destination is accepted, so this can never be used to
   // bounce someone to an external site after signing in.
-  next: z.enum(["/admin"]).optional(),
+  next: z.enum(["/admin", "/team"]).optional(),
   ref: z
     .string()
     .trim()
@@ -77,9 +78,37 @@ function AuthPage() {
       toast.error("Admin accounts cannot sign in here. Please use the admin login page.");
       return;
     }
-    if (search.next) navigate({ to: search.next, replace: true });
-    else if (role === "driver") navigate({ to: "/driver", replace: true });
-    else navigate({ to: "/customer", replace: true });
+    if (search.next === "/admin") {
+      navigate({ to: "/admin", replace: true });
+      return;
+    }
+    let cancelled = false;
+    const routeSignedInUser = async () => {
+      const permissions = [
+        "dashboard.view", "bookings.view", "bookings.manage", "drivers.view",
+        "drivers.manage", "customers.view", "customers.manage", "kyc.review",
+        "legal.manage", "business.manage", "finance.view", "payouts.manage",
+        "fares.manage", "incentives.manage", "coupons.manage", "broadcast.send",
+        "support.manage", "sms.view", "disputes.manage", "audit.view", "hr.view", "hr.manage",
+      ];
+      const results = await Promise.all(
+        permissions.map((permission) =>
+          staffSupabase.rpc("has_admin_permission", { _permission: permission }),
+        ),
+      );
+      if (cancelled) return;
+      if (results.some((result) => result.data === true) || search.next === "/team") {
+        navigate({ to: "/team", replace: true });
+      } else if (role === "driver") {
+        navigate({ to: "/driver", replace: true });
+      } else {
+        navigate({ to: "/customer", replace: true });
+      }
+    };
+    void routeSignedInUser();
+    return () => {
+      cancelled = true;
+    };
   }, [user, role, loading, navigate, search.next]);
 
   return (
