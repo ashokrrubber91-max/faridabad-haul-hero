@@ -85,11 +85,28 @@ function AuthPage() {
     let cancelled = false;
     const routeSignedInUser = async () => {
       const permissions = [
-        "dashboard.view", "bookings.view", "bookings.manage", "drivers.view",
-        "drivers.manage", "customers.view", "customers.manage", "kyc.review",
-        "legal.manage", "business.manage", "finance.view", "payouts.manage",
-        "fares.manage", "incentives.manage", "coupons.manage", "broadcast.send",
-        "support.manage", "sms.view", "disputes.manage", "audit.view", "hr.view", "hr.manage",
+        "dashboard.view",
+        "bookings.view",
+        "bookings.manage",
+        "drivers.view",
+        "drivers.manage",
+        "customers.view",
+        "customers.manage",
+        "kyc.review",
+        "legal.manage",
+        "business.manage",
+        "finance.view",
+        "payouts.manage",
+        "fares.manage",
+        "incentives.manage",
+        "coupons.manage",
+        "broadcast.send",
+        "support.manage",
+        "sms.view",
+        "disputes.manage",
+        "audit.view",
+        "hr.view",
+        "hr.manage",
       ];
       const results = await Promise.all(
         permissions.map((permission) =>
