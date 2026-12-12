@@ -467,7 +467,7 @@ function CustomerPage() {
         }
       }
 
-      // Notify the drop contact after payment has succeeded (or COD is selected).
+      // Notify the pickup contact after payment has succeeded (or COD is selected).
       // SMS failure never cancels or blocks the customer's booking.
       try {
         const recipientNotice = await notifyPickupContact({ data: { bookingId: booking.id } });
@@ -476,7 +476,7 @@ function CustomerPage() {
             description: "The pickup contact received the booking and live-tracking link.",
           });
         } else if (recipientNotice.status === "not_configured") {
-          toast.warning("Receiver SMS is not configured", {
+          toast.warning("Pickup-contact SMS is not configured", {
             description:
               recipientNotice.reason ?? "Set APP_URL and Twilio SMS credentials on the server.",
           });
@@ -490,10 +490,10 @@ function CustomerPage() {
           });
         }
       } catch (noticeError) {
-        console.error("[MiniPort] Receiver notification failed", noticeError);
+        console.error("[MiniPort] Pickup-contact notification failed", noticeError);
         toast.warning("Pickup contact notification could not be sent", {
           description:
-            "Your booking is safe. Please contact support if the receiver needs the link.",
+            "Your booking is safe. Please contact support if the pickup contact needs the link.",
         });
       }
 
