@@ -20,6 +20,16 @@ type StaffAccess = {
   created_at: string;
 };
 type ProfileOption = { id: string; name: string; phone: string };
+type StaffDirectoryEntry = {
+  user_id: string;
+  full_name: string;
+  work_email: string;
+  job_title: string;
+  department: string;
+  invitation_status: "invited" | "accepted" | "active" | "revoked";
+  invited_at: string;
+  accepted_at: string | null;
+};
 type AccessAudit = {
   id: number;
   action: string;
@@ -88,6 +98,7 @@ export function StaffAccessTab() {
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<ProfileOption[]>([]);
   const [staff, setStaff] = useState<StaffAccess[]>([]);
+  const [directory, setDirectory] = useState<StaffDirectoryEntry[]>([]);
   const [audit, setAudit] = useState<AccessAudit[]>([]);
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(presets.support);
@@ -114,7 +125,7 @@ export function StaffAccessTab() {
 
   const load = async () => {
     setLoading(true);
-    const [profileResult, staffResult, settingsResult] = await Promise.all([
+    const [profileResult, staffResult, settingsResult, directoryResult] = await Promise.all([
       supabase.from("profiles").select("id,name,phone").order("name"),
       staffSupabase
         .from("admin_staff_access")
@@ -131,7 +142,7 @@ export function StaffAccessTab() {
     if (staffResult.error)
       toast.error("Could not load staff permissions: " + staffResult.error.message);
     setProfiles((profileResult.data ?? []) as ProfileOption[]);
-    setStaff((staffResult.data ?? []) as StaffAccess[]);
+    setStaff((staffResult.data ?? []) as StaffAccess[]);\n    if (directoryResult.error) toast.error("Could not load employee directory: " + directoryResult.error.message);\n    setDirectory((directoryResult.data ?? []) as StaffDirectoryEntry[]);
     if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
     const auditResult = await staffSupabase
       .from("admin_staff_access_audit")
@@ -421,12 +432,12 @@ export function StaffAccessTab() {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{person?.name || "Employee account"}</span>
+                    <span className="font-medium">{person?.name || directoryPerson?.full_name || "Employee account"}</span>
                     <Badge variant={item.active && !expired ? "default" : "secondary"}>
                       {expired ? "Expired" : item.active ? "Active" : "Revoked"}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">{person?.phone || item.user_id}</p>
+                  <p className="text-sm text-muted-foreground">{directoryPerson?.work_email || person?.phone || item.user_id}</p>\n                  {directoryPerson && (\n                    <p className="text-xs text-muted-foreground">\n                      {directoryPerson.job_title} · {directoryPerson.department} · Invitation {directoryPerson.invitation_status}\n                    </p>\n                  )}
                   <p className="text-xs text-muted-foreground">
                     {item.permission_keys.length} permissions ·{" "}
                     {item.expires_at
