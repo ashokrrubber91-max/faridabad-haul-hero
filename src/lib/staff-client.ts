@@ -173,7 +173,11 @@ type StaffFunctions = {
   staff_clock_in: { Args: Record<string, never>; Returns: string };
   staff_clock_out: { Args: Record<string, never>; Returns: boolean };
   staff_review_driver_kyc: {
-    Args: { _driver_id: string; _decision: Database["public"]["Enums"]["kyc_status"]; _reason?: string | null };
+    Args: {
+      _driver_id: string;
+      _decision: Database["public"]["Enums"]["kyc_status"];
+      _reason?: string | null;
+    };
     Returns: import("@/integrations/supabase/types").Json;
   };
   staff_resolve_trip_issue: {
