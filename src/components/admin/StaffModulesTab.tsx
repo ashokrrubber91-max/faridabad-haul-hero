@@ -363,6 +363,58 @@ export function StaffModulesTab({ permissions }: Props) {
     await load();
   };
 
+  const processPayout = async (item: Payout, decision: "approved" | "rejected") => {
+    const utr = (payoutUtrs[item.id] ?? "").trim();
+    const reason = (payoutReasons[item.id] ?? "").trim();
+    if (decision === "approved" && (!payoutTransferConfirmed[item.id] || utr.length < 6)) {
+      return toast.error("Confirm the bank transfer is complete and enter its UTR before marking paid.");
+    }
+    if (decision === "rejected" && reason.length < 4) return toast.error("Enter a rejection reason of at least 4 characters.");
+    setPayoutActionId(item.id);
+    const { error } = await staffSupabase.rpc("staff_process_withdrawal", {
+      p_request_id: item.id, p_status: decision,
+      p_utr_number: decision === "approved" ? utr : null,
+      p_reason: decision === "rejected" ? reason : null,
+    });
+    setPayoutActionId(null);
+    if (error) return toast.error("Payout was not processed: " + error.message);
+    toast.success(decision === "approved" ? "Payout marked paid with UTR." : "Payout rejected and reserved amount refunded.");
+    await load();
+  };
+
+  const updateVehicleFare = async (item: VehicleFare) => {
+    const draft = fareDrafts[item.id] ?? {
+      base_fare: String(item.base_fare), per_km_fare: String(item.per_km_fare),
+      overtime_rate_per_min: String(item.overtime_rate_per_min),
+    };
+    const baseFare = Number(draft.base_fare);
+    const perKmFare = Number(draft.per_km_fare);
+    const overtimeRate = Number(draft.overtime_rate_per_min);
+    if (![baseFare, perKmFare, overtimeRate].every(Number.isFinite) ||
+      baseFare < 0 || baseFare > 100000 || perKmFare < 0 || perKmFare > 10000 ||
+      overtimeRate < 0 || overtimeRate > 100) return toast.error("Fare values are outside the permitted limits.");
+    const { error } = await staffSupabase.from("vehicle_types")
+      .update({ base_fare: baseFare, per_km_fare: perKmFare, overtime_rate_per_min: overtimeRate })
+      .eq("id", item.id);
+    if (error) return toast.error("Fare settings were not saved: " + error.message);
+    toast.success("Vehicle fare updated and audit logged.");
+    await load();
+  };
+
+  const toggleCoupon = async (item: Coupon) => {
+    const { error } = await staffSupabase.from("coupons").update({ active: !item.active }).eq("id", item.id);
+    if (error) return toast.error("Coupon status was not changed: " + error.message);
+    toast.success(item.active ? "Coupon disabled." : "Coupon enabled.");
+    await load();
+  };
+
+  const toggleIncentive = async (item: Incentive) => {
+    const { error } = await staffSupabase.from("driver_incentive_config").update({ active: !item.active }).eq("id", item.id);
+    if (error) return toast.error("Incentive status was not changed: " + error.message);
+    toast.success(item.active ? "Incentive tier disabled." : "Incentive tier enabled.");
+    await load();
+  };
+
   const resolveDispute = async (item: Dispute) => {
     const note = (resolutionNotes[item.id] ?? "").trim();
     if (note.length < 2) return toast.error("Add a resolution note before closing this issue.");
@@ -746,6 +798,26 @@ export function StaffModulesTab({ permissions }: Props) {
                   </p>
                 </div>
                 <Badge variant="secondary">{item.status}</Badge>
+                {can("payouts.manage") && item.status === "requested" && (
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Bank UTR (after transfer)</Label>
+                      <Input value={payoutUtrs[item.id] ?? ""} onChange={(event) => setPayoutUtrs((current) => ({ ...current, [item.id]: event.target.value.slice(0, 32) }))} placeholder="Enter UTR" />
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <input type="checkbox" checked={Boolean(payoutTransferConfirmed[item.id])} onChange={(event) => setPayoutTransferConfirmed((current) => ({ ...current, [item.id]: event.target.checked }))} />
+                        Bank transfer is already completed
+                      </label>
+                      <Button size="sm" disabled={payoutActionId === item.id || !payoutTransferConfirmed[item.id] || (payoutUtrs[item.id] ?? "").trim().length < 6} onClick={() => void processPayout(item, "approved")}>
+                        {payoutActionId === item.id ? "Saving…" : "Mark transferred"}
+                      </Button>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Rejection reason</Label>
+                      <Input value={payoutReasons[item.id] ?? ""} onChange={(event) => setPayoutReasons((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Reason for rejection" maxLength={500} />
+                      <Button size="sm" variant="destructive" disabled={payoutActionId === item.id || (payoutReasons[item.id] ?? "").trim().length < 4} onClick={() => void processPayout(item, "rejected")}>Reject and refund</Button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))
           ) : (
@@ -949,11 +1021,11 @@ export function StaffModulesTab({ permissions }: Props) {
                     {item.free_loading_minutes} min
                   </p>
                 </div>
-                <div className="text-right">
-                  <p>₹{item.base_fare} base</p>
-                  <p className="text-xs text-muted-foreground">
-                    ₹{item.per_km_fare}/km · overtime ₹{item.overtime_rate_per_min}/min
-                  </p>
+                <div className="grid w-full gap-2 sm:max-w-md sm:grid-cols-3">
+                  <div><Label className="text-xs">Base ₹</Label><Input type="number" min="0" max="100000" value={fareDrafts[item.id]?.base_fare ?? String(item.base_fare)} onChange={(event) => setFareDrafts((current) => ({ ...current, [item.id]: { base_fare: event.target.value, per_km_fare: current[item.id]?.per_km_fare ?? String(item.per_km_fare), overtime_rate_per_min: current[item.id]?.overtime_rate_per_min ?? String(item.overtime_rate_per_min) } }))} /></div>
+                  <div><Label className="text-xs">Per km ₹</Label><Input type="number" min="0" max="10000" value={fareDrafts[item.id]?.per_km_fare ?? String(item.per_km_fare)} onChange={(event) => setFareDrafts((current) => ({ ...current, [item.id]: { base_fare: current[item.id]?.base_fare ?? String(item.base_fare), per_km_fare: event.target.value, overtime_rate_per_min: current[item.id]?.overtime_rate_per_min ?? String(item.overtime_rate_per_min) } }))} /></div>
+                  <div><Label className="text-xs">Overtime ₹/min</Label><Input type="number" min="0" max="100" value={fareDrafts[item.id]?.overtime_rate_per_min ?? String(item.overtime_rate_per_min)} onChange={(event) => setFareDrafts((current) => ({ ...current, [item.id]: { base_fare: current[item.id]?.base_fare ?? String(item.base_fare), per_km_fare: current[item.id]?.per_km_fare ?? String(item.per_km_fare), overtime_rate_per_min: event.target.value } }))} /></div>
+                  <div className="sm:col-span-3"><Button size="sm" onClick={() => void updateVehicleFare(item)}>Save fare</Button></div>
                 </div>
               </div>
             ))
@@ -974,9 +1046,11 @@ export function StaffModulesTab({ permissions }: Props) {
                 <span>
                   {item.label} · {item.rides_required} rides
                 </span>
-                <strong>
-                  ₹{item.bonus_amount} {item.active ? "" : "(inactive)"}
-                </strong>
+                <div className="flex items-center gap-2">
+                  <strong>₹{item.bonus_amount}</strong>
+                  <Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge>
+                  <Button size="sm" variant="outline" onClick={() => void toggleIncentive(item)}>{item.active ? "Disable" : "Enable"}</Button>
+                </div>
               </div>
             ))
           ) : (
@@ -1002,9 +1076,10 @@ export function StaffModulesTab({ permissions }: Props) {
                     {item.max_discount}
                   </p>
                 </div>
-                <Badge variant={item.active ? "default" : "secondary"}>
-                  {item.active ? "Active" : "Inactive"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge>
+                  <Button size="sm" variant="outline" onClick={() => void toggleCoupon(item)}>{item.active ? "Disable" : "Enable"}</Button>
+                </div>
               </div>
             ))
           ) : (
