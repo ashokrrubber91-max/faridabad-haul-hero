@@ -191,7 +191,15 @@ export function StaffModulesTab({ permissions }: Props) {
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessSaving, setBusinessSaving] = useState(false);
-  const [businessForm, setBusinessForm] = useState({ legal_name: "", gstin: "", registered_address: "", state_code: "", sac: "", rate_percent: "", invoice_prefix: "" });
+  const [businessForm, setBusinessForm] = useState({
+    legal_name: "",
+    gstin: "",
+    registered_address: "",
+    state_code: "",
+    sac: "",
+    rate_percent: "",
+    invoice_prefix: "",
+  });
   const [fares, setFares] = useState<VehicleFare[]>([]);
   const [incentives, setIncentives] = useState<Incentive[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -237,7 +245,16 @@ export function StaffModulesTab({ permissions }: Props) {
     if (can("business.manage")) {
       const profile = await readModule<Business>("business");
       setBusiness(profile);
-      if (profile) setBusinessForm({ legal_name: profile.legal_name, gstin: profile.gstin ?? "", registered_address: profile.registered_address, state_code: profile.state_code, sac: profile.sac, rate_percent: String(profile.rate_percent), invoice_prefix: profile.invoice_prefix });
+      if (profile)
+        setBusinessForm({
+          legal_name: profile.legal_name,
+          gstin: profile.gstin ?? "",
+          registered_address: profile.registered_address,
+          state_code: profile.state_code,
+          sac: profile.sac,
+          rate_percent: String(profile.rate_percent),
+          invoice_prefix: profile.invoice_prefix,
+        });
     }
     if (can("fares.manage")) setFares((await readModule<VehicleFare[]>("fares")) ?? []);
     if (can("incentives.manage"))
@@ -268,7 +285,9 @@ export function StaffModulesTab({ permissions }: Props) {
     });
     setBusinessSaving(false);
     if (error) return toast.error("Business profile was not saved: " + error.message);
-    toast.success("Business details saved. Tax invoices are paused until the owner re-verifies the tax profile.");
+    toast.success(
+      "Business details saved. Tax invoices are paused until the owner re-verifies the tax profile.",
+    );
     await load();
   };
 
@@ -802,17 +821,114 @@ export function StaffModulesTab({ permissions }: Props) {
         section(
           "Business and tax profile",
           "Editing any tax field resets verification. Tax invoices remain paused until the owner verifies the details again.",
-          <form onSubmit={(event) => void saveBusinessProfile(event)} className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label>Legal business name</Label><Input value={businessForm.legal_name} onChange={(event) => setBusinessForm((current) => ({ ...current, legal_name: event.target.value }))} minLength={3} required /></div>
-            <div className="space-y-1"><Label>GSTIN</Label><Input value={businessForm.gstin} onChange={(event) => setBusinessForm((current) => ({ ...current, gstin: event.target.value.toUpperCase().slice(0, 15) }))} maxLength={15} placeholder="15-character GSTIN" /></div>
-            <div className="space-y-1 sm:col-span-2"><Label>Registered address</Label><Textarea value={businessForm.registered_address} onChange={(event) => setBusinessForm((current) => ({ ...current, registered_address: event.target.value }))} minLength={10} required /></div>
-            <div className="space-y-1"><Label>State code</Label><Input value={businessForm.state_code} onChange={(event) => setBusinessForm((current) => ({ ...current, state_code: event.target.value.replace(/\D/g, "").slice(0, 2) }))} maxLength={2} required /></div>
-            <div className="space-y-1"><Label>SAC</Label><Input value={businessForm.sac} onChange={(event) => setBusinessForm((current) => ({ ...current, sac: event.target.value.replace(/\D/g, "").slice(0, 6) }))} maxLength={6} required /></div>
-            <div className="space-y-1"><Label>Tax rate (%)</Label><Input type="number" min="0" max="28" step="0.01" value={businessForm.rate_percent} onChange={(event) => setBusinessForm((current) => ({ ...current, rate_percent: event.target.value }))} required /></div>
-            <div className="space-y-1"><Label>Invoice prefix</Label><Input value={businessForm.invoice_prefix} onChange={(event) => setBusinessForm((current) => ({ ...current, invoice_prefix: event.target.value.slice(0, 12) }))} maxLength={12} required /></div>
+          <form
+            onSubmit={(event) => void saveBusinessProfile(event)}
+            className="grid gap-3 sm:grid-cols-2"
+          >
+            <div className="space-y-1">
+              <Label>Legal business name</Label>
+              <Input
+                value={businessForm.legal_name}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({ ...current, legal_name: event.target.value }))
+                }
+                minLength={3}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>GSTIN</Label>
+              <Input
+                value={businessForm.gstin}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({
+                    ...current,
+                    gstin: event.target.value.toUpperCase().slice(0, 15),
+                  }))
+                }
+                maxLength={15}
+                placeholder="15-character GSTIN"
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Registered address</Label>
+              <Textarea
+                value={businessForm.registered_address}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({
+                    ...current,
+                    registered_address: event.target.value,
+                  }))
+                }
+                minLength={10}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>State code</Label>
+              <Input
+                value={businessForm.state_code}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({
+                    ...current,
+                    state_code: event.target.value.replace(/\D/g, "").slice(0, 2),
+                  }))
+                }
+                maxLength={2}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>SAC</Label>
+              <Input
+                value={businessForm.sac}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({
+                    ...current,
+                    sac: event.target.value.replace(/\D/g, "").slice(0, 6),
+                  }))
+                }
+                maxLength={6}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Tax rate (%)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="28"
+                step="0.01"
+                value={businessForm.rate_percent}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({ ...current, rate_percent: event.target.value }))
+                }
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Invoice prefix</Label>
+              <Input
+                value={businessForm.invoice_prefix}
+                onChange={(event) =>
+                  setBusinessForm((current) => ({
+                    ...current,
+                    invoice_prefix: event.target.value.slice(0, 12),
+                  }))
+                }
+                maxLength={12}
+                required
+              />
+            </div>
             <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-              <Badge variant={business.tax_profile_verified ? "default" : "secondary"}>{business.tax_profile_verified ? "Tax profile verified" : "Tax profile not verified"}</Badge>
-              <Button type="submit" disabled={businessSaving}>{businessSaving ? "Saving…" : "Save business details"}</Button>
+              <Badge variant={business.tax_profile_verified ? "default" : "secondary"}>
+                {business.tax_profile_verified
+                  ? "Tax profile verified"
+                  : "Tax profile not verified"}
+              </Badge>
+              <Button type="submit" disabled={businessSaving}>
+                {businessSaving ? "Saving…" : "Save business details"}
+              </Button>
             </div>
           </form>,
         )}
