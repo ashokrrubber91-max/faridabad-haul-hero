@@ -401,7 +401,8 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
           <Star className="mr-2 inline h-5 w-5" /> Performance review
         </h3>
         {!readOnly && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label>Employee</Label>
               <select
@@ -460,10 +461,11 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
               />
             </div>
           </div>
-          <Button disabled={busy || loading} onClick={() => void addReview()}>
-            <ClipboardList className="mr-2 h-4 w-4" /> Save review
-          </Button>
-          )}
+            <Button disabled={busy || loading} onClick={() => void addReview()}>
+              <ClipboardList className="mr-2 h-4 w-4" /> Save review
+            </Button>
+          </>
+        )}
         {reviews.slice(0, 20).map((r) => (
           <div key={r.id} className="border-b py-2 last:border-0">
             <p className="font-medium">
