@@ -20,6 +20,10 @@ MiniPort deliberately does not discover or guess the first Verify service in an 
 
 For direct Programmable Messaging, configure `TWILIO_FROM_NUMBER` in the server-side secret store in addition to the direct account SID and auth token. Verify that the sender is permitted for the destination country and that applicable Indian sender/template/consent requirements are satisfied with the provider before production use.
 
+## Recipient tracking SMS
+
+Set `APP_URL` to the public HTTPS origin of the MiniPort app (for example, your verified production domain). MiniPort uses it to create the absolute `/trip/<token>` link sent to the drop contact. The link is private, expires after 24 hours, and can be revoked by a trip participant. Keep Twilio credentials server-side. Receiver notifications are sent only after booking/payment confirmation; delivery is recorded in `sms_logs`.
+
 ## Safe verification checklist
 
 1. Store secrets only in the server/deployment secret manager. Never use `VITE_` prefixes and never commit real values.
