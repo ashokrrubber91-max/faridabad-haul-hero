@@ -196,6 +196,10 @@ type StaffFunctions = {
     Args: { _audience: string; _title: string; _body: string; _idempotency_key?: string | null };
     Returns: Database["public"]["Tables"]["broadcasts"]["Row"];
   };
+  staff_update_business_profile: {
+    Args: { _legal_name: string; _gstin: string; _registered_address: string; _state_code: string; _sac: string; _rate_percent: number; _invoice_prefix: string };
+    Returns: import("@/integrations/supabase/types").Json;
+  };
   staff_process_withdrawal: {
     Args: {
       p_request_id: string;
