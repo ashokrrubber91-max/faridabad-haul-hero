@@ -206,17 +206,38 @@ function TeamWorkspace() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Account security</CardTitle>
-          <CardDescription>Set or change the password for your invited company email account.</CardDescription>
+          <CardDescription>
+            Set or change the password for your invited company email account.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={(event) => void updatePassword(event)} className="grid gap-3 sm:grid-cols-2">
+          <form
+            onSubmit={(event) => void updatePassword(event)}
+            className="grid gap-3 sm:grid-cols-2"
+          >
             <div className="space-y-1.5">
               <Label htmlFor="team-new-password">New password</Label>
-              <Input id="team-new-password" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+              <Input
+                id="team-new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                required
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="team-confirm-password">Confirm password</Label>
-              <Input id="team-confirm-password" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+              <Input
+                id="team-confirm-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                required
+              />
             </div>
             <div className="sm:col-span-2">
               <Button type="submit" disabled={passwordBusy || !newPassword || !confirmPassword}>

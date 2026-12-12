@@ -12,12 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { staffSupabase } from "@/lib/staff-client";
 import { lovable } from "@/integrations/lovable/index";
-import {
-  isValidIndianMobile,
-  normalisePhone,
-  phoneToEmail,
-  useAuth,
-} from "@/hooks/useAuth";
+import { isValidIndianMobile, normalisePhone, phoneToEmail, useAuth } from "@/hooks/useAuth";
 import { recordConsent } from "@/lib/legal";
 import { checkReferralCode, startPhoneOtp, verifyPhoneOtp } from "@/lib/phone-auth.functions";
 import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
