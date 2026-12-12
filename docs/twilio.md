@@ -22,7 +22,7 @@ For direct Programmable Messaging, configure `TWILIO_FROM_NUMBER` in the server-
 
 ## Recipient tracking SMS
 
-Set `APP_URL` to the public HTTPS origin of the MiniPort app (for example, your verified production domain). MiniPort uses it to create the absolute `/trip/<token>` link sent to the drop contact. The link is private, expires after 24 hours, and can be revoked by a trip participant. Keep Twilio credentials server-side. Receiver notifications are sent only after booking/payment confirmation; delivery is recorded in `sms_logs`.
+Set `APP_URL` to the public HTTPS origin of the MiniPort app (for example, your verified production domain). MiniPort uses it to create the absolute `/trip/<token>` link sent to the pickup contact. The link is private, expires after 24 hours, and can be revoked by a trip participant. Keep Twilio credentials server-side. Pickup-contact notifications are sent only after booking/payment confirmation; delivery is recorded in `sms_logs`.
 
 ## Safe verification checklist
 
