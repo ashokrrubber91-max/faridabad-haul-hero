@@ -138,7 +138,9 @@ export function StaffAccessTab() {
         .maybeSingle(),
       staffSupabase
         .from("admin_staff_directory")
-        .select("user_id,full_name,work_email,job_title,department,invitation_status,invited_at,accepted_at")
+        .select(
+          "user_id,full_name,work_email,job_title,department,invitation_status,invited_at,accepted_at",
+        )
         .order("invited_at", { ascending: false }),
     ]);
     if (profileResult.error)
@@ -147,7 +149,8 @@ export function StaffAccessTab() {
       toast.error("Could not load staff permissions: " + staffResult.error.message);
     setProfiles((profileResult.data ?? []) as ProfileOption[]);
     setStaff((staffResult.data ?? []) as StaffAccess[]);
-    if (directoryResult.error) toast.error("Could not load employee directory: " + directoryResult.error.message);
+    if (directoryResult.error)
+      toast.error("Could not load employee directory: " + directoryResult.error.message);
     setDirectory((directoryResult.data ?? []) as StaffDirectoryEntry[]);
     if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
     const auditResult = await staffSupabase
@@ -438,15 +441,20 @@ export function StaffAccessTab() {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{person?.name || directoryPerson?.full_name || "Employee account"}</span>
+                    <span className="font-medium">
+                      {person?.name || directoryPerson?.full_name || "Employee account"}
+                    </span>
                     <Badge variant={item.active && !expired ? "default" : "secondary"}>
                       {expired ? "Expired" : item.active ? "Active" : "Revoked"}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">{directoryPerson?.work_email || person?.phone || item.user_id}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {directoryPerson?.work_email || person?.phone || item.user_id}
+                  </p>
                   {directoryPerson && (
                     <p className="text-xs text-muted-foreground">
-                      {directoryPerson.job_title} · {directoryPerson.department} · Invitation {directoryPerson.invitation_status}
+                      {directoryPerson.job_title} · {directoryPerson.department} · Invitation{" "}
+                      {directoryPerson.invitation_status}
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">

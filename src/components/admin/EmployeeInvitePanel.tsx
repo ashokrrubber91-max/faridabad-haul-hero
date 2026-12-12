@@ -35,11 +35,31 @@ const permissionOptions: Permission[] = [
 ];
 
 const rolePresets: Record<string, string[]> = {
-  operations: ["dashboard.view", "bookings.view", "bookings.manage", "drivers.view", "drivers.manage", "disputes.manage"],
-  support: ["dashboard.view", "bookings.view", "customers.view", "drivers.view", "support.manage", "disputes.manage"],
+  operations: [
+    "dashboard.view",
+    "bookings.view",
+    "bookings.manage",
+    "drivers.view",
+    "drivers.manage",
+    "disputes.manage",
+  ],
+  support: [
+    "dashboard.view",
+    "bookings.view",
+    "customers.view",
+    "drivers.view",
+    "support.manage",
+    "disputes.manage",
+  ],
   finance: ["dashboard.view", "finance.view", "payouts.manage"],
   compliance: ["dashboard.view", "kyc.review", "legal.manage"],
-  marketing: ["dashboard.view", "fares.manage", "incentives.manage", "coupons.manage", "broadcast.send"],
+  marketing: [
+    "dashboard.view",
+    "fares.manage",
+    "incentives.manage",
+    "coupons.manage",
+    "broadcast.send",
+  ],
   viewer: ["dashboard.view", "bookings.view", "drivers.view", "customers.view", "finance.view"],
   hr: ["dashboard.view", "hr.view", "hr.manage"],
 };
@@ -69,10 +89,11 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
   const [busy, setBusy] = useState(false);
 
   const grouped = useMemo(
-    () => permissionOptions.reduce<Record<string, Permission[]>>((acc, item) => {
-      (acc[item.group] ??= []).push(item);
-      return acc;
-    }, {}),
+    () =>
+      permissionOptions.reduce<Record<string, Permission[]>>((acc, item) => {
+        (acc[item.group] ??= []).push(item);
+        return acc;
+      }, {}),
     [],
   );
 
@@ -81,7 +102,13 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
     if (value !== "custom") {
       setPermissions(rolePresets[value] ?? []);
       setJobTitle(roleTitles[value] ?? "Employee");
-      setDepartment(value === "hr" ? "Human Resources" : value === "viewer" ? "Administration" : roleTitles[value] ?? "Operations");
+      setDepartment(
+        value === "hr"
+          ? "Human Resources"
+          : value === "viewer"
+            ? "Administration"
+            : (roleTitles[value] ?? "Operations"),
+      );
     }
   };
 
@@ -133,7 +160,9 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
       return;
     }
     if (!data?.success) {
-      toast.error(typeof data?.error === "string" ? data.error : "Invitation could not be completed");
+      toast.error(
+        typeof data?.error === "string" ? data.error : "Invitation could not be completed",
+      );
       return;
     }
     toast.success("Employee invitation sent and permissions assigned");
@@ -147,25 +176,48 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
     <section className="surface-card space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-xl tracking-wide text-secondary">Invite a new employee</h3>
+          <h3 className="font-display text-xl tracking-wide text-secondary">
+            Invite a new employee
+          </h3>
           <p className="text-sm text-muted-foreground">
-            Send a secure sign-in invitation and assign least-privilege access. No shared owner login.
+            Send a secure sign-in invitation and assign least-privilege access. No shared owner
+            login.
           </p>
         </div>
-        <Badge variant="outline"><MailPlus className="mr-1 h-3.5 w-3.5" /> Owner-only invite</Badge>
+        <Badge variant="outline">
+          <MailPlus className="mr-1 h-3.5 w-3.5" /> Owner-only invite
+        </Badge>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="invite-employee-name">Employee full name</Label>
-          <Input id="invite-employee-name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} placeholder="Employee full name" />
+          <Input
+            id="invite-employee-name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            maxLength={120}
+            placeholder="Employee full name"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="invite-employee-email">Work email</Label>
-          <Input id="invite-employee-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder="employee@company.com" />
+          <Input
+            id="invite-employee-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            maxLength={254}
+            placeholder="employee@company.com"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="invite-employee-role">Company role</Label>
-          <select id="invite-employee-role" value={role} onChange={(e) => chooseRole(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+          <select
+            id="invite-employee-role"
+            value={role}
+            onChange={(e) => chooseRole(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
             <option value="operations">Operations Manager</option>
             <option value="support">Customer Support Executive</option>
             <option value="finance">Finance Manager</option>
@@ -178,19 +230,40 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="invite-employee-title">Job title</Label>
-          <Input id="invite-employee-title" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} maxLength={100} />
+          <Input
+            id="invite-employee-title"
+            value={jobTitle}
+            onChange={(e) => setJobTitle(e.target.value)}
+            maxLength={100}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="invite-employee-department">Department</Label>
-          <Input id="invite-employee-department" value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={80} />
+          <Input
+            id="invite-employee-department"
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            maxLength={80}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="invite-employee-expiry">Access expiry (optional)</Label>
-          <Input id="invite-employee-expiry" type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+          <Input
+            id="invite-employee-expiry"
+            type="datetime-local"
+            value={expiresAt}
+            onChange={(e) => setExpiresAt(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="invite-employee-notes">Internal note (optional)</Label>
-          <Input id="invite-employee-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} placeholder="Location, shift or other internal note" />
+          <Input
+            id="invite-employee-notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={200}
+            placeholder="Location, shift or other internal note"
+          />
         </div>
       </div>
       <div className="space-y-3">
@@ -204,7 +277,12 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
             <div className="grid gap-2 sm:grid-cols-2">
               {items.map((item) => (
                 <label key={item.key} className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" checked={permissions.includes(item.key)} onChange={(e) => togglePermission(item.key, e.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
+                  <input
+                    type="checkbox"
+                    checked={permissions.includes(item.key)}
+                    onChange={(e) => togglePermission(item.key, e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-primary"
+                  />
                   <span>{item.label}</span>
                 </label>
               ))}

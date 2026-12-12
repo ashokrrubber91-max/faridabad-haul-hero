@@ -13,11 +13,28 @@ const json = (body: Record<string, unknown>, status = 200) =>
   });
 
 const allowedPermissions = new Set([
-  "dashboard.view", "bookings.view", "bookings.manage", "drivers.view",
-  "drivers.manage", "customers.view", "customers.manage", "kyc.review",
-  "legal.manage", "business.manage", "finance.view", "payouts.manage",
-  "fares.manage", "incentives.manage", "coupons.manage", "broadcast.send",
-  "support.manage", "sms.view", "disputes.manage", "audit.view", "hr.view", "hr.manage",
+  "dashboard.view",
+  "bookings.view",
+  "bookings.manage",
+  "drivers.view",
+  "drivers.manage",
+  "customers.view",
+  "customers.manage",
+  "kyc.review",
+  "legal.manage",
+  "business.manage",
+  "finance.view",
+  "payouts.manage",
+  "fares.manage",
+  "incentives.manage",
+  "coupons.manage",
+  "broadcast.send",
+  "support.manage",
+  "sms.view",
+  "disputes.manage",
+  "audit.view",
+  "hr.view",
+  "hr.manage",
 ]);
 
 function cleanText(value: unknown, max: number): string {
@@ -48,7 +65,8 @@ Deno.serve(async (req: Request) => {
     _user_id: actor.id,
     _role: "admin",
   });
-  if (roleError || isAdmin !== true) return json({ error: "Only the company owner/admin can invite employees" }, 403);
+  if (roleError || isAdmin !== true)
+    return json({ error: "Only the company owner/admin can invite employees" }, 403);
 
   let body: Record<string, unknown>;
   try {
@@ -65,21 +83,32 @@ Deno.serve(async (req: Request) => {
   const permissions = Array.isArray(body.permission_keys)
     ? body.permission_keys.filter((key): key is string => typeof key === "string")
     : [];
-  const expiresAt = body.expires_at === null || body.expires_at === ""
-    ? null
-    : typeof body.expires_at === "string" ? body.expires_at : null;
+  const expiresAt =
+    body.expires_at === null || body.expires_at === ""
+      ? null
+      : typeof body.expires_at === "string"
+        ? body.expires_at
+        : null;
 
   if (fullName.length < 2 || !/^[\p{L}][\p{L}\p{M} .'-]{1,119}$/u.test(fullName)) {
     return json({ error: "Enter a valid employee name using letters only" }, 400);
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid work email" }, 400);
-  if (jobTitle.length < 2 || department.length < 2) return json({ error: "Job title and department are required" }, 400);
-  if (permissions.length < 1 || permissions.length > 40 ||
-      permissions.some((key) => !allowedPermissions.has(key)) ||
-      new Set(permissions).size !== permissions.length) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return json({ error: "Enter a valid work email" }, 400);
+  if (jobTitle.length < 2 || department.length < 2)
+    return json({ error: "Job title and department are required" }, 400);
+  if (
+    permissions.length < 1 ||
+    permissions.length > 40 ||
+    permissions.some((key) => !allowedPermissions.has(key)) ||
+    new Set(permissions).size !== permissions.length
+  ) {
     return json({ error: "Choose valid, non-duplicate employee permissions" }, 400);
   }
-  if (expiresAt && (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now())) {
+  if (
+    expiresAt &&
+    (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now())
+  ) {
     return json({ error: "Access expiry must be a future date and time" }, 400);
   }
 
@@ -91,7 +120,14 @@ Deno.serve(async (req: Request) => {
     .select("user_id,invitation_status")
     .eq("work_email", email)
     .maybeSingle();
-  if (duplicate) return json({ error: "This employee already has a MiniPort invitation or directory record. Use the existing employee access screen." }, 409);
+  if (duplicate)
+    return json(
+      {
+        error:
+          "This employee already has a MiniPort invitation or directory record. Use the existing employee access screen.",
+      },
+      409,
+    );
 
   const { data: workspace } = await adminClient
     .from("admin_workspace_settings")
@@ -107,9 +143,18 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Maximum active employee seat limit reached" }, 409);
   }
 
-  const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName, name: fullName, job_title: jobTitle, department, miniport_employee: true },
-  });
+  const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(
+    email,
+    {
+      data: {
+        full_name: fullName,
+        name: fullName,
+        job_title: jobTitle,
+        department,
+        miniport_employee: true,
+      },
+    },
+  );
   const invitedUser = inviteData.user;
   if (inviteError || !invitedUser) {
     return json({ error: inviteError?.message ?? "Could not send the employee invitation" }, 400);
@@ -126,7 +171,13 @@ Deno.serve(async (req: Request) => {
   });
   if (directoryError) {
     console.error("Staff directory insert failed after invite", directoryError.message);
-    return json({ error: "Invitation was created but employee directory setup failed. Contact support before resending." }, 500);
+    return json(
+      {
+        error:
+          "Invitation was created but employee directory setup failed. Contact support before resending.",
+      },
+      500,
+    );
   }
 
   const { error: grantError } = await callerClient.rpc("grant_admin_staff_access", {
@@ -137,17 +188,27 @@ Deno.serve(async (req: Request) => {
     p_notes: notes,
   });
   if (grantError) {
-    await adminClient.from("admin_staff_directory")
+    await adminClient
+      .from("admin_staff_directory")
       .update({ invitation_status: "revoked" })
       .eq("user_id", invitedUser.id);
     console.error("Staff permission grant failed after invitation", grantError.message);
-    return json({ error: "Invitation was sent, but permission assignment failed. The employee has no staff access; review the pending directory record." }, 409);
+    return json(
+      {
+        error:
+          "Invitation was sent, but permission assignment failed. The employee has no staff access; review the pending directory record.",
+      },
+      409,
+    );
   }
 
-  return json({
-    success: true,
-    user_id: invitedUser.id,
-    invitation_status: "invited",
-    message: "Employee invitation sent and selected access permissions assigned.",
-  }, 201);
+  return json(
+    {
+      success: true,
+      user_id: invitedUser.id,
+      invitation_status: "invited",
+      message: "Employee invitation sent and selected access permissions assigned.",
+    },
+    201,
+  );
 });
