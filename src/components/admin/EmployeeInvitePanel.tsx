@@ -149,6 +149,7 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
         email: email.trim().toLowerCase(),
         job_title: jobTitle.trim(),
         department: department.trim(),
+        role_key: role,
         permission_keys: permissions,
         expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
         notes: notes.trim(),
