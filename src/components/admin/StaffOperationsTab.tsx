@@ -112,8 +112,7 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
         phone: "",
       }));
     }
-    const [p, s, a, l, r] = await Promise.all([
-      profileQuery,
+    const [s, a, l, r] = await Promise.all([
       staffSupabase
         .from("staff_shifts")
         .select("*")
@@ -261,7 +260,8 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
         </div>
       </section>
 
-      {!readOnly && (\n        <section className="surface-card space-y-3 p-4">
+      {!readOnly && (
+        <section className="surface-card space-y-3 p-4">
           <h3 className="font-display text-xl tracking-wide text-secondary">
             <CalendarDays className="mr-2 inline h-5 w-5" /> Schedule an employee shift
           </h3>
@@ -325,7 +325,9 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
           </Button>
         </section>
   
-        )}\n\n      <section className="surface-card space-y-3 p-4">
+        )}
+
+      <section className="surface-card space-y-3 p-4">
         <h3 className="font-display text-xl tracking-wide text-secondary">
           <Clock3 className="mr-2 inline h-5 w-5" /> Attendance records
         </h3>
@@ -398,7 +400,8 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
         <h3 className="font-display text-xl tracking-wide text-secondary">
           <Star className="mr-2 inline h-5 w-5" /> Performance review
         </h3>
-        {!readOnly && (\n          <div className="grid gap-3 sm:grid-cols-2">
+        {!readOnly && (
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label>Employee</Label>
               <select
@@ -460,7 +463,8 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
           <Button disabled={busy || loading} onClick={() => void addReview()}>
             <ClipboardList className="mr-2 h-4 w-4" /> Save review
           </Button>
-          )}\n        {reviews.slice(0, 20).map((r) => (
+          )}
+        {reviews.slice(0, 20).map((r) => (
           <div key={r.id} className="border-b py-2 last:border-0">
             <p className="font-medium">
               {nameOf(r.staff_user_id)} · {r.rating}/5
