@@ -127,8 +127,9 @@ export const notifyPickupContact = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (logError || !log)
+    if (logError || !log) {
       throw new Error(logError?.message ?? "Could not queue pickup-contact SMS");
+    }
 
     const { sendSms } = await import("@/lib/sms.server");
     const outcome = await sendSms(phone, message);
