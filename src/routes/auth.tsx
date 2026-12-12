@@ -373,14 +373,16 @@ function OtpSignInForm() {
 }
 
 function SignInForm() {
-  const [phone, setPhone] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidIndianMobile(phone)) {
-      toast.error(PHONE_ERROR);
+    const value = identifier.trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    if (!isEmail && !isValidIndianMobile(value)) {
+      toast.error("Enter a valid 10-digit mobile number or work email address.");
       return;
     }
     if (password.length < 8) {
@@ -389,7 +391,7 @@ function SignInForm() {
     }
 
     setBusy(true);
-    const email = phoneToEmail(phone);
+    const email = isEmail ? value.toLowerCase() : phoneToEmail(value);
 
     try {
       let result: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>> | null = null;
@@ -450,22 +452,22 @@ function SignInForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <Label htmlFor="signin-phone">Phone number</Label>
+        <Label htmlFor="signin-identifier">Mobile number or work email</Label>
         <Input
-          id="signin-phone"
-          placeholder="98xxxxxxxx"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-          maxLength={10}
-          inputMode="numeric"
-          autoComplete="tel-national"
+          id="signin-identifier"
+          placeholder="98xxxxxxxx or employee@company.com"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value.slice(0, 254))}
+          autoComplete="username"
           required
         />
-        {phone.length > 0 && !isValidIndianMobile(phone) && (
-          <p className="mt-1 text-xs text-destructive">
-            Enter a valid 10-digit Indian mobile number.
-          </p>
-        )}
+        {identifier.length > 0 &&
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim()) &&
+          !isValidIndianMobile(identifier) && (
+            <p className="mt-1 text-xs text-destructive">
+              Enter a valid 10-digit Indian mobile number or work email address.
+            </p>
+          )}
       </div>
       <div>
         <Label htmlFor="signin-pw">Password</Label>
