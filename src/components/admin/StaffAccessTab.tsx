@@ -238,6 +238,15 @@ export function StaffAccessTab() {
           p_permanently: false,
         });
     if (error) return toast.error(error.message);
+    const directoryEntry = directory.find((entry) => entry.user_id === item.user_id);
+    const nextStatus = active
+      ? directoryEntry?.accepted_at ? "accepted" : "invited"
+      : "revoked";
+    const { error: directoryError } = await staffSupabase
+      .from("admin_staff_directory")
+      .update({ invitation_status: nextStatus })
+      .eq("user_id", item.user_id);
+    if (directoryError) toast.error("Access changed, but directory status did not update: " + directoryError.message);
     toast.success(active ? "Employee access restored" : "Employee access revoked");
     await load();
   };
@@ -249,6 +258,11 @@ export function StaffAccessTab() {
       p_permanently: true,
     });
     if (error) return toast.error(error.message);
+    const { error: directoryError } = await staffSupabase
+      .from("admin_staff_directory")
+      .update({ invitation_status: "revoked" })
+      .eq("user_id", item.user_id);
+    if (directoryError) toast.error("Access removed, but directory status did not update: " + directoryError.message);
     toast.success("Employee access removed");
     if (editingId === item.id) resetEditor();
     await load();
@@ -278,7 +292,7 @@ export function StaffAccessTab() {
               Employee access & team seats
             </h3>
             <p className="text-sm text-muted-foreground">
-              Grant existing registered accounts only the access needed for their job.
+              Invite employees or grant registered accounts only the access needed for their job.
             </p>
           </div>
           <Badge variant="outline">
