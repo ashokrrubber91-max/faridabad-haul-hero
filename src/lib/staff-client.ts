@@ -151,6 +151,7 @@ type StaffTables = {
 };
 
 type StaffFunctions = {
+  has_admin_permission: { Args: { _permission: string }; Returns: boolean };
   grant_admin_staff_access: {
     Args: {
       p_user_id: string;
