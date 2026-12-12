@@ -60,6 +60,15 @@ export const createBooking = createServerFn({ method: "POST" })
         helperCount: z.number().int().min(0).max(2).default(0),
         notes: z.string().trim().max(500).nullable().default(null),
       })
+      .superRefine((value, ctx) => {
+        if (!value.pickup.contactPhone) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["pickup", "contactPhone"],
+            message: "Enter the pickup contact's valid 10-digit mobile number",
+          });
+        }
+      })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
