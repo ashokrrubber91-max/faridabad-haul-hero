@@ -67,7 +67,7 @@ const today = () => {
   return `${value.getFullYear()}-${month}-${day}`;
 };
 
-export function StaffOperationsTab() {
+export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean }) {
   const { user, roles } = useAuth();
   const [people, setPeople] = useState<Person[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
@@ -90,14 +90,27 @@ export function StaffOperationsTab() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    let profileQuery = supabase.from("profiles").select("id,name,phone").order("name");
+    let employeePeople: Person[] = [];
     if (roles.includes("admin")) {
       const access = await staffSupabase.from("admin_staff_access").select("user_id");
       if (access.error) toast.error("Could not load employee directory: " + access.error.message);
       const ids = (access.data ?? []).map((item) => item.user_id);
-      profileQuery = ids.length
-        ? profileQuery.in("id", ids)
-        : profileQuery.eq("id", "00000000-0000-0000-0000-000000000000");
+      const { data, error } = ids.length
+        ? await supabase.from("profiles").select("id,name,phone").in("id", ids).order("name")
+        : { data: [], error: null };
+      if (error) toast.error("Could not load employee profiles: " + error.message);
+      employeePeople = (data ?? []) as Person[];
+    } else {
+      const { data, error } = await staffSupabase
+        .from("admin_staff_directory")
+        .select("user_id,full_name")
+        .order("full_name");
+      if (error) toast.error("Could not load HR employee directory: " + error.message);
+      employeePeople = (data ?? []).map((entry) => ({
+        id: entry.user_id,
+        name: entry.full_name,
+        phone: "",
+      }));
     }
     const [p, s, a, l, r] = await Promise.all([
       profileQuery,
@@ -122,9 +135,9 @@ export function StaffOperationsTab() {
         .order("period_end", { ascending: false })
         .limit(100),
     ]);
-    const firstError = [p.error, s.error, a.error, l.error, r.error].find(Boolean);
+    const firstError = [s.error, a.error, l.error, r.error].find(Boolean);
     if (firstError) toast.error("Some HR records could not be loaded: " + firstError.message);
-    setPeople((p.data ?? []) as Person[]);
+    setPeople(employeePeople);
     setShifts((s.data ?? []) as Shift[]);
     setAttendance((a.data ?? []) as Attendance[]);
     setLeaves((l.data ?? []) as LeaveRequest[]);
@@ -248,71 +261,71 @@ export function StaffOperationsTab() {
         </div>
       </section>
 
-      <section className="surface-card space-y-3 p-4">
-        <h3 className="font-display text-xl tracking-wide text-secondary">
-          <CalendarDays className="mr-2 inline h-5 w-5" /> Schedule an employee shift
-        </h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label>Employee</Label>
-            <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              value={personId}
-              onChange={(e) => setPersonId(e.target.value)}
-            >
-              <option value="">Select employee</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.phone}
-                </option>
-              ))}
-            </select>
+      {!readOnly && (\n        <section className="surface-card space-y-3 p-4">
+          <h3 className="font-display text-xl tracking-wide text-secondary">
+            <CalendarDays className="mr-2 inline h-5 w-5" /> Schedule an employee shift
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label>Employee</Label>
+              <select
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                value={personId}
+                onChange={(e) => setPersonId(e.target.value)}
+              >
+                <option value="">Select employee</option>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {p.phone}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Shift start</Label>
+              <Input
+                type="datetime-local"
+                value={shiftStart}
+                onChange={(e) => setShiftStart(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Shift end</Label>
+              <Input
+                type="datetime-local"
+                value={shiftEnd}
+                onChange={(e) => setShiftEnd(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Break minutes</Label>
+              <Input
+                type="number"
+                min="0"
+                max="480"
+                value={breakMinutes}
+                onChange={(e) => setBreakMinutes(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Work location</Label>
+              <Input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} />
+            </div>
+            <div className="space-y-1">
+              <Label>Shift notes</Label>
+              <Input
+                value={shiftNotes}
+                onChange={(e) => setShiftNotes(e.target.value)}
+                maxLength={300}
+              />
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label>Shift start</Label>
-            <Input
-              type="datetime-local"
-              value={shiftStart}
-              onChange={(e) => setShiftStart(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>Shift end</Label>
-            <Input
-              type="datetime-local"
-              value={shiftEnd}
-              onChange={(e) => setShiftEnd(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>Break minutes</Label>
-            <Input
-              type="number"
-              min="0"
-              max="480"
-              value={breakMinutes}
-              onChange={(e) => setBreakMinutes(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>Work location</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} />
-          </div>
-          <div className="space-y-1">
-            <Label>Shift notes</Label>
-            <Input
-              value={shiftNotes}
-              onChange={(e) => setShiftNotes(e.target.value)}
-              maxLength={300}
-            />
-          </div>
-        </div>
-        <Button disabled={busy || loading} onClick={() => void scheduleShift()}>
-          Save shift
-        </Button>
-      </section>
-
-      <section className="surface-card space-y-3 p-4">
+          <Button disabled={busy || loading} onClick={() => void scheduleShift()}>
+            Save shift
+          </Button>
+        </section>
+  
+        )}\n\n      <section className="surface-card space-y-3 p-4">
         <h3 className="font-display text-xl tracking-wide text-secondary">
           <Clock3 className="mr-2 inline h-5 w-5" /> Attendance records
         </h3>
@@ -362,7 +375,7 @@ export function StaffOperationsTab() {
                 </Badge>
               </div>
               <p className="text-sm">{item.reason}</p>
-              {item.status === "pending" && (
+              {!readOnly && item.status === "pending" && (
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => void decideLeave(item, "approved")}>
                     <CheckCircle2 className="mr-1 h-4 w-4" /> Approve
@@ -385,69 +398,69 @@ export function StaffOperationsTab() {
         <h3 className="font-display text-xl tracking-wide text-secondary">
           <Star className="mr-2 inline h-5 w-5" /> Performance review
         </h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label>Employee</Label>
-            <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              value={personId}
-              onChange={(e) => setPersonId(e.target.value)}
-            >
-              <option value="">Select employee</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+        {!readOnly && (\n          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label>Employee</Label>
+              <select
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                value={personId}
+                onChange={(e) => setPersonId(e.target.value)}
+              >
+                <option value="">Select employee</option>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Rating (1–5)</Label>
+              <select
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                value={rating}
+                onChange={(e) => setRating(e.target.value)}
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n} / 5
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Period start</Label>
+              <Input
+                type="date"
+                value={reviewPeriodStart}
+                onChange={(e) => setReviewPeriodStart(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Period end</Label>
+              <Input
+                type="date"
+                value={reviewPeriodEnd}
+                onChange={(e) => setReviewPeriodEnd(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Goals met</Label>
+              <Input value={goalsMet} onChange={(e) => setGoalsMet(e.target.value)} maxLength={500} />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Manager notes</Label>
+              <Input
+                value={reviewNotes}
+                onChange={(e) => setReviewNotes(e.target.value)}
+                maxLength={1000}
+              />
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label>Rating (1–5)</Label>
-            <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              value={rating}
-              onChange={(e) => setRating(e.target.value)}
-            >
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n} / 5
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label>Period start</Label>
-            <Input
-              type="date"
-              value={reviewPeriodStart}
-              onChange={(e) => setReviewPeriodStart(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label>Period end</Label>
-            <Input
-              type="date"
-              value={reviewPeriodEnd}
-              onChange={(e) => setReviewPeriodEnd(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1 sm:col-span-2">
-            <Label>Goals met</Label>
-            <Input value={goalsMet} onChange={(e) => setGoalsMet(e.target.value)} maxLength={500} />
-          </div>
-          <div className="space-y-1 sm:col-span-2">
-            <Label>Manager notes</Label>
-            <Input
-              value={reviewNotes}
-              onChange={(e) => setReviewNotes(e.target.value)}
-              maxLength={1000}
-            />
-          </div>
-        </div>
-        <Button disabled={busy || loading} onClick={() => void addReview()}>
-          <ClipboardList className="mr-2 h-4 w-4" /> Save review
-        </Button>
-        {reviews.slice(0, 20).map((r) => (
+          <Button disabled={busy || loading} onClick={() => void addReview()}>
+            <ClipboardList className="mr-2 h-4 w-4" /> Save review
+          </Button>
+          )}\n        {reviews.slice(0, 20).map((r) => (
           <div key={r.id} className="border-b py-2 last:border-0">
             <p className="font-medium">
               {nameOf(r.staff_user_id)} · {r.rating}/5
