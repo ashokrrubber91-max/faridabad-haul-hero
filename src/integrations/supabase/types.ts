@@ -3607,7 +3607,7 @@ export type Database = {
       payment_state: "created" | "paid" | "failed" | "refunded";
       payment_status: "pending" | "paid" | "failed" | "refunded";
       sms_event: "accepted" | "started" | "completed" | "cancelled" | "payment_received" | "booked";
-      sms_recipient: "customer" | "driver" | "receiver";
+      sms_recipient: "customer" | "driver" | "pickup_contact";
       sms_status: "queued" | "sent" | "failed" | "sending" | "not_configured";
       vehicle_type: "tata_ace" | "pickup_8ft" | "tata_407";
       withdrawal_status: "requested" | "paid" | "rejected";
