@@ -37,7 +37,7 @@ export type SharedTrip =
     };
 
 /**
- * Send the drop contact a booking confirmation and a private, expiring live-trip link.
+ * Send the pickup contact a booking confirmation and a private, expiring live-trip link.
  * The customer identity is verified server-side; recipient phone numbers and tokens
  * are never accepted from an unauthenticated caller.
  */
@@ -127,7 +127,7 @@ export const notifyPickupContact = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (logError || !log) throw new Error(logError?.message ?? "Could not queue receiver SMS");
+    if (logError || !log) throw new Error(logError?.message ?? "Could not queue pickup-contact SMS");
 
     const { sendSms } = await import("@/lib/sms.server");
     const outcome = await sendSms(phone, message);
