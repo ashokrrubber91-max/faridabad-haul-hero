@@ -204,8 +204,12 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
           ? "Sender"
           : "Receiver";
     const normalizedPhone = normalizeIndianMobile(contactPhone);
-    if (!normalizedPhone) {
-      toast.error(`Enter the ${who}'s valid 10-digit mobile number`);
+    if (mode === "pickup" && !normalizedPhone) {
+      toast.error("Enter the sender's valid 10-digit mobile number");
+      return;
+    }
+    if (contactPhone.trim() && !normalizedPhone) {
+      toast.error(`Enter a valid 10-digit ${who}'s mobile number`);
       return;
     }
     setSaving(true);
@@ -220,7 +224,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
           longitude: coords.lng,
           place_id: initialRef.current?.placeId ?? null,
           contact_name: normalizedName,
-          contact_phone: normalizedPhone,
+          contact_phone: normalizedPhone || null,
         });
         if (error) throw error;
         toast.success("Address saved");
@@ -231,7 +235,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
         lng: coords.lng,
         placeId: initialRef.current?.placeId,
         contactName: normalizedName,
-        contactPhone: normalizedPhone,
+        contactPhone: normalizedPhone || undefined,
         alias: alias.trim() || undefined,
         kind: saveEnabled ? saveKind : undefined,
       });
@@ -332,13 +336,15 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
                 />
               </div>
               <div>
-                <Label htmlFor="cphone">{personLabel}'s mobile number</Label>
+                <Label htmlFor="cphone">
+                  {personLabel}'s mobile number{mode === "drop" ? " (optional)" : ""}
+                </Label>
                 <Input
                   id="cphone"
                   inputMode="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder="10-digit mobile"
+                  placeholder={mode === "pickup" ? "10-digit pickup contact mobile" : "10-digit mobile (optional)"}
                   maxLength={15}
                   disabled={useMyPhone}
                 />
