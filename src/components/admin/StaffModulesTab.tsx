@@ -219,18 +219,23 @@ export function StaffModulesTab({ permissions }: Props) {
       return data as unknown as T;
     };
     if (can("dashboard.view")) setDashboard(await readModule<Dashboard>("dashboard"));
-    if (can("bookings.view") || can("bookings.manage")) setBookings((await readModule<Booking[]>("bookings")) ?? []);
-    if (can("drivers.view") || can("drivers.manage") || can("kyc.review") || can("bookings.manage")) setDrivers((await readModule<Driver[]>("drivers")) ?? []);
-    if (can("customers.view") || can("customers.manage")) setCustomers((await readModule<Customer[]>("customers")) ?? []);
+    if (can("bookings.view") || can("bookings.manage"))
+      setBookings((await readModule<Booking[]>("bookings")) ?? []);
+    if (can("drivers.view") || can("drivers.manage") || can("kyc.review") || can("bookings.manage"))
+      setDrivers((await readModule<Driver[]>("drivers")) ?? []);
+    if (can("customers.view") || can("customers.manage"))
+      setCustomers((await readModule<Customer[]>("customers")) ?? []);
     if (can("kyc.review")) setKyc((await readModule<Kyc[]>("kyc")) ?? []);
     if (can("disputes.manage")) setDisputes((await readModule<Dispute[]>("disputes")) ?? []);
     if (can("sms.view")) setSms((await readModule<Sms[]>("sms")) ?? []);
     if (can("finance.view")) setFinance((await readModule<Finance[]>("finance")) ?? []);
-    if (can("payouts.manage") || can("finance.view")) setPayouts((await readModule<Payout[]>("payouts")) ?? []);
+    if (can("payouts.manage") || can("finance.view"))
+      setPayouts((await readModule<Payout[]>("payouts")) ?? []);
     if (can("broadcast.send")) setBroadcasts((await readModule<Broadcast[]>("broadcasts")) ?? []);
     if (can("business.manage")) setBusiness(await readModule<Business>("business"));
     if (can("fares.manage")) setFares((await readModule<VehicleFare[]>("fares")) ?? []);
-    if (can("incentives.manage")) setIncentives((await readModule<Incentive[]>("incentives")) ?? []);
+    if (can("incentives.manage"))
+      setIncentives((await readModule<Incentive[]>("incentives")) ?? []);
     if (can("coupons.manage")) setCoupons((await readModule<Coupon[]>("coupons")) ?? []);
     if (can("audit.view")) setAudit((await readModule<Audit[]>("audit")) ?? []);
     if (errors.length) toast.error("Some assigned modules could not load: " + errors[0]);
