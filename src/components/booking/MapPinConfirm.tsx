@@ -193,10 +193,15 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
     }
     const who = mode === "pickup" ? "sender" : "receiver";
     const nameResult = personNameSchema.safeParse(contactName);
-    if (!nameResult.success) {
+    if (contactName.trim() && !nameResult.success) {
       toast.error(`${who}'s name: ${firstIssue(nameResult)}`);
       return;
     }
+    const normalizedName = contactName.trim()
+      ? nameResult.data
+      : mode === "pickup"
+        ? "Sender"
+        : "Receiver";
     const normalizedPhone = normalizeIndianMobile(contactPhone);
     if (!normalizedPhone) {
       toast.error(`Enter the ${who}'s valid 10-digit mobile number`);
@@ -213,7 +218,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
           latitude: coords.lat,
           longitude: coords.lng,
           place_id: initialRef.current?.placeId ?? null,
-          contact_name: nameResult.data,
+          contact_name: normalizedName,
           contact_phone: normalizedPhone,
         });
         if (error) throw error;
@@ -224,7 +229,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
         lat: coords.lat,
         lng: coords.lng,
         placeId: initialRef.current?.placeId,
-        contactName: nameResult.data,
+        contactName: normalizedName,
         contactPhone: normalizedPhone,
         alias: alias.trim() || undefined,
         kind: saveEnabled ? saveKind : undefined,
@@ -316,7 +321,7 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
             </div>
             <div className="mt-4 space-y-3">
               <div>
-                <Label htmlFor="cname">{personLabel}'s name</Label>
+                <Label htmlFor="cname">{personLabel}'s name (optional)</Label>
                 <Input
                   id="cname"
                   value={contactName}
@@ -337,6 +342,11 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
                   disabled={useMyPhone}
                 />
               </div>
+              {mode === "drop" && (
+                <p className="text-xs text-muted-foreground">
+                  We’ll send the receiver a booking confirmation and private live-tracking link at this number.
+                </p>
+              )}
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Checkbox checked={useMyPhone} onCheckedChange={(v) => setUseMyPhone(v === true)} />{" "}
                 Use my mobile number
