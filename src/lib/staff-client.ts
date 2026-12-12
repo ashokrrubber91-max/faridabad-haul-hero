@@ -25,6 +25,20 @@ type AdminStaffAccess = {
   updated_at: string;
 };
 
+type AdminStaffDirectory = {
+  user_id: string;
+  full_name: string;
+  work_email: string;
+  job_title: string;
+  department: string;
+  invitation_status: "invited" | "accepted" | "active" | "revoked";
+  invited_by: string;
+  invited_at: string;
+  accepted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type AdminStaffAccessAudit = {
   id: number;
   actor_id: string | null;
@@ -95,6 +109,7 @@ type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
 type StaffTables = {
   admin_workspace_settings: Table<AdminWorkspaceSettings>;
   admin_staff_access: Table<AdminStaffAccess>;
+  admin_staff_directory: Table<AdminStaffDirectory>;
   admin_staff_access_audit: Table<AdminStaffAccessAudit>;
   staff_shifts: Table<
     StaffShift,
