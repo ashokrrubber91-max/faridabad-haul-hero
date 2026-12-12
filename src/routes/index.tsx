@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Truck, ShieldCheck, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { staffSupabase } from "@/lib/staff-client";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
 
 export const Route = createFileRoute("/")({
@@ -34,9 +35,37 @@ function Index() {
 
   useEffect(() => {
     if (loading || !user) return;
-    if (role === "admin") navigate({ to: "/admin", replace: true });
-    else if (role === "driver") navigate({ to: "/driver", replace: true });
-    else navigate({ to: "/customer", replace: true });
+    if (role === "admin") {
+      navigate({ to: "/admin", replace: true });
+      return;
+    }
+    let cancelled = false;
+    const routeUser = async () => {
+      const permissions = [
+        "dashboard.view", "bookings.view", "bookings.manage", "drivers.view",
+        "drivers.manage", "customers.view", "customers.manage", "kyc.review",
+        "legal.manage", "business.manage", "finance.view", "payouts.manage",
+        "fares.manage", "incentives.manage", "coupons.manage", "broadcast.send",
+        "support.manage", "sms.view", "disputes.manage", "audit.view", "hr.view", "hr.manage",
+      ];
+      const results = await Promise.all(
+        permissions.map((permission) =>
+          staffSupabase.rpc("has_admin_permission", { _permission: permission }),
+        ),
+      );
+      if (cancelled) return;
+      if (results.some((result) => result.data === true)) {
+        navigate({ to: "/team", replace: true });
+      } else if (role === "driver") {
+        navigate({ to: "/driver", replace: true });
+      } else {
+        navigate({ to: "/customer", replace: true });
+      }
+    };
+    void routeUser();
+    return () => {
+      cancelled = true;
+    };
   }, [user, role, loading, navigate]);
 
   return (
