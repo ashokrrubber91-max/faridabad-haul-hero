@@ -65,6 +65,14 @@ type Kyc = {
   has_vehicle_photo: boolean;
   has_insurance: boolean;
   has_puc: boolean;
+  dl_front_url: string | null;
+  dl_back_url: string | null;
+  rc_url: string | null;
+  id_proof_url: string | null;
+  vehicle_photo_url: string | null;
+  insurance_url: string | null;
+  puc_url: string | null;
+  number_plate_url: string | null;
 };
 type Dispute = {
   id: string;
