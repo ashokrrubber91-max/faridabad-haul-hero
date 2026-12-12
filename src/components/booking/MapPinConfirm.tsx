@@ -344,7 +344,11 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
                   inputMode="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder={mode === "pickup" ? "10-digit pickup contact mobile" : "10-digit mobile (optional)"}
+                  placeholder={
+                    mode === "pickup"
+                      ? "10-digit pickup contact mobile"
+                      : "10-digit mobile (optional)"
+                  }
                   maxLength={15}
                   disabled={useMyPhone}
                 />
