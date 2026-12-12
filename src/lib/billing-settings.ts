@@ -135,3 +135,18 @@ export function checkBillingDraft(draft: BillingDraft): BillingCheck {
 export function isTaxProfileComplete(draft: BillingDraft): boolean {
   return checkBillingDraft({ ...draft, document_mode: "tax_invoice" }).ok;
 }
+
+/** Shared live pilot accepts business drafts, not tax activation or settlement bank writes. */
+export function checkPilotBillingDraft(draft: BillingDraft): BillingCheck {
+  if (draft.document_mode !== "receipt_only" || draft.tax_profile_verified)
+    return {
+      ok: false,
+      message: "Tax invoices stay off until owner and CA verification is complete.",
+    };
+  if (draft.bank_name.trim() || draft.bank_account_number.trim() || draft.bank_ifsc.trim())
+    return {
+      ok: false,
+      message: "Settlement bank changes require a separate verified owner review.",
+    };
+  return checkBillingDraft(draft);
+}

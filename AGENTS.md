@@ -40,3 +40,6 @@
 - Booking sender/receiver contacts are validated by `bookingPlaceSchema` in `src/lib/booking-input.ts`, which reuses the shared name and mobile rules. Why: the same check runs in the form and in the server validator, so a tampered client cannot store an unreachable number.
 
 - Use the shared backend-availability classifier for optional not-yet-installed capabilities; permission and network errors must remain errors, so source-only pilot screens cannot pretend a missing service works.
+
+- Billing draft validation is shared in `src/lib/billing-settings.ts`; the live pilot guard rejects tax activation and bank writes while isolated fixtures test invoice output, because shared records must never carry sample tax or settlement facts.
+- The billing/support browser runner intercepts every data and server request and mounts real screens in a temporary harness; it must never create auth sessions or send requests to the real backend, because preview and production share one database.

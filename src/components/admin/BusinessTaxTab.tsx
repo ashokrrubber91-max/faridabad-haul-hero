@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Lock, ReceiptText, Save, ShieldCheck, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -10,9 +10,8 @@ import { isBackendFeatureMissing } from "@/lib/backend-availability";
 import { friendlyError, toastError } from "@/lib/errors";
 import {
   type BillingDraft,
-  checkBillingDraft,
+  checkPilotBillingDraft,
   emptyBillingDraft as emptyDraft,
-  isTaxProfileComplete,
 } from "@/lib/billing-settings";
 
 const fields: Array<{ key: keyof BillingDraft; label: string; hint?: string }> = [
@@ -81,13 +80,11 @@ export function BusinessTaxTab() {
     };
   }, [reloadKey]);
 
-  const taxProfileComplete = useMemo(() => isTaxProfileComplete(draft), [draft]);
-
   const setField = (key: keyof BillingDraft, value: string | boolean) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
   const save = async () => {
-    const checked = checkBillingDraft(draft);
+    const checked = checkPilotBillingDraft(draft);
     if (!checked.ok) {
       toast.error(checked.message);
       return;
@@ -154,9 +151,9 @@ export function BusinessTaxTab() {
           <div>
             <h3 className="font-semibold text-secondary">Customer document setting</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Choose exactly one document mode. The safe default is payment receipt only. Do not
-              switch to tax invoices until the GST certificate is received and a CA verifies the tax
-              details.
+              Business details can be saved as drafts. Tax invoices stay off until the owner and a
+              chartered accountant verify the registration and tax treatment, and invoice issuing is
+              approved.
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="flex cursor-pointer items-start gap-2 rounded-md border bg-background p-3">
@@ -179,7 +176,7 @@ export function BusinessTaxTab() {
                   type="radio"
                   name="document-mode"
                   checked={draft.document_mode === "tax_invoice"}
-                  disabled={locked || !taxProfileComplete}
+                  disabled
                   onChange={() => setField("document_mode", "tax_invoice")}
                 />
                 <span>
@@ -211,7 +208,7 @@ export function BusinessTaxTab() {
                 id={field.key}
                 value={String(draft[field.key])}
                 onChange={(event) => setField(field.key, event.target.value)}
-                disabled={locked}
+                disabled={locked || field.key.startsWith("bank_")}
                 autoComplete="off"
               />
               {field.hint && <p className="mt-1 text-xs text-muted-foreground">{field.hint}</p>}
@@ -223,7 +220,7 @@ export function BusinessTaxTab() {
             type="checkbox"
             checked={draft.tax_profile_verified}
             onChange={(event) => setField("tax_profile_verified", event.target.checked)}
-            disabled={locked}
+            disabled
           />
           I confirm the GST certificate details are genuine and the SAC/rate/inter-state treatment
           has been checked with a chartered accountant.
@@ -243,8 +240,8 @@ export function BusinessTaxTab() {
           tax invoice claim is shown.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Bank details are stored for admin reference only and are never printed on customer
-          receipts.
+          Settlement bank details cannot be changed here. They require a separate verified owner
+          review and are never printed on customer receipts.
         </p>
       </section>
       <Button onClick={() => void save()} disabled={locked || !!loadError}>
@@ -252,8 +249,8 @@ export function BusinessTaxTab() {
       </Button>
       <p className="text-xs text-muted-foreground">
         <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />
-        Receipt-only is selected by default. A tax invoice cannot be selected until the verified
-        profile is complete.
+        Receipt-only stays active during the pilot. Dummy GST details are for isolated tests only,
+        never for this shared business record.
       </p>
     </div>
   );

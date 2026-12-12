@@ -1,5 +1,13 @@
 # MiniPort roadmap
 
+## Billing and support verification — 11–12 December 2026
+
+- [x] Isolated real-screen checks: sample tax invoice/receipt, settings save/readback, customer message, callback, admin reply/status and accurate mobile; no production writes.
+- [x] Fixed invoice prefix/paise rounding, billing field validation, profile-phone hydration and admin support identity display.
+- [ ] Owner approved installing support and billing storage on the shared backend; perform bounded preflight, keep dummy GST local and tax invoicing disabled.
+- [ ] Verify installed schema/access rules and record remaining real-session and notification blockers.
+
+
 ## Launch audit — 9–10 December 2026
 
 - [x] Audited customer, driver and admin source, live schema/aggregate state and signed-out desktop/mobile screens; report in `docs/launch-audit.md`. No live writes or deployments.

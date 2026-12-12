@@ -134,6 +134,13 @@
       "when": 1796470000000,
       "tag": "0018_human_support_and_grievance",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797089336398,
+      "tag": "0019_install_safe_billing_and_support_access",
+      "breakpoints": true
     }
   ]
 }

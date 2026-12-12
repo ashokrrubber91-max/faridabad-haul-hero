@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { buildInvoiceHtml, invoiceNumber, taxBreakdown } from "../src/lib/invoice";
 import {
   checkBillingDraft,
+  checkPilotBillingDraft,
   emptyBillingDraft,
   isTaxProfileComplete,
 } from "../src/lib/billing-settings";
@@ -148,5 +149,36 @@ describe("business details form", () => {
       "Bank account number must be 8–18 digits.",
     );
     expect(message({ bank_ifsc: "SBIN1001234" })).toBe("Enter a valid IFSC code.");
+  });
+});
+
+describe("shared pilot billing safety", () => {
+  test("business drafts can save without enabling GST or writing bank details", () => {
+    const r = checkPilotBillingDraft({
+      ...emptyBillingDraft,
+      legal_name: "Draft Business",
+      gstin: "06AAACM1234A1ZC",
+    });
+    expect(r.ok).toBe(true);
+    expect(r.payload.document_mode).toBe("receipt_only");
+    expect(r.payload.tax_profile_verified).toBe(false);
+    expect(r.payload.bank_account_number).toBeNull();
+  });
+  test("tax activation remains blocked even with complete sample details", () => {
+    expect(checkPilotBillingDraft({ ...dummyDraft, document_mode: "tax_invoice" }).ok).toBe(false);
+    expect(checkPilotBillingDraft({ ...emptyBillingDraft, tax_profile_verified: true }).ok).toBe(
+      false,
+    );
+  });
+  test("ordinary admins cannot save settlement bank details", () => {
+    expect(
+      checkPilotBillingDraft({ ...emptyBillingDraft, bank_account_number: "123456789012" }).ok,
+    ).toBe(false);
+    expect(checkPilotBillingDraft({ ...emptyBillingDraft, bank_name: "Sample Bank" }).ok).toBe(
+      false,
+    );
+    expect(checkPilotBillingDraft({ ...emptyBillingDraft, bank_ifsc: "SBIN0001234" }).ok).toBe(
+      false,
+    );
   });
 });

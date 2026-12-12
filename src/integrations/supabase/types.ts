@@ -557,6 +557,61 @@ export type Database = {
         }
         Relationships: []
       }
+      business_billing_settings: {
+        Row: {
+          bank_account_number: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
+          document_mode: string
+          gstin: string | null
+          id: boolean
+          invoice_prefix: string | null
+          legal_name: string | null
+          rate_percent: number | null
+          registered_address: string | null
+          sac: string | null
+          state_code: string | null
+          tax_profile_verified: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          document_mode?: string
+          gstin?: string | null
+          id?: boolean
+          invoice_prefix?: string | null
+          legal_name?: string | null
+          rate_percent?: number | null
+          registered_address?: string | null
+          sac?: string | null
+          state_code?: string | null
+          tax_profile_verified?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          document_mode?: string
+          gstin?: string | null
+          id?: boolean
+          invoice_prefix?: string | null
+          legal_name?: string | null
+          rate_percent?: number | null
+          registered_address?: string | null
+          sac?: string | null
+          state_code?: string | null
+          tax_profile_verified?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       coupon_redemptions: {
         Row: {
           booking_id: string
@@ -1572,6 +1627,164 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_callback_requests: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          issue_summary: string
+          phone_number: string
+          requester_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          issue_summary: string
+          phone_number: string
+          requester_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          issue_summary?: string
+          phone_number?: string
+          requester_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_callback_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_contact_settings: {
+        Row: {
+          customer_support_email: string | null
+          customer_support_name: string | null
+          customer_support_phone: string | null
+          grievance_officer_designation: string | null
+          grievance_officer_email: string | null
+          grievance_officer_name: string | null
+          grievance_officer_phone: string | null
+          id: boolean
+          is_published: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          customer_support_email?: string | null
+          customer_support_name?: string | null
+          customer_support_phone?: string | null
+          grievance_officer_designation?: string | null
+          grievance_officer_email?: string | null
+          grievance_officer_name?: string | null
+          grievance_officer_phone?: string | null
+          id?: boolean
+          is_published?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          customer_support_email?: string | null
+          customer_support_name?: string | null
+          customer_support_phone?: string | null
+          grievance_officer_designation?: string | null
+          grievance_officer_email?: string | null
+          grievance_officer_name?: string | null
+          grievance_officer_phone?: string | null
+          id?: boolean
+          is_published?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      support_conversations: {
+        Row: {
+          assigned_admin_id: string | null
+          created_at: string
+          id: string
+          last_message_at: string
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+          user_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_admin_id?: string | null
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id: string
+          user_role: string
+        }
+        Update: {
+          assigned_admin_id?: string | null
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+          user_role?: string
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+          sender_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
             referencedColumns: ["id"]
           },
         ]
@@ -2919,6 +3132,20 @@ export type Database = {
       get_open_driver_bookings: {
         Args: Record<PropertyKey, never>
         Returns: Json[]
+      }
+      get_public_tax_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          document_mode: string
+          gstin: string
+          invoice_prefix: string
+          legal_name: string
+          rate_percent: number
+          registered_address: string
+          sac: string
+          state_code: string
+          tax_profile_verified: boolean
+        }[]
       }
       has_role: {
         Args: {
