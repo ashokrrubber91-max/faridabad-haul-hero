@@ -198,7 +198,7 @@ export function StaffModulesTab({ permissions }: Props) {
   const [driverActionId, setDriverActionId] = useState<string | null>(null);
   const [driverSelections, setDriverSelections] = useState<Record<string, string>>({});
 
-  const can = (key: string) => permissions.includes(key);
+  const can = useCallback((key: string) => permissions.includes(key), [permissions]);
   const load = useCallback(async () => {
     setLoading(true);
     const errors: string[] = [];
@@ -334,7 +334,7 @@ export function StaffModulesTab({ permissions }: Props) {
     }
     if (errors.length) toast.error("Some assigned modules could not load: " + errors[0]);
     setLoading(false);
-  }, [permissions]);
+  }, [can]);
 
   useEffect(() => {
     void load();
