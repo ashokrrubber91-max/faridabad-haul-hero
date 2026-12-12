@@ -193,6 +193,10 @@ export function StaffModulesTab({ permissions }: Props) {
   const [broadcastBusy, setBroadcastBusy] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
   const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
+  const [driverActionId, setDriverActionId] = useState<string | null>(null);
+  const [driverSelections, setDriverSelections] = useState<Record<string, string>>({});
 
   const can = (key: string) => permissions.includes(key);
   const load = useCallback(async () => {
@@ -215,7 +219,7 @@ export function StaffModulesTab({ permissions }: Props) {
       if (error) errors.push(error.message);
       setBookings((data ?? []) as Booking[]);
     }
-    if (can("drivers.view") || can("drivers.manage") || can("kyc.review")) {
+    if (can("drivers.view") || can("drivers.manage") || can("kyc.review") || can("bookings.manage")) {
       const { data, error } = await staffSupabase
         .from("team_driver_directory")
         .select("*")
@@ -357,6 +361,50 @@ export function StaffModulesTab({ permissions }: Props) {
     await load();
   };
 
+  const reviewKyc = async (item: Kyc, decision: "approved" | "rejected") => {
+    const reason = (reviewReasons[item.driver_id] ?? "").trim();
+    if (decision === "rejected" && reason.length < 4) return toast.error("Add a rejection reason the driver can act on.");
+    setReviewingId(item.driver_id);
+    const { error } = await staffSupabase.rpc("staff_review_driver_kyc", {
+      _driver_id: item.driver_id, _decision: decision, _reason: reason || null,
+    });
+    setReviewingId(null);
+    if (error) return toast.error("KYC decision was not saved: " + error.message);
+    toast.success(decision === "approved" ? "Driver KYC approved." : "Driver KYC rejected.");
+    await load();
+  };
+
+  const openKycDocument = async (path: string) => {
+    const { data, error } = await staffSupabase.storage.from("driver-kyc").createSignedUrl(path, 300);
+    if (error || !data?.signedUrl) return toast.error("Could not open the private KYC document.");
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const toggleDriverAvailability = async (item: Driver) => {
+    setDriverActionId(item.id);
+    const { error } = await staffSupabase.rpc("staff_set_driver_online", {
+      _driver_id: item.id, _is_online: !item.is_online,
+    });
+    setDriverActionId(null);
+    if (error) return toast.error("Driver status was not changed: " + error.message);
+    toast.success(item.is_online ? "Driver set offline." : "Driver set online.");
+    await load();
+  };
+
+  const assignDriver = async (item: Booking) => {
+    const driverId = driverSelections[item.id];
+    if (!driverId) return toast.error("Choose an eligible driver first.");
+    setDriverActionId(item.id);
+    const { error } = await staffSupabase.rpc("staff_assign_driver", {
+      _booking_id: item.id, _driver_id: driverId,
+    });
+    setDriverActionId(null);
+    if (error) return toast.error("Driver was not assigned: " + error.message);
+    toast.success("Driver assigned to booking.");
+    setDriverSelections((current) => ({ ...current, [item.id]: "" }));
+    await load();
+  };
+
   const resolveDispute = async (item: Dispute) => {
     const note = (resolutionNotes[item.id] ?? "").trim();
     if (note.length < 2) return toast.error("Add a resolution note before closing this issue.");
@@ -435,6 +483,23 @@ export function StaffModulesTab({ permissions }: Props) {
                   {item.vehicle_type} · {item.distance_km} km · ₹{item.fare} · {item.service_zone}
                 </p>
                 <p className="text-xs text-muted-foreground">{dateTime(item.created_at)}</p>
+                {can("bookings.manage") && item.status === "pending" && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <select
+                      className="h-9 min-w-[190px] rounded-md border bg-background px-2 text-sm"
+                      value={driverSelections[item.id] ?? ""}
+                      onChange={(event) => setDriverSelections((current) => ({ ...current, [item.id]: event.target.value }))}
+                    >
+                      <option value="">Select eligible driver</option>
+                      {drivers.filter((driver) => driver.is_online && driver.kyc_status === "approved" && driver.service_zone === item.service_zone).map((driver) => (
+                        <option key={driver.id} value={driver.id}>{driver.name} · {driver.vehicle_number || driver.vehicle_type || "Driver"}</option>
+                      ))}
+                    </select>
+                    <Button size="sm" disabled={driverActionId === item.id || !driverSelections[item.id]} onClick={() => void assignDriver(item)}>
+                      {driverActionId === item.id ? "Assigning…" : "Assign driver"}
+                    </Button>
+                  </div>
+                )}
               </div>
             ))
           ) : (
@@ -458,11 +523,14 @@ export function StaffModulesTab({ permissions }: Props) {
                     {item.phone_last4}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <Badge variant={item.is_online ? "default" : "secondary"}>
-                    {item.is_online ? "Online" : "Offline"}
-                  </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={item.is_online ? "default" : "secondary"}>{item.is_online ? "Online" : "Offline"}</Badge>
                   <Badge variant="outline">{item.kyc_status}</Badge>
+                  {can("drivers.manage") && (
+                    <Button size="sm" variant="outline" disabled={driverActionId === item.id || (!item.is_online && item.kyc_status !== "approved")} onClick={() => void toggleDriverAvailability(item)}>
+                      {driverActionId === item.id ? "Saving…" : item.is_online ? "Set offline" : "Set online"}
+                    </Button>
+                  )}
                 </div>
               </div>
             ))
@@ -507,14 +575,22 @@ export function StaffModulesTab({ permissions }: Props) {
                 <p className="text-xs text-muted-foreground">
                   {item.vehicle_number} · {item.city} · {dateTime(item.submitted_at)}
                 </p>
-                <p className="mt-1 text-xs">
-                  Documents: DL front {item.has_dl_front ? "✓" : "—"} · DL back{" "}
-                  {item.has_dl_back ? "✓" : "—"} · RC {item.has_rc ? "✓" : "—"} · ID{" "}
-                  {item.has_id_proof ? "✓" : "—"} · Vehicle {item.has_vehicle_photo ? "✓" : "—"} ·
-                  Insurance {item.has_insurance ? "✓" : "—"} · PUC {item.has_puc ? "✓" : "—"}
-                </p>
-                {item.rejection_reason && (
-                  <p className="text-xs text-destructive">{item.rejection_reason}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {([
+                    ["dl_front_url", "DL front"], ["dl_back_url", "DL back"], ["rc_url", "RC"],
+                    ["id_proof_url", "ID proof"], ["vehicle_photo_url", "Vehicle photo"],
+                    ["number_plate_url", "Number plate"], ["insurance_url", "Insurance"], ["puc_url", "PUC"],
+                  ] as const).filter(([key]) => item[key]).map(([key, label]) => (
+                    <Button key={key} size="sm" variant="outline" onClick={() => void openKycDocument(item[key] ?? "")}>{label}</Button>
+                  ))}
+                </div>
+                {item.rejection_reason && <p className="text-xs text-destructive">{item.rejection_reason}</p>}
+                {item.status !== "approved" && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Input className="min-w-[190px] flex-1" placeholder="Rejection reason (required to reject)" value={reviewReasons[item.driver_id] ?? ""} onChange={(event) => setReviewReasons((current) => ({ ...current, [item.driver_id]: event.target.value }))} maxLength={500} />
+                    <Button size="sm" disabled={reviewingId === item.driver_id} onClick={() => void reviewKyc(item, "approved")}>{reviewingId === item.driver_id ? "Saving…" : "Approve"}</Button>
+                    <Button size="sm" variant="destructive" disabled={reviewingId === item.driver_id} onClick={() => void reviewKyc(item, "rejected")}>Reject</Button>
+                  </div>
                 )}
               </div>
             ))
