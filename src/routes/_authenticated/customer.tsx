@@ -55,6 +55,7 @@ import { createTripOrder, confirmTripPayment } from "@/lib/payments.functions";
 import { notifyDriversOfNewBooking } from "@/lib/push.functions";
 import { openRazorpayCheckout } from "@/lib/razorpay-checkout";
 import { computeRoadRoute, createBooking } from "@/lib/routing.functions";
+import { notifyBookingRecipient } from "@/lib/share.functions";
 import { MINIPORT_TEST_MODE } from "@/lib/testing";
 import { repeatBookingLocation } from "@/lib/rebooking";
 import { DriverNotes } from "@/components/booking/DriverNotes";
@@ -464,6 +465,30 @@ function CustomerPage() {
           });
           throw paymentError;
         }
+      }
+
+      // Notify the drop contact after payment has succeeded (or COD is selected).
+      // SMS failure never cancels or blocks the customer's booking.
+      try {
+        const recipientNotice = await notifyBookingRecipient({ data: { bookingId: booking.id } });
+        if (recipientNotice.status === "sent") {
+          toast.success("Receiver notified", {
+            description: "The drop contact received the booking and live-tracking link.",
+          });
+        } else if (recipientNotice.status === "not_configured") {
+          toast.warning("Receiver SMS is not configured", {
+            description: recipientNotice.reason ?? "Set APP_URL and Twilio SMS credentials on the server.",
+          });
+        } else if (recipientNotice.status === "failed") {
+          toast.warning("Receiver SMS could not be sent", {
+            description: "Your booking is safe. The team can review the SMS delivery log.",
+          });
+        }
+      } catch (noticeError) {
+        console.error("[MiniPort] Receiver notification failed", noticeError);
+        toast.warning("Receiver notification could not be sent", {
+          description: "Your booking is safe. Please contact support if the receiver needs the link.",
+        });
       }
 
       // Ring every online, verified driver. Never let a push failure break booking.
