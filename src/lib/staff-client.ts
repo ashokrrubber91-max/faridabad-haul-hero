@@ -31,6 +31,7 @@ type AdminStaffDirectory = {
   work_email: string;
   job_title: string;
   department: string;
+  role_key: "operations" | "support" | "finance" | "compliance" | "marketing" | "hr" | "viewer" | "custom";
   invitation_status: "invited" | "accepted" | "active" | "revoked";
   invited_by: string;
   invited_at: string;
