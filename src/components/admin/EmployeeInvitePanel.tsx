@@ -125,7 +125,6 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
         permission_keys: permissions,
         expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
         notes: notes.trim(),
-        redirect_to: window.location.origin,
       },
     });
     setBusy(false);
