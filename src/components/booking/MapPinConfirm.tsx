@@ -197,11 +197,12 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
       toast.error(`${who}'s name: ${firstIssue(nameResult)}`);
       return;
     }
-    const normalizedName = contactName.trim()
-      ? nameResult.data
-      : mode === "pickup"
-        ? "Sender"
-        : "Receiver";
+    const normalizedName =
+      contactName.trim() && nameResult.success
+        ? nameResult.data
+        : mode === "pickup"
+          ? "Sender"
+          : "Receiver";
     const normalizedPhone = normalizeIndianMobile(contactPhone);
     if (!normalizedPhone) {
       toast.error(`Enter the ${who}'s valid 10-digit mobile number`);
