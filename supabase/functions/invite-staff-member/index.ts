@@ -78,6 +78,7 @@ Deno.serve(async (req: Request) => {
   const fullName = cleanText(body.full_name, 120);
   const email = cleanText(body.email, 254).toLowerCase();
   const jobTitle = cleanText(body.job_title, 100);
+  const roleKey = cleanText(body.role_key, 20);
   const department = cleanText(body.department, 80);
   const notes = cleanText(body.notes, 200);
   const permissions = Array.isArray(body.permission_keys)
@@ -166,6 +167,7 @@ Deno.serve(async (req: Request) => {
     work_email: email,
     job_title: jobTitle,
     department,
+    role_key: roleKey,
     invitation_status: "invited",
     invited_by: actor.id,
   });
