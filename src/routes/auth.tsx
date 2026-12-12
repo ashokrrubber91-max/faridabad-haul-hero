@@ -15,7 +15,6 @@ import { lovable } from "@/integrations/lovable/index";
 import {
   isValidIndianMobile,
   normalisePhone,
-  PHONE_ERROR,
   phoneToEmail,
   useAuth,
 } from "@/hooks/useAuth";
