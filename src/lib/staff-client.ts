@@ -172,17 +172,21 @@ type StaffFunctions = {
   };
   staff_clock_in: { Args: Record<string, never>; Returns: string };
   staff_clock_out: { Args: Record<string, never>; Returns: boolean };
+  staff_review_driver_kyc: {
+    Args: { _driver_id: string; _decision: Database["public"]["Enums"]["kyc_status"]; _reason?: string | null };
+    Returns: import("@/integrations/supabase/types").Json;
+  };
   staff_resolve_trip_issue: {
     Args: { _issue_id: string; _resolution_note: string };
     Returns: Database["public"]["Tables"]["trip_issues"]["Row"];
   };
   staff_assign_driver: {
     Args: { _booking_id: string; _driver_id: string };
-    Returns: Database["public"]["Tables"]["bookings"]["Row"];
+    Returns: import("@/integrations/supabase/types").Json;
   };
   staff_set_driver_online: {
     Args: { _driver_id: string; _is_online: boolean };
-    Returns: Database["public"]["Tables"]["profiles"]["Row"];
+    Returns: import("@/integrations/supabase/types").Json;
   };
   staff_send_broadcast: {
     Args: { _audience: string; _title: string; _body: string; _idempotency_key?: string | null };
