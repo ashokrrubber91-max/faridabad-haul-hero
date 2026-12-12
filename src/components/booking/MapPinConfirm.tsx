@@ -346,7 +346,8 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
               {mode === "drop" && (
                 <p className="text-xs text-muted-foreground">
                   We’ll send the receiver a booking confirmation and private live-tracking link at
-                  this number.
+                  this number. By confirming this drop contact, you confirm you’re allowed to share
+                  their number for this delivery update.
                 </p>
               )}
               <label className="flex items-center gap-2 text-sm text-muted-foreground">
