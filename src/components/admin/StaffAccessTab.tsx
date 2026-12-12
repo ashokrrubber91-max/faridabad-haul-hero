@@ -84,6 +84,7 @@ const presets: Record<string, string[]> = {
   ],
   finance: ["dashboard.view", "finance.view", "payouts.manage"],
   compliance: ["dashboard.view", "kyc.review", "legal.manage"],
+  business: ["dashboard.view", "business.manage", "legal.manage"],
   marketing: [
     "dashboard.view",
     "fares.manage",
@@ -368,6 +369,7 @@ export function StaffAccessTab() {
               <option value="support">Customer support</option>
               <option value="finance">Finance & payouts</option>
               <option value="compliance">KYC & compliance</option>
+              <option value="business">Business & tax administrator</option>
               <option value="marketing">Marketing & growth</option>
               <option value="viewer">Read-only viewer</option>
               <option value="hr">HR & employee manager</option>
