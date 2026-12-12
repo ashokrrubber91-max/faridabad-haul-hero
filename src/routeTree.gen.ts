@@ -166,6 +166,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/team': typeof TeamRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -189,6 +190,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/admin': typeof AdminRoute
+  '/team': typeof TeamRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
