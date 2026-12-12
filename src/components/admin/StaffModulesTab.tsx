@@ -215,6 +215,11 @@ export function StaffModulesTab({ permissions }: Props) {
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [driverActionId, setDriverActionId] = useState<string | null>(null);
   const [driverSelections, setDriverSelections] = useState<Record<string, string>>({});
+  const [payoutUtrs, setPayoutUtrs] = useState<Record<string, string>>({});
+  const [payoutReasons, setPayoutReasons] = useState<Record<string, string>>({});
+  const [payoutTransferConfirmed, setPayoutTransferConfirmed] = useState<Record<string, boolean>>({});
+  const [payoutActionId, setPayoutActionId] = useState<string | null>(null);
+  const [fareDrafts, setFareDrafts] = useState<Record<string, { base_fare: string; per_km_fare: string; overtime_rate_per_min: string }>>({});
 
   const can = useCallback((key: string) => permissions.includes(key), [permissions]);
   const load = useCallback(async () => {
