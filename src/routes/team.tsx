@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, LogOut, ShieldCheck, UserRound, Users, Headphones, FileText } from "lucide-react";
@@ -79,6 +82,9 @@ function TeamWorkspace() {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("self");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +127,28 @@ function TeamWorkspace() {
   const signOut = async () => {
     await supabase.auth.signOut();
     window.location.assign("/");
+  };
+
+  const updatePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error("Password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("The passwords do not match.");
+      return;
+    }
+    setPasswordBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setPasswordBusy(false);
+    if (error) {
+      toast.error("Could not update password: " + error.message);
+      return;
+    }
+    setNewPassword("");
+    setConfirmPassword("");
+    toast.success("Your employee password has been set.");
   };
 
   if (loading) {
@@ -172,6 +200,30 @@ function TeamWorkspace() {
               </Badge>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Account security</CardTitle>
+          <CardDescription>Set or change the password for your invited company email account.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={(event) => void updatePassword(event)} className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="team-new-password">New password</Label>
+              <Input id="team-new-password" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="team-confirm-password">Confirm password</Label>
+              <Input id="team-confirm-password" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+            </div>
+            <div className="sm:col-span-2">
+              <Button type="submit" disabled={passwordBusy || !newPassword || !confirmPassword}>
+                {passwordBusy ? "Updating…" : "Set employee password"}
+              </Button>
+            </div>
+          </form>
         </CardContent>
       </Card>
 
