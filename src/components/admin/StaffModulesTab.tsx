@@ -210,141 +210,29 @@ export function StaffModulesTab({ permissions }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     const errors: string[] = [];
-    if (can("dashboard.view")) {
-      const { data, error } = await staffSupabase
-        .from("team_dashboard_metrics")
-        .select("*")
-        .maybeSingle();
-      if (error) errors.push(error.message);
-      setDashboard((data as Dashboard | null) ?? null);
-    }
-    if (can("bookings.view") || can("bookings.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_booking_overview")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) errors.push(error.message);
-      setBookings((data ?? []) as Booking[]);
-    }
-    if (
-      can("drivers.view") ||
-      can("drivers.manage") ||
-      can("kyc.review") ||
-      can("bookings.manage")
-    ) {
-      const { data, error } = await staffSupabase
-        .from("team_driver_directory")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setDrivers((data ?? []) as Driver[]);
-    }
-    if (can("customers.view") || can("customers.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_customer_directory")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setCustomers((data ?? []) as Customer[]);
-    }
-    if (can("kyc.review")) {
-      const { data, error } = await staffSupabase
-        .from("team_kyc_queue")
-        .select("*")
-        .order("submitted_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setKyc((data ?? []) as Kyc[]);
-    }
-    if (can("disputes.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_dispute_queue")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setDisputes((data ?? []) as Dispute[]);
-    }
-    if (can("sms.view")) {
-      const { data, error } = await staffSupabase
-        .from("team_sms_delivery")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setSms((data ?? []) as Sms[]);
-    }
-    if (can("finance.view")) {
-      const { data, error } = await staffSupabase
-        .from("team_finance_daily")
-        .select("*")
-        .order("business_date", { ascending: false })
-        .limit(60);
-      if (error) errors.push(error.message);
-      setFinance((data ?? []) as Finance[]);
-    }
-    if (can("payouts.manage") || can("finance.view")) {
-      const { data, error } = await staffSupabase
-        .from("team_payout_queue")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setPayouts((data ?? []) as Payout[]);
-    }
-    if (can("broadcast.send")) {
-      const { data, error } = await staffSupabase
-        .from("team_broadcast_history")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) errors.push(error.message);
-      setBroadcasts((data ?? []) as Broadcast[]);
-    }
-    if (can("business.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_business_profile")
-        .select("*")
-        .maybeSingle();
-      if (error) errors.push(error.message);
-      setBusiness((data as Business | null) ?? null);
-    }
-    if (can("fares.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_vehicle_fares")
-        .select("*")
-        .order("sort_order");
-      if (error) errors.push(error.message);
-      setFares((data ?? []) as VehicleFare[]);
-    }
-    if (can("incentives.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_incentive_tiers")
-        .select("*")
-        .order("rides_required");
-      if (error) errors.push(error.message);
-      setIncentives((data ?? []) as Incentive[]);
-    }
-    if (can("coupons.manage")) {
-      const { data, error } = await staffSupabase
-        .from("team_coupon_list")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) errors.push(error.message);
-      setCoupons((data ?? []) as Coupon[]);
-    }
-    if (can("audit.view")) {
-      const { data, error } = await staffSupabase
-        .from("team_staff_audit")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) errors.push(error.message);
-      setAudit((data ?? []) as Audit[]);
-    }
+    const readModule = async <T,>(module: string): Promise<T | null> => {
+      const { data, error } = await staffSupabase.rpc("get_team_module_data", { _module: module });
+      if (error) {
+        errors.push(error.message);
+        return null;
+      }
+      return data as unknown as T;
+    };
+    if (can("dashboard.view")) setDashboard(await readModule<Dashboard>("dashboard"));
+    if (can("bookings.view") || can("bookings.manage")) setBookings((await readModule<Booking[]>("bookings")) ?? []);
+    if (can("drivers.view") || can("drivers.manage") || can("kyc.review") || can("bookings.manage")) setDrivers((await readModule<Driver[]>("drivers")) ?? []);
+    if (can("customers.view") || can("customers.manage")) setCustomers((await readModule<Customer[]>("customers")) ?? []);
+    if (can("kyc.review")) setKyc((await readModule<Kyc[]>("kyc")) ?? []);
+    if (can("disputes.manage")) setDisputes((await readModule<Dispute[]>("disputes")) ?? []);
+    if (can("sms.view")) setSms((await readModule<Sms[]>("sms")) ?? []);
+    if (can("finance.view")) setFinance((await readModule<Finance[]>("finance")) ?? []);
+    if (can("payouts.manage") || can("finance.view")) setPayouts((await readModule<Payout[]>("payouts")) ?? []);
+    if (can("broadcast.send")) setBroadcasts((await readModule<Broadcast[]>("broadcasts")) ?? []);
+    if (can("business.manage")) setBusiness(await readModule<Business>("business"));
+    if (can("fares.manage")) setFares((await readModule<VehicleFare[]>("fares")) ?? []);
+    if (can("incentives.manage")) setIncentives((await readModule<Incentive[]>("incentives")) ?? []);
+    if (can("coupons.manage")) setCoupons((await readModule<Coupon[]>("coupons")) ?? []);
+    if (can("audit.view")) setAudit((await readModule<Audit[]>("audit")) ?? []);
     if (errors.length) toast.error("Some assigned modules could not load: " + errors[0]);
     setLoading(false);
   }, [can]);
