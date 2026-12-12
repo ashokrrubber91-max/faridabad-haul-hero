@@ -254,8 +254,13 @@ function TeamWorkspace() {
           <TabsTrigger value="self">
             <UserRound className="mr-1.5 h-4 w-4" /> My Work
           </TabsTrigger>
-          {permissions.some((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission)) && (
-            <TabsTrigger value="modules"><ShieldCheck className="mr-1.5 h-4 w-4" /> Work Modules</TabsTrigger>
+          {permissions.some(
+            (permission) =>
+              !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission),
+          ) && (
+            <TabsTrigger value="modules">
+              <ShieldCheck className="mr-1.5 h-4 w-4" /> Work Modules
+            </TabsTrigger>
           )}
           {(can("hr.view") || can("hr.manage")) && (
             <TabsTrigger value="hr">
@@ -276,8 +281,13 @@ function TeamWorkspace() {
         <TabsContent value="self">
           <StaffSelfServiceTab />
         </TabsContent>
-        {permissions.some((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission)) && (
-          <TabsContent value="modules"><StaffModulesTab permissions={permissions} /></TabsContent>
+        {permissions.some(
+          (permission) =>
+            !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission),
+        ) && (
+          <TabsContent value="modules">
+            <StaffModulesTab permissions={permissions} />
+          </TabsContent>
         )}
         {(can("hr.view") || can("hr.manage")) && (
           <TabsContent value="hr">
@@ -295,7 +305,6 @@ function TeamWorkspace() {
           </TabsContent>
         )}
       </Tabs>
-
     </main>
   );
 }
