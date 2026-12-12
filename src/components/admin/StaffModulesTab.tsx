@@ -1007,7 +1007,7 @@ export function StaffModulesTab({ permissions }: Props) {
       {can("fares.manage") &&
         section(
           "Vehicle fares",
-          "Current fare configuration. Editing is not exposed here until a guarded fare-change workflow is connected.",
+          "Edit base, per-kilometre and overtime rates. Changes are validated and written to the employee audit trail.",
           fares.length ? (
             fares.map((item) => (
               <div
@@ -1036,7 +1036,7 @@ export function StaffModulesTab({ permissions }: Props) {
       {can("incentives.manage") &&
         section(
           "Driver incentive tiers",
-          "Current bonus thresholds; changes are not exposed until a guarded incentive-change workflow is connected.",
+          "Enable or disable an existing incentive tier. Every change is audit logged.",
           incentives.length ? (
             incentives.map((item) => (
               <div
@@ -1060,7 +1060,7 @@ export function StaffModulesTab({ permissions }: Props) {
       {can("coupons.manage") &&
         section(
           "Coupons and promotions",
-          "Current coupon settings. Create/edit actions are not exposed until validation and audit workflows are connected.",
+          "Enable or disable existing coupon codes. Coupon creation and discount-value editing remain owner-admin tasks.",
           coupons.length ? (
             coupons.map((item) => (
               <div
