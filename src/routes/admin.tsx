@@ -1951,7 +1951,9 @@ function SmsLogsSection({ logs }: { logs: AnyRow[] }) {
                 <Badge variant="outline" className="uppercase">
                   {s.event}
                 </Badge>
-                <span className="capitalize">to {s.recipient === "pickup_contact" ? "pickup contact" : s.recipient}</span>
+                <span className="capitalize">
+                  to {s.recipient === "pickup_contact" ? "pickup contact" : s.recipient}
+                </span>
                 <span>·</span>
                 <span className="font-mono">{s.phone}</span>
                 <span>·</span>
