@@ -53,6 +53,7 @@ const rolePresets: Record<string, string[]> = {
   ],
   finance: ["dashboard.view", "finance.view", "payouts.manage"],
   compliance: ["dashboard.view", "kyc.review", "legal.manage"],
+  business: ["dashboard.view", "business.manage", "legal.manage"],
   marketing: [
     "dashboard.view",
     "fares.manage",
@@ -69,6 +70,7 @@ const roleTitles: Record<string, string> = {
   support: "Customer Support Executive",
   finance: "Finance Manager",
   compliance: "Compliance Manager",
+  business: "Business & Tax Administrator",
   marketing: "Marketing Manager",
   viewer: "Read-only Viewer",
   hr: "HR Manager",
@@ -105,7 +107,9 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
       setDepartment(
         value === "hr"
           ? "Human Resources"
-          : value === "viewer"
+          : value === "business"
+            ? "Business & Compliance"
+            : value === "viewer"
             ? "Administration"
             : (roleTitles[value] ?? "Operations"),
       );
@@ -223,6 +227,7 @@ export function EmployeeInvitePanel({ onInvited }: Props) {
             <option value="support">Customer Support Executive</option>
             <option value="finance">Finance Manager</option>
             <option value="compliance">Compliance Manager</option>
+            <option value="business">Business & Tax Administrator</option>
             <option value="marketing">Marketing Manager</option>
             <option value="hr">HR Manager</option>
             <option value="viewer">Read-only Viewer</option>
