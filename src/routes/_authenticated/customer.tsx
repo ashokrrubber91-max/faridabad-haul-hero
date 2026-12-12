@@ -480,6 +480,10 @@ function CustomerPage() {
             description:
               recipientNotice.reason ?? "Set APP_URL and Twilio SMS credentials on the server.",
           });
+        } else if (recipientNotice.status === "queued") {
+          toast.info("Receiver notification queued", {
+            description: "The tracking link is ready; SMS delivery will be retried.",
+          });
         } else if (recipientNotice.status === "failed") {
           toast.warning("Receiver SMS could not be sent", {
             description: "Your booking is safe. The team can review the SMS delivery log.",
