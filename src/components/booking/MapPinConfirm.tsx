@@ -343,9 +343,9 @@ export function MapPinConfirm({ open, onOpenChange, mode, initial, onConfirm }: 
                   disabled={useMyPhone}
                 />
               </div>
-              {mode === "drop" && (
+              {mode === "pickup" && (
                 <p className="text-xs text-muted-foreground">
-                  We’ll send the receiver a booking confirmation and private live-tracking link at
+                  We’ll send the pickup contact a booking confirmation and private live-tracking link at
                   this number. By confirming this drop contact, you confirm you’re allowed to share
                   their number for this delivery update.
                 </p>
