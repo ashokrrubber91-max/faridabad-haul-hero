@@ -140,7 +140,7 @@ export function StaffAccessTab() {
       staffSupabase
         .from("admin_staff_directory")
         .select(
-          "user_id,full_name,work_email,job_title,department,invitation_status,invited_at,accepted_at",
+          "user_id,full_name,work_email,job_title,department,role_key,invitation_status,invited_at,accepted_at",
         )
         .order("invited_at", { ascending: false }),
     ]);
@@ -434,6 +434,7 @@ export function StaffAccessTab() {
         ) : (
           staff.map((item) => {
             const person = profileMap.get(item.user_id);
+            const directoryPerson = directory.find((entry) => entry.user_id === item.user_id);
             const expired = !!item.expires_at && new Date(item.expires_at) <= new Date();
             return (
               <div
