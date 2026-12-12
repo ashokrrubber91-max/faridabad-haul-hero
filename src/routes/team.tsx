@@ -88,7 +88,9 @@ function TeamWorkspace() {
       const [directoryResult, permissionResults] = await Promise.all([
         staffSupabase
           .from("admin_staff_directory")
-          .select("full_name,work_email,job_title,department,role_key,invitation_status,invited_at,accepted_at")
+          .select(
+            "full_name,work_email,job_title,department,role_key,invitation_status,invited_at,accepted_at",
+          )
           .eq("user_id", user.id)
           .maybeSingle(),
         Promise.all(
@@ -135,7 +137,9 @@ function TeamWorkspace() {
         <div>
           <p className="text-sm font-medium text-muted-foreground">MiniPort company workspace</p>
           <h1 className="font-display text-3xl tracking-wide text-secondary">Team Portal</h1>
-          <p className="text-sm text-muted-foreground">Your work tools are limited to permissions assigned by the company owner.</p>
+          <p className="text-sm text-muted-foreground">
+            Your work tools are limited to permissions assigned by the company owner.
+          </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void signOut()}>
           <LogOut className="mr-2 h-4 w-4" /> Sign out
@@ -145,16 +149,27 @@ function TeamWorkspace() {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>{profile?.full_name || user?.user_metadata?.full_name || "MiniPort employee"}</CardTitle>
-            <Badge variant="secondary"><ShieldCheck className="mr-1 h-3.5 w-3.5" /> Employee access</Badge>
+            <CardTitle>
+              {profile?.full_name || user?.user_metadata?.full_name || "MiniPort employee"}
+            </CardTitle>
+            <Badge variant="secondary">
+              <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Employee access
+            </Badge>
           </div>
-          <CardDescription>{profile?.job_title || "Company team member"} · {profile?.department || "MiniPort"} · {profile?.work_email || user?.email}</CardDescription>
+          <CardDescription>
+            {profile?.job_title || "Company team member"} · {profile?.department || "MiniPort"} ·{" "}
+            {profile?.work_email || user?.email}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-sm text-muted-foreground">Assigned permissions ({permissions.length})</p>
+          <p className="text-sm text-muted-foreground">
+            Assigned permissions ({permissions.length})
+          </p>
           <div className="flex flex-wrap gap-2">
             {permissions.map((permission) => (
-              <Badge key={permission} variant="outline">{permissionLabels[permission] ?? permission}</Badge>
+              <Badge key={permission} variant="outline">
+                {permissionLabels[permission] ?? permission}
+              </Badge>
             ))}
           </div>
         </CardContent>
@@ -162,29 +177,69 @@ function TeamWorkspace() {
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="self"><UserRound className="mr-1.5 h-4 w-4" /> My Work</TabsTrigger>
-          {(can("hr.view") || can("hr.manage")) && <TabsTrigger value="hr"><Users className="mr-1.5 h-4 w-4" /> HR Operations</TabsTrigger>}
-          {can("support.manage") && <TabsTrigger value="support"><Headphones className="mr-1.5 h-4 w-4" /> Support Inbox</TabsTrigger>}
-          {can("legal.manage") && <TabsTrigger value="legal"><FileText className="mr-1.5 h-4 w-4" /> Legal Documents</TabsTrigger>}
+          <TabsTrigger value="self">
+            <UserRound className="mr-1.5 h-4 w-4" /> My Work
+          </TabsTrigger>
+          {(can("hr.view") || can("hr.manage")) && (
+            <TabsTrigger value="hr">
+              <Users className="mr-1.5 h-4 w-4" /> HR Operations
+            </TabsTrigger>
+          )}
+          {can("support.manage") && (
+            <TabsTrigger value="support">
+              <Headphones className="mr-1.5 h-4 w-4" /> Support Inbox
+            </TabsTrigger>
+          )}
+          {can("legal.manage") && (
+            <TabsTrigger value="legal">
+              <FileText className="mr-1.5 h-4 w-4" /> Legal Documents
+            </TabsTrigger>
+          )}
         </TabsList>
-        <TabsContent value="self"><StaffSelfServiceTab /></TabsContent>
-        {(can("hr.view") || can("hr.manage")) && <TabsContent value="hr"><StaffOperationsTab readOnly={!can("hr.manage")} /></TabsContent>}
-        {can("support.manage") && <TabsContent value="support"><SupportGrievanceTab /></TabsContent>}
-        {can("legal.manage") && <TabsContent value="legal"><LegalDocumentsTab /></TabsContent>}
+        <TabsContent value="self">
+          <StaffSelfServiceTab />
+        </TabsContent>
+        {(can("hr.view") || can("hr.manage")) && (
+          <TabsContent value="hr">
+            <StaffOperationsTab readOnly={!can("hr.manage")} />
+          </TabsContent>
+        )}
+        {can("support.manage") && (
+          <TabsContent value="support">
+            <SupportGrievanceTab />
+          </TabsContent>
+        )}
+        {can("legal.manage") && (
+          <TabsContent value="legal">
+            <LegalDocumentsTab />
+          </TabsContent>
+        )}
       </Tabs>
 
-      {permissions.some((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission)) && (
+      {permissions.some(
+        (permission) =>
+          !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission),
+      ) && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Additional assigned modules</CardTitle>
             <CardDescription>
-              These permissions are recorded and checked by the database. Their employee-facing screens are not yet enabled in this portal; they are not being upgraded to administrator access.
+              These permissions are recorded and checked by the database. Their employee-facing
+              screens are not yet enabled in this portal; they are not being upgraded to
+              administrator access.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {permissions
-              .filter((permission) => !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission))
-              .map((permission) => <Badge key={permission} variant="outline">{permissionLabels[permission] ?? permission}</Badge>)}
+              .filter(
+                (permission) =>
+                  !["hr.view", "hr.manage", "support.manage", "legal.manage"].includes(permission),
+              )
+              .map((permission) => (
+                <Badge key={permission} variant="outline">
+                  {permissionLabels[permission] ?? permission}
+                </Badge>
+              ))}
           </CardContent>
         </Card>
       )}

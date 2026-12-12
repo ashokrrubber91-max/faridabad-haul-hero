@@ -309,7 +309,11 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
             </div>
             <div className="space-y-1">
               <Label>Work location</Label>
-              <Input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} />
+              <Input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                maxLength={100}
+              />
             </div>
             <div className="space-y-1">
               <Label>Shift notes</Label>
@@ -324,8 +328,7 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
             Save shift
           </Button>
         </section>
-  
-        )}
+      )}
 
       <section className="surface-card space-y-3 p-4">
         <h3 className="font-display text-xl tracking-wide text-secondary">
@@ -403,64 +406,68 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
         {!readOnly && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label>Employee</Label>
-              <select
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                value={personId}
-                onChange={(e) => setPersonId(e.target.value)}
-              >
-                <option value="">Select employee</option>
-                {people.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <div className="space-y-1">
+                <Label>Employee</Label>
+                <select
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  value={personId}
+                  onChange={(e) => setPersonId(e.target.value)}
+                >
+                  <option value="">Select employee</option>
+                  {people.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label>Rating (1–5)</Label>
+                <select
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  value={rating}
+                  onChange={(e) => setRating(e.target.value)}
+                >
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {n} / 5
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label>Period start</Label>
+                <Input
+                  type="date"
+                  value={reviewPeriodStart}
+                  onChange={(e) => setReviewPeriodStart(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Period end</Label>
+                <Input
+                  type="date"
+                  value={reviewPeriodEnd}
+                  onChange={(e) => setReviewPeriodEnd(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Goals met</Label>
+                <Input
+                  value={goalsMet}
+                  onChange={(e) => setGoalsMet(e.target.value)}
+                  maxLength={500}
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Manager notes</Label>
+                <Input
+                  value={reviewNotes}
+                  onChange={(e) => setReviewNotes(e.target.value)}
+                  maxLength={1000}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <Label>Rating (1–5)</Label>
-              <select
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                value={rating}
-                onChange={(e) => setRating(e.target.value)}
-              >
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n} / 5
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label>Period start</Label>
-              <Input
-                type="date"
-                value={reviewPeriodStart}
-                onChange={(e) => setReviewPeriodStart(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Period end</Label>
-              <Input
-                type="date"
-                value={reviewPeriodEnd}
-                onChange={(e) => setReviewPeriodEnd(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1 sm:col-span-2">
-              <Label>Goals met</Label>
-              <Input value={goalsMet} onChange={(e) => setGoalsMet(e.target.value)} maxLength={500} />
-            </div>
-            <div className="space-y-1 sm:col-span-2">
-              <Label>Manager notes</Label>
-              <Input
-                value={reviewNotes}
-                onChange={(e) => setReviewNotes(e.target.value)}
-                maxLength={1000}
-              />
-            </div>
-          </div>
             <Button disabled={busy || loading} onClick={() => void addReview()}>
               <ClipboardList className="mr-2 h-4 w-4" /> Save review
             </Button>
