@@ -26,6 +26,7 @@ type StaffDirectoryEntry = {
   work_email: string;
   job_title: string;
   department: string;
+  role_key: string;
   invitation_status: "invited" | "accepted" | "active" | "revoked";
   invited_at: string;
   accepted_at: string | null;
