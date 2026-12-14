@@ -65,7 +65,7 @@ export function VoiceBookingAssistant({
   quoteFailed: boolean;
   fareLabel: string | null;
   submitting: boolean;
-  onApply: (ride: VoiceRide) => void;
+  onApply: (ride: VoiceRide) => boolean | void;
   onConfirm: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -136,7 +136,14 @@ export function VoiceBookingAssistant({
         );
         setPhase("quoting");
         setMessage("Measuring the road route and fare…");
-        onApply({ pickup, drop, vehicle: vehicle.id, weightKg: command.weightKg });
+        const ready = onApply({ pickup, drop, vehicle: vehicle.id, weightKg: command.weightKg });
+        if (ready === false) {
+          // The parent needs sender details: release this sheet so its contact
+          // confirmation can be used, and never start the automatic countdown.
+          setPhase("idle");
+          setMessage("Confirm the sender's mobile number, then review and book.");
+          setOpen(false);
+        }
       } catch {
         if (id === runId.current)
           fail("Address search is unavailable right now. Please try again.");

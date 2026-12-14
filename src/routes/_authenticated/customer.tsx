@@ -63,7 +63,12 @@ import { PartLoadOption } from "@/components/booking/PartLoadOption";
 import { useWalletBalances } from "@/hooks/useWalletBalances";
 import { bookingDiscount, coinsToRedeem } from "@/lib/booking-discounts";
 import { type NoteAttachment } from "@/lib/driver-notes";
-import { BOOKING_NOTES_MAX, bookingAddressError, customerBookingNotes } from "@/lib/booking-input";
+import {
+  BOOKING_NOTES_MAX,
+  bookingAddressError,
+  customerBookingNotes,
+  pickupContactError,
+} from "@/lib/booking-input";
 
 const ONLINE_METHODS: PaymentMethod[] = ["upi", "card", "netbanking"];
 
@@ -133,6 +138,16 @@ function CustomerPage() {
   const [stopStage, setStopStage] = useState<null | { type: "search" | "confirm" }>(null);
   const [pendingStop, setPendingStop] = useState<PlacePick | null>(null);
   const [step, setStep] = useState<"form" | "review">("form");
+  const [reviewAfterPickup, setReviewAfterPickup] = useState(false);
+
+  const requirePickupContact = useCallback((place: PlacePick, reviewAfter = false) => {
+    if (!pickupContactError(place)) return false;
+    setPending(place);
+    setReviewAfterPickup(reviewAfter);
+    setStage({ type: "confirm", mode: "pickup" });
+    toast.info("Confirm the sender's mobile number before booking.");
+    return true;
+  }, []);
   const [scheduledAt, setScheduledAt] = useState("");
   const [cargoWeightKg, setCargoWeightKg] = useState("");
   const [gstinEnabled, setGstinEnabled] = useState(false);
@@ -361,6 +376,11 @@ function CustomerPage() {
     mutationFn: async () => {
       if (!pickup) throw new Error("Choose pickup location");
       if (!drop) throw new Error("Choose drop location");
+      const contactError = pickupContactError(pickup);
+      if (contactError) {
+        requirePickupContact(pickup, true);
+        throw new Error(contactError);
+      }
       const addressError = bookingAddressError([
         { label: "Pickup", address: pickup.address },
         ...stops.map((stop, index) => ({ label: `Stop ${index + 1}`, address: stop.address })),
@@ -614,15 +634,25 @@ function CustomerPage() {
     onError: (e: Error) => toastError(e),
   });
 
-  const applyVoiceRide = useCallback((ride: VoiceRide) => {
-    setPickup(ride.pickup);
-    setDrop(ride.drop);
-    setStops([]);
-    setVehicle(ride.vehicle);
-    setCargoWeightKg(ride.weightKg ? String(ride.weightKg) : "");
-    setScheduledAt("");
-    setStep("review");
-  }, []);
+  const applyVoiceRide = useCallback(
+    (ride: VoiceRide) => {
+      setPickup(ride.pickup);
+      setDrop(ride.drop);
+      setStops([]);
+      setVehicle(ride.vehicle);
+      setCargoWeightKg(ride.weightKg ? String(ride.weightKg) : "");
+      setScheduledAt("");
+      // Pause voice auto-booking until the sender is confirmed. Do not silently
+      // substitute the account phone for a potentially different pickup contact.
+      if (requirePickupContact(ride.pickup, true)) {
+        setStep("form");
+        return false;
+      }
+      setStep("review");
+      return true;
+    },
+    [requirePickupContact],
+  );
   const { mutate: submitBooking } = create;
   const confirmVoiceRide = useCallback(() => submitBooking(), [submitBooking]);
 
@@ -900,7 +930,9 @@ function CustomerPage() {
                   )}
                 </div>
                 <Button
-                  onClick={() => setStep("review")}
+                  onClick={() => {
+                    if (pickup && !requirePickupContact(pickup, true)) setStep("review");
+                  }}
                   disabled={!pickup || !drop || distanceKm <= 0 || routeQuote.isFetching}
                   className="h-11"
                 >
@@ -1088,8 +1120,10 @@ function CustomerPage() {
         onUseDeviceLocation={() => void locateFor(stage?.mode ?? "pickup")}
         onSavedPick={(p) => {
           const mode = stage?.mode ?? "pickup";
-          if (mode === "pickup") setPickup(p);
-          else setDrop(p);
+          if (mode === "pickup") {
+            setPickup(p);
+            if (requirePickupContact(p)) return;
+          } else setDrop(p);
           setPending(null);
           setStage(null);
         }}
@@ -1101,12 +1135,20 @@ function CustomerPage() {
 
       <MapPinConfirm
         open={stage?.type === "confirm"}
-        onOpenChange={(v) => !v && setStage(null)}
+        onOpenChange={(v) => {
+          if (!v) {
+            setStage(null);
+            setReviewAfterPickup(false);
+          }
+        }}
         mode={stage?.mode ?? "pickup"}
         initial={pending}
         onConfirm={(p) => {
-          if (stage?.mode === "pickup") setPickup(p);
-          else setDrop(p);
+          if (stage?.mode === "pickup") {
+            setPickup(p);
+            if (reviewAfterPickup) setStep("review");
+          } else setDrop(p);
+          setReviewAfterPickup(false);
           setPending(null);
           setStage(null);
         }}

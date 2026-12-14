@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bookingPlaceSchema } from "../src/lib/booking-input";
+import { bookingPlaceSchema, pickupContactError } from "../src/lib/booking-input";
 
 const base = { address: "Sector 15, Faridabad", lat: 28.4, lng: 77.3 };
 
@@ -44,5 +44,22 @@ describe("booking sender/receiver contacts", () => {
     const r = bookingPlaceSchema.safeParse({ ...base, contactName: "रवि कुमार" });
     expect(r.success).toBe(true);
     expect(r.data.contactName).toBe("रवि कुमार");
+  });
+});
+
+describe("shortcut pickup contact guard", () => {
+  test("repeat and voice locations without contacts require confirmation", () => {
+    expect(pickupContactError(base)).toBe(
+      "Enter the pickup contact's valid 10-digit mobile number",
+    );
+  });
+  test("older saved addresses with null or empty phones require confirmation", () => {
+    expect(pickupContactError({ ...base, contactPhone: null })).not.toBeNull();
+    expect(pickupContactError({ ...base, contactPhone: "" })).not.toBeNull();
+    expect(pickupContactError({ ...base, contactPhone: "98765" })).not.toBeNull();
+  });
+  test("a saved sender phone is preserved, including formatted mobiles", () => {
+    expect(pickupContactError({ ...base, contactPhone: "9876543210" })).toBeNull();
+    expect(pickupContactError({ ...base, contactPhone: "+91 98765 43210" })).toBeNull();
   });
 });

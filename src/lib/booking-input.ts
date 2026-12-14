@@ -77,3 +77,10 @@ export function customerBookingNotes(
       .join(" · ") || null
   );
 }
+
+/** All shortcut booking paths must collect a real sender mobile before submission. */
+export function pickupContactError(pickup: { contactPhone?: string | null }): string | null {
+  return pickup.contactPhone && normalizeIndianMobile(pickup.contactPhone)
+    ? null
+    : "Enter the pickup contact's valid 10-digit mobile number";
+}
