@@ -12,9 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as TeamRouteImport } from './routes/team'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as TeamRouteImport } from './routes/team'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedCustomerRouteImport } from './routes/_authenticated/customer'
 import { Route as AuthenticatedDriverRouteImport } from './routes/_authenticated/driver'
@@ -45,11 +45,6 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeamRoute = TeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -58,6 +53,11 @@ const AuthRoute = AuthRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamRoute = TeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
@@ -142,9 +142,9 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/team': typeof TeamRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/team': typeof TeamRoute
   '/account': typeof AuthenticatedAccountRoute
   '/customer': typeof AuthenticatedCustomerRoute
   '/driver': typeof AuthenticatedDriverRoute
@@ -164,9 +164,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/team': typeof TeamRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/team': typeof TeamRoute
   '/account': typeof AuthenticatedAccountRoute
   '/customer': typeof AuthenticatedCustomerRoute
   '/driver': typeof AuthenticatedDriverRoute
@@ -188,9 +188,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/admin': typeof AdminRoute
-  '/team': typeof TeamRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/team': typeof TeamRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/customer': typeof AuthenticatedCustomerRoute
   '/_authenticated/driver': typeof AuthenticatedDriverRoute
@@ -212,9 +212,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
-    | '/team'
     | '/auth'
     | '/contact'
+    | '/team'
     | '/account'
     | '/customer'
     | '/driver'
@@ -234,9 +234,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
-    | '/team'
     | '/auth'
     | '/contact'
+    | '/team'
     | '/account'
     | '/customer'
     | '/driver'
@@ -257,9 +257,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/admin'
-    | '/team'
     | '/auth'
     | '/contact'
+    | '/team'
     | '/_authenticated/account'
     | '/_authenticated/customer'
     | '/_authenticated/driver'
@@ -281,9 +281,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AdminRoute: typeof AdminRoute
-  TeamRoute: typeof TeamRoute
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
+  TeamRoute: typeof TeamRoute
   AdminLoginRoute: typeof AdminLoginRoute
   LegalSlugRoute: typeof LegalSlugRoute
   TripTokenRoute: typeof TripTokenRoute
@@ -314,13 +314,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/team': {
-      id: '/team'
-      path: '/team'
-      fullPath: '/team'
-      preLoaderRoute: typeof TeamRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -333,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team': {
+      id: '/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof TeamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account': {
@@ -476,9 +476,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AdminRoute: AdminRoute,
-  TeamRoute: TeamRoute,
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
+  TeamRoute: TeamRoute,
   AdminLoginRoute: AdminLoginRoute,
   LegalSlugRoute: LegalSlugRoute,
   TripTokenRoute: TripTokenRoute,

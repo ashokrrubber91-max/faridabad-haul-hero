@@ -4,8 +4,10 @@
 
 - [x] Isolated real-screen checks: sample tax invoice/receipt, settings save/readback, customer message, callback, admin reply/status and accurate mobile; no production writes.
 - [x] Fixed invoice prefix/paise rounding, billing field validation, profile-phone hydration and admin support identity display.
-- [ ] Owner approved installing support and billing storage on the shared backend; perform bounded preflight, keep dummy GST local and tax invoicing disabled.
-- [ ] Verify installed schema/access rules and record remaining real-session and notification blockers.
+- [x] Installed approved support and billing storage after preflight; verified RLS/publication and blank receipt-only settings; no dummy data or existing record changes.
+- [x] Verified schema and recorded detailed evidence/blockers in `docs/billing-support-verification.md`; 114 tests and isolated browser flows pass.
+- [ ] Real customer/admin persistence, push and realtime delivery — blocked by no requester app account and no authorisation to create/promote test accounts or insert synthetic production tickets.
+- [ ] Live tax invoice issuance and delegated support staff — blocked by owner/CA verification, compliant invoice issuance and absent staff permission infrastructure.
 
 ## Launch audit — 9–10 December 2026
 

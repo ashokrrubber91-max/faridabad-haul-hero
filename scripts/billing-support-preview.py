@@ -101,7 +101,7 @@ async def main():
           return
         if '/rest/v1/' in parsed.path:
           table=parsed.path.split('/rest/v1/',1)[1]
-          calls.append({'table':table,'method':req.method}); print('DATA', req.method, table, query if False else parsed.query, req.headers.get('accept'), req.post_data if req.method in ('POST','PATCH') else '')
+          calls.append({'table':table,'method':req.method})
           if table not in store:
             await route.fulfill(status=404,json={'code':'42P01','message':'test table not installed'})
             return
@@ -152,7 +152,6 @@ async def main():
       await page.get_by_placeholder('Write a message to support…').fill('SAMPLE: Please explain my waiting charge.')
       await page.get_by_role('button').filter(has=page.locator('svg.lucide-send')).click()
       await page.wait_for_timeout(800)
-      print('BODY', await page.locator('body').inner_text())
       await expect(page.get_by_text('SAMPLE: Please explain my waiting charge.',exact=False)).to_be_visible()
       await page.get_by_placeholder('Your callback phone number').fill('+91 98765 43210')
       await page.get_by_placeholder('Briefly describe why you need a callback…').fill('SAMPLE: Explain receipt charges')
@@ -178,15 +177,17 @@ async def main():
         'Legal entity name':'MiniPort Test Logistics (SAMPLE)', 'GSTIN':'06aaacm1234a1zc',
         'Registered address':'Test Plot 1, Sector 0, Faridabad, Haryana 121001',
         'GST state code':'06', 'SAC code':'996511','GST rate (%)':'5',
-        'Invoice number prefix':'TEST','Bank name':'Sample Bank',
-        'Bank account number':'1234 5678 9012','IFSC code':'sbin0001234'
+        'Invoice number prefix':'TEST',
+        'Invoice number prefix':'TEST'
       }.items(): await page.get_by_label(label,exact=True).fill(value)
       await expect(page.get_by_role('radio',name='GST tax invoice',exact=False)).to_be_disabled()
-      await page.get_by_role('checkbox').check()
-      await page.get_by_role('radio',name='GST tax invoice',exact=False).check()
+      await expect(page.get_by_role('checkbox')).to_be_disabled()
+      await expect(page.get_by_label('Bank account number',exact=True)).to_be_disabled()
       await page.get_by_role('button',name='Save billing settings').click()
-      await expect(page.get_by_text('Tax invoice mode saved.',exact=False)).to_be_visible()
+      await expect(page.get_by_text('Saved. Customers will receive payment receipts only.',exact=True)).to_be_visible()
       assert store['business_billing_settings'][0]['gstin']=='06AAACM1234A1ZC'
+      # Tax mode is exercised only in the isolated in-memory fixture, never enabled on shared storage.
+      store['business_billing_settings'][0].update(document_mode='tax_invoice', tax_profile_verified=True)
       async with page.expect_popup() as popup_info:
         await page.get_by_role('button',name='Generate sample document').click()
       invoice=await popup_info.value
@@ -196,7 +197,7 @@ async def main():
       assert await invoice.get_by_text('₹ 20.00',exact=True).count()==2
       await invoice.screenshot(path=str(OUTPUT/'sample-invoice.png'))
       await invoice.close()
-      await page.get_by_role('radio',name='Payment receipt only',exact=False).check()
+      store['business_billing_settings'][0].update(document_mode='receipt_only', tax_profile_verified=False)
       await page.get_by_role('button',name='Save billing settings').click()
       await expect(page.get_by_text('Saved. Customers will receive payment receipts only.',exact=True)).to_be_visible()
       async with page.expect_popup() as popup_info:

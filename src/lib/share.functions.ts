@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { PickupSmsClient } from "@/lib/pickup-sms-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
@@ -88,7 +89,8 @@ export const notifyPickupContact = createServerFn({ method: "POST" })
     const phone = String(pickupContact?.contact_phone ?? "").trim();
     if (!phone) return { status: "skipped" as const };
 
-    const { data: existing, error: existingError } = await supabaseAdmin
+    const pickupSmsAdmin = supabaseAdmin as unknown as PickupSmsClient;
+    const { data: existing, error: existingError } = await pickupSmsAdmin
       .from("sms_logs")
       .select("id,status")
       .eq("booking_id", data.bookingId)
@@ -114,7 +116,7 @@ export const notifyPickupContact = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join(" ");
 
-    const { data: log, error: logError } = await supabaseAdmin
+    const { data: log, error: logError } = await pickupSmsAdmin
       .from("sms_logs")
       .insert({
         booking_id: data.bookingId,
@@ -141,7 +143,7 @@ export const notifyPickupContact = createServerFn({ method: "POST" })
           : outcome.outcome === "retry"
             ? "queued"
             : "failed";
-    const { error: updateError } = await supabaseAdmin
+    const { error: updateError } = await pickupSmsAdmin
       .from("sms_logs")
       .update({
         status,

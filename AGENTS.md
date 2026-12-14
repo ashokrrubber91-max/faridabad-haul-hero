@@ -43,3 +43,5 @@
 
 - Billing draft validation is shared in `src/lib/billing-settings.ts`; the live pilot guard rejects tax activation and bank writes while isolated fixtures test invoice output, because shared records must never carry sample tax or settlement facts.
 - The billing/support browser runner intercepts every data and server request and mounts real screens in a temporary harness; it must never create auth sessions or send requests to the real backend, because preview and production share one database.
+
+- Optional pickup-contact SMS enum typing is bounded to `pickup-sms-client.ts`; missing live enum capability must remain an error rather than repurposing customer/driver SMS categories, because existing delivery semantics must be preserved.
