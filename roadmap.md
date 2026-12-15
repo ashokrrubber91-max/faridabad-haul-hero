@@ -1,5 +1,12 @@
 # MiniPort roadmap
 
+## Shortcut booking contact repair — 14 December 2026
+
+- [x] Confirmed repeat, voice and historical saved-address pickups omit required sender mobiles.
+- [x] Collect sender contacts before review/submission, pause voice countdown and preserve server validation.
+- [x] Isolated browser verified Book again reaches review after contact confirmation and phone-free saved pickup opens confirmation; no live writes. 117 regression tests pass.
+
+
 ## Billing and support verification — 11–12 December 2026
 
 - [x] Isolated real-screen checks: sample tax invoice/receipt, settings save/readback, customer message, callback, admin reply/status and accurate mobile; no production writes.
