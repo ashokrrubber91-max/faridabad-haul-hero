@@ -50,20 +50,6 @@ export const getAdminSetupState = createServerFn({ method: "GET" })
     return { adminExists: Boolean(data), isAdmin: Boolean(isAdmin) };
   });
 
-/**
- * One-time bootstrap: the first signed-in person can take ownership of the
- * control room. The database refuses this the moment any admin exists, so it
- * can never be used to escalate a normal customer later.
- */
-export const claimFirstAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("claim_first_admin", { _user_id: context.userId });
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
 const DUPLICATE_PHONE_MESSAGE =
   "An account with this mobile number already exists. Find it in the list below instead.";
 

@@ -229,12 +229,9 @@ export const createBooking = createServerFn({ method: "POST" })
       };
       walletDeductedAmount = Number(applied.wallet_deducted_amount ?? 0);
       finalPayableAmount = Number(applied.final_payable_amount ?? booking.fare);
-    } else {
-      await context.supabase
-        .from("bookings")
-        .update({ wallet_deducted_amount: 0, final_payable_amount: Number(booking.fare) })
-        .eq("id", booking.id);
     }
+    // With no wallet money used, the amount to pay is always the stored fare:
+    // the payable amount is written only by the database, never by a client.
 
     return {
       id: booking.id,

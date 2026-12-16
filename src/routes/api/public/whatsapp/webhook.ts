@@ -44,8 +44,9 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
       },
 
       POST: async ({ request }) => {
-        const { verifyTwilioSignature, isWebhookVerifiable, bareE164, last10, sendWhatsApp } =
+        const { verifyTwilioSignature, isWebhookVerifiable, bareE164, sendWhatsApp } =
           await import("@/lib/whatsapp.server");
+        const { indianMobileFromWhatsApp } = await import("@/lib/whatsapp-identity");
 
         if (!isWebhookVerifiable()) {
           return new Response("WhatsApp webhook is not configured", { status: 503 });
@@ -77,12 +78,16 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        const phone = last10(from);
-        const { data: profile } = await supabaseAdmin
-          .from("profiles")
-          .select("id, phone")
-          .eq("phone", phone)
-          .maybeSingle();
+        // Only a full +91 number can be an account holder. A foreign number
+        // ending in the same ten digits stays an unknown sender.
+        const phone = indianMobileFromWhatsApp(from);
+        const { data: profile } = phone
+          ? await supabaseAdmin
+              .from("profiles")
+              .select("id, phone")
+              .eq("phone", phone)
+              .maybeSingle()
+          : { data: null };
 
         let role: "customer" | "driver" | "admin" | null = null;
         if (profile) {

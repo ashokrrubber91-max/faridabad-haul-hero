@@ -50,12 +50,6 @@ export function bareE164(waAddress: string): string {
   return digits ? `+${digits}` : "";
 }
 
-/** Last 10 digits — how MiniPort stores Indian mobile numbers on profiles. */
-export function last10(waAddress: string): string {
-  const digits = bareE164(waAddress).replace(/[^0-9]/g, "");
-  return digits.slice(-10);
-}
-
 export type WhatsAppSendResult =
   | { outcome: "sent"; providerSid: string }
   | { outcome: "failed"; error: string }

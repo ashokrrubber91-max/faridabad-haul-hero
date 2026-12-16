@@ -47,3 +47,6 @@
 - Optional pickup-contact SMS enum typing is bounded to `pickup-sms-client.ts`; missing live enum capability must remain an error rather than repurposing customer/driver SMS categories, because existing delivery semantics must be preserved.
 
 - Booking shortcuts use `pickupContactError` and MapPinConfirm; voice returns false to pause countdown until sender confirmation, avoiding late validation failures.
+
+- Wallet balances, `wallet_deducted_amount` and `final_payable_amount` are written only by database routines (no client insert/update policy or grant on `wallet_accounts`); money routines bind the acting user to `auth.uid()`. Why: caller-chosen balances or payable amounts become free rides and unearned payouts.
+- There is no self-service admin bootstrap; admin roles come only from an existing admin. WhatsApp senders map to accounts only via `indianMobileFromWhatsApp` (full +91 number), never a trailing-digits match. Why: both were account-takeover paths.

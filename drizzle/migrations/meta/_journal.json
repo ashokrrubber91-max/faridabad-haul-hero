@@ -141,6 +141,13 @@
       "when": 1797089336398,
       "tag": "0019_install_safe_billing_and_support_access",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797437264522,
+      "tag": "0020_fix_critical_wallet_admin_security",
+      "breakpoints": true
     }
   ]
 }

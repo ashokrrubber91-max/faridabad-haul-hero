@@ -183,3 +183,10 @@
 
 - [x] Offline 10,000-user simulation (`bun run simulate:rides`) + tests/ride-lifecycle-simulation.test.js — 40/40 tests pass, 0 rule violations.
 - [ ] Real backend load test — blocked: needs a separate test database (preview and live share one backend).
+
+## Critical security findings (15–16 Dec 2026)
+- [x] All 8 critical findings fixed and marked: wallet credit/discount/payout invention, wallet deduction from other customers, first-admin claim, WhatsApp number mix-up.
+- [x] Also closed: customers/drivers editing a booking's amount to pay.
+- [ ] Re-run the deep security review to confirm, and decide on the 10 remaining warnings (OTP guessing, stale-booking closure, push-token takeover, role lookups, phone-number lookup, task statuses).
+- [ ] Not exercised with real signed-in accounts (shared live backend): wallet payment on a booking, driver withdrawal request.
+- [ ] Pre-existing, unchanged: the admin "settle daily incentives" routine cannot credit driver wallets (it runs with the admin's own permissions); needs a server-owned version before incentives are used.
