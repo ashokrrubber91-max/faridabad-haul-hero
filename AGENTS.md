@@ -46,7 +46,7 @@
 
 - Optional pickup-contact SMS enum typing is bounded to `pickup-sms-client.ts`; missing live enum capability must remain an error rather than repurposing customer/driver SMS categories, because existing delivery semantics must be preserved.
 
-- Booking shortcuts use `pickupContactError` and MapPinConfirm; voice returns false to pause countdown until sender confirmation, avoiding late validation failures.
+- Booking shortcuts use `pickupContactError` and MapPinConfirm; voice returns false to pause its countdown until the sender is confirmed.
 
 - Wallet balances and booking wallet/payable amounts: DB routines only, bound to `auth.uid()`; no client writes.
 - No self-service admin bootstrap; WhatsApp senders map only via `indianMobileFromWhatsApp` (full +91).
