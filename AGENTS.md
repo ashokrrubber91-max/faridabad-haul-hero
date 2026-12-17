@@ -41,8 +41,8 @@
 
 - Use the shared backend-availability classifier for optional not-yet-installed capabilities; permission and network errors must remain errors, so source-only pilot screens cannot pretend a missing service works.
 
-- Use `billing-settings.ts` for pilot draft validation; block tax activation/bank writes to keep sample facts out of shared records.
-- Billing/support browser checks intercept all data/server requests; never create sessions or reach the shared live backend.
+- `billing-settings.ts` validates pilot drafts and blocks tax activation/bank writes.
+- Billing/support browser checks intercept every request; never touch the shared live backend.
 
 - Optional pickup-contact SMS enum typing is bounded to `pickup-sms-client.ts`; missing live enum capability must remain an error rather than repurposing customer/driver SMS categories, because existing delivery semantics must be preserved.
 
