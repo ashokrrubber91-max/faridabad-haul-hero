@@ -171,7 +171,7 @@ function WalletPage() {
             : "MiniPort coins and payment history."}
         </p>
       </header>
-      {isDriver && <DailyPassCard />}\n\n{" "}
+      {isDriver && <DailyPassCard />}
       <div className="grid gap-3 sm:grid-cols-2">
         <section className="surface-card p-5">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">
