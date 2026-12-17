@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { staffSupabase } from "@/lib/staff-client";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
+import { toastError } from "@/lib/errors";
 import { useAuth } from "@/hooks/useAuth";
 
 type Person = { id: string; name: string; phone: string };
@@ -87,25 +89,28 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
   const [reviewNotes, setReviewNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setUnavailable(false);
     let employeePeople: Person[] = [];
+    let directoryError: unknown = null;
     if (roles.includes("admin")) {
       const access = await staffSupabase.from("admin_staff_access").select("user_id");
-      if (access.error) toast.error("Could not load employee directory: " + access.error.message);
+      directoryError = access.error;
       const ids = (access.data ?? []).map((item) => item.user_id);
       const { data, error } = ids.length
         ? await supabase.from("profiles").select("id,name,phone").in("id", ids).order("name")
         : { data: [], error: null };
-      if (error) toast.error("Could not load employee profiles: " + error.message);
+      if (error) toastError(error, "Could not load employee profiles. Please try again.");
       employeePeople = (data ?? []) as Person[];
     } else {
       const { data, error } = await staffSupabase
         .from("admin_staff_directory")
         .select("user_id,full_name")
         .order("full_name");
-      if (error) toast.error("Could not load HR employee directory: " + error.message);
+      directoryError = error;
       employeePeople = (data ?? []).map((entry) => ({
         id: entry.user_id,
         name: entry.full_name,
@@ -134,8 +139,22 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
         .order("period_end", { ascending: false })
         .limit(100),
     ]);
-    const firstError = [s.error, a.error, l.error, r.error].find(Boolean);
-    if (firstError) toast.error("Some HR records could not be loaded: " + firstError.message);
+    const recordErrors = [s.error, a.error, l.error, r.error];
+    if ([directoryError, ...recordErrors].some(isBackendFeatureMissing)) {
+      setUnavailable(true);
+      setPeople([]);
+      setShifts([]);
+      setAttendance([]);
+      setLeaves([]);
+      setReviews([]);
+      setLoading(false);
+      return;
+    }
+    if (directoryError)
+      toastError(directoryError, "Could not load the employee directory. Please try again.");
+    const firstError = recordErrors.find(Boolean);
+    if (firstError)
+      toastError(firstError, "Some HR records could not be loaded. Please try again.");
     setPeople(employeePeople);
     setShifts((s.data ?? []) as Shift[]);
     setAttendance((a.data ?? []) as Attendance[]);
@@ -147,6 +166,14 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handleWriteError = (error: unknown, fallback: string) => {
+    if (isBackendFeatureMissing(error)) {
+      setUnavailable(true);
+      return;
+    }
+    toastError(error, fallback);
+  };
 
   const scheduleShift = async () => {
     if (!user?.id || !personId || !shiftStart || !shiftEnd)
@@ -167,7 +194,7 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
       created_by: user.id,
     });
     setBusy(false);
-    if (error) return toast.error("Could not schedule shift: " + error.message);
+    if (error) return handleWriteError(error, "Could not schedule the shift. Please try again.");
     toast.success("Employee shift scheduled");
     setShiftNotes("");
     await load();
@@ -184,7 +211,8 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
       })
       .eq("id", item.id)
       .eq("status", "pending");
-    if (error) return toast.error("Could not update leave request: " + error.message);
+    if (error)
+      return handleWriteError(error, "Could not update the leave request. Please try again.");
     toast.success(status === "approved" ? "Leave approved" : "Leave rejected");
     await load();
   };
@@ -205,7 +233,8 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
       created_by: user.id,
     });
     setBusy(false);
-    if (error) return toast.error("Could not save performance review: " + error.message);
+    if (error)
+      return handleWriteError(error, "Could not save the performance review. Please try again.");
     toast.success("Performance review saved");
     setGoalsMet("");
     setReviewNotes("");
@@ -213,6 +242,21 @@ export function StaffOperationsTab({ readOnly = false }: { readOnly?: boolean })
   };
 
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Employee account";
+
+  if (unavailable) {
+    return (
+      <section className="surface-card space-y-3 p-4">
+        <h3 className="font-display text-xl tracking-wide text-secondary">Employee operations</h3>
+        <p className="text-sm text-muted-foreground">
+          Employee operations are not switched on yet. Shifts, attendance, leave and reviews cannot
+          be viewed or changed for now.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
+        </Button>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -500,9 +544,11 @@ export function StaffSelfServiceTab() {
   const [leaveEnd, setLeaveEnd] = useState(today());
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
+    setUnavailable(false);
     const [a, s, l, r] = await Promise.all([
       staffSupabase
         .from("staff_attendance")
@@ -525,8 +571,17 @@ export function StaffSelfServiceTab() {
         .order("period_end", { ascending: false })
         .limit(20),
     ]);
-    const err = [a.error, s.error, l.error, r.error].find(Boolean);
-    if (err) toast.error("Could not load your staff records: " + err.message);
+    const errors = [a.error, s.error, l.error, r.error];
+    if (errors.some(isBackendFeatureMissing)) {
+      setUnavailable(true);
+      setAttendance([]);
+      setShifts([]);
+      setLeaves([]);
+      setReviews([]);
+      return;
+    }
+    const err = errors.find(Boolean);
+    if (err) toastError(err, "Could not load your staff records. Please try again.");
     setAttendance((a.data ?? []) as Attendance[]);
     setShifts((s.data ?? []) as Shift[]);
     setLeaves((l.data ?? []) as LeaveRequest[]);
@@ -537,12 +592,20 @@ export function StaffSelfServiceTab() {
     void load();
   }, [load]);
 
+  const handleWriteError = (error: unknown, fallback: string) => {
+    if (isBackendFeatureMissing(error)) {
+      setUnavailable(true);
+      return;
+    }
+    toastError(error, fallback);
+  };
+
   const todayRecord = attendance.find((a) => a.work_date === today());
   const clockIn = async () => {
     setBusy(true);
     const { error } = await staffSupabase.rpc("staff_clock_in");
     setBusy(false);
-    if (error) return toast.error("Could not clock in: " + error.message);
+    if (error) return handleWriteError(error, "Could not clock in. Please try again.");
     toast.success("Attendance started");
     await load();
   };
@@ -550,7 +613,7 @@ export function StaffSelfServiceTab() {
     setBusy(true);
     const { error } = await staffSupabase.rpc("staff_clock_out");
     setBusy(false);
-    if (error) return toast.error("Could not clock out: " + error.message);
+    if (error) return handleWriteError(error, "Could not clock out. Please try again.");
     toast.success("Attendance completed");
     await load();
   };
@@ -568,11 +631,27 @@ export function StaffSelfServiceTab() {
       status: "pending",
     });
     setBusy(false);
-    if (error) return toast.error("Could not submit leave request: " + error.message);
+    if (error)
+      return handleWriteError(error, "Could not submit the leave request. Please try again.");
     toast.success("Leave request submitted");
     setReason("");
     await load();
   };
+
+  if (unavailable) {
+    return (
+      <section className="surface-card space-y-3 p-4">
+        <h3 className="font-display text-xl tracking-wide text-secondary">My staff records</h3>
+        <p className="text-sm text-muted-foreground">
+          Staff self-service is not switched on yet. Attendance, shifts, leave and feedback cannot
+          be viewed or changed for now.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
+        </Button>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-5">

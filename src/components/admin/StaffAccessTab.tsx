@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { staffSupabase } from "@/lib/staff-client";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
+import { toastError } from "@/lib/errors";
 import { useAuth } from "@/hooks/useAuth";
 import { EmployeeInvitePanel } from "@/components/admin/EmployeeInvitePanel";
 
@@ -118,6 +120,7 @@ export function StaffAccessTab() {
   const [maxSeats, setMaxSeats] = useState("10");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const profileMap = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles]);
@@ -135,6 +138,7 @@ export function StaffAccessTab() {
 
   const load = async () => {
     setLoading(true);
+    setUnavailable(false);
     const [profileResult, staffResult, settingsResult, directoryResult] = await Promise.all([
       supabase.from("profiles").select("id,name,phone").order("name"),
       staffSupabase
@@ -153,21 +157,39 @@ export function StaffAccessTab() {
         )
         .order("invited_at", { ascending: false }),
     ]);
-    if (profileResult.error)
-      toast.error("Could not load team directory: " + profileResult.error.message);
-    if (staffResult.error)
-      toast.error("Could not load staff permissions: " + staffResult.error.message);
-    setProfiles((profileResult.data ?? []) as ProfileOption[]);
-    setStaff((staffResult.data ?? []) as StaffAccess[]);
-    if (directoryResult.error)
-      toast.error("Could not load employee directory: " + directoryResult.error.message);
-    setDirectory((directoryResult.data ?? []) as StaffDirectoryEntry[]);
-    if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
     const auditResult = await staffSupabase
       .from("admin_staff_access_audit")
       .select("id,action,staff_user_id,details,created_at")
       .order("created_at", { ascending: false })
       .limit(30);
+    const capabilityErrors = [
+      staffResult.error,
+      settingsResult.error,
+      directoryResult.error,
+      auditResult.error,
+    ];
+    if (capabilityErrors.some(isBackendFeatureMissing)) {
+      setUnavailable(true);
+      setStaff([]);
+      setDirectory([]);
+      setAudit([]);
+      setLoading(false);
+      return;
+    }
+    if (profileResult.error)
+      toastError(profileResult.error, "Could not load the team directory. Please try again.");
+    if (staffResult.error)
+      toastError(staffResult.error, "Could not load staff permissions. Please try again.");
+    if (directoryResult.error)
+      toastError(directoryResult.error, "Could not load the employee directory. Please try again.");
+    if (settingsResult.error)
+      toastError(settingsResult.error, "Could not load team seat settings. Please try again.");
+    if (auditResult.error)
+      toastError(auditResult.error, "Could not load the employee access audit log.");
+    setProfiles((profileResult.data ?? []) as ProfileOption[]);
+    setStaff((staffResult.data ?? []) as StaffAccess[]);
+    setDirectory((directoryResult.data ?? []) as StaffDirectoryEntry[]);
+    if (settingsResult.data) setMaxSeats(String(settingsResult.data.max_active_staff));
     setAudit((auditResult.data ?? []) as AccessAudit[]);
     setLoading(false);
   };
@@ -206,6 +228,14 @@ export function StaffAccessTab() {
     setNotes(item.notes ?? "");
   };
 
+  const handleWriteError = (error: unknown, fallback: string) => {
+    if (isBackendFeatureMissing(error)) {
+      setUnavailable(true);
+      return;
+    }
+    toastError(error, fallback);
+  };
+
   const saveStaff = async () => {
     if (!user?.id) return toast.error("Admin session not found");
     if (!selectedUser) return toast.error("Select an existing registered account");
@@ -227,7 +257,7 @@ export function StaffAccessTab() {
       p_notes: notes.trim(),
     });
     setBusy(false);
-    if (error) return toast.error("Could not save staff access: " + error.message);
+    if (error) return handleWriteError(error, "Could not save staff access. Please try again.");
     toast.success(editingId ? "Employee access updated" : "Employee access granted");
     resetEditor();
     await load();
@@ -246,15 +276,21 @@ export function StaffAccessTab() {
           p_user_id: item.user_id,
           p_permanently: false,
         });
-    if (error) return toast.error(error.message);
+    if (error)
+      return handleWriteError(error, "Could not change employee access. Please try again.");
     const directoryEntry = directory.find((entry) => entry.user_id === item.user_id);
     const nextStatus = active ? (directoryEntry?.accepted_at ? "accepted" : "invited") : "revoked";
     const { error: directoryError } = await staffSupabase
       .from("admin_staff_directory")
       .update({ invitation_status: nextStatus })
       .eq("user_id", item.user_id);
-    if (directoryError)
-      toast.error("Access changed, but directory status did not update: " + directoryError.message);
+    if (directoryError) {
+      if (isBackendFeatureMissing(directoryError)) {
+        setUnavailable(true);
+        return;
+      }
+      toastError(directoryError, "Access changed, but the directory status did not update.");
+    }
     toast.success(active ? "Employee access restored" : "Employee access revoked");
     await load();
   };
@@ -265,13 +301,19 @@ export function StaffAccessTab() {
       p_user_id: item.user_id,
       p_permanently: true,
     });
-    if (error) return toast.error(error.message);
+    if (error)
+      return handleWriteError(error, "Could not remove employee access. Please try again.");
     const { error: directoryError } = await staffSupabase
       .from("admin_staff_directory")
       .update({ invitation_status: "revoked" })
       .eq("user_id", item.user_id);
-    if (directoryError)
-      toast.error("Access removed, but directory status did not update: " + directoryError.message);
+    if (directoryError) {
+      if (isBackendFeatureMissing(directoryError)) {
+        setUnavailable(true);
+        return;
+      }
+      toastError(directoryError, "Access removed, but the directory status did not update.");
+    }
     toast.success("Employee access removed");
     if (editingId === item.id) resetEditor();
     await load();
@@ -288,9 +330,26 @@ export function StaffAccessTab() {
       max_active_staff: count,
       updated_by: user?.id ?? null,
     });
-    if (error) return toast.error("Could not save seat limit: " + error.message);
+    if (error) return handleWriteError(error, "Could not save the seat limit. Please try again.");
     toast.success("Employee seat limit saved");
   };
+
+  if (unavailable) {
+    return (
+      <section className="surface-card space-y-3 p-4">
+        <h3 className="font-display text-xl tracking-wide text-secondary">
+          Employee access & team seats
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Team access is not switched on yet. Employee invitations, permissions and seat limits
+          cannot be viewed or changed for now.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => void load()}>
+          <RefreshCw className="mr-2 h-4 w-4" /> Try again
+        </Button>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-5">
