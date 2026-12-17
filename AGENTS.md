@@ -48,5 +48,5 @@
 
 - Booking shortcuts use `pickupContactError` and MapPinConfirm; voice returns false to pause countdown until sender confirmation, avoiding late validation failures.
 
-- Wallet balances and booking wallet/payable amounts are DB-routine-only (no client write on `wallet_accounts`); money routines bind to `auth.uid()`. Why: caller-chosen money.
-- No self-service admin bootstrap; WhatsApp senders map only via `indianMobileFromWhatsApp` (full +91). Why: account takeover.
+- Wallet balances and booking wallet/payable amounts: DB routines only, bound to `auth.uid()`; no client writes.
+- No self-service admin bootstrap; WhatsApp senders map only via `indianMobileFromWhatsApp` (full +91).
