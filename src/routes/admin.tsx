@@ -455,10 +455,9 @@ function AdminPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto overflow-y-hidden bg-muted/50">
           <TabsTrigger value="accounts" className="shrink-0 whitespace-nowrap gap-1.5">
-            \n <UserCog className="h-3.5 w-3.5" />
-            \n Authentication\n{" "}
+            <UserCog className="h-3.5 w-3.5" />
+            Authentication
           </TabsTrigger>
-          \n{" "}
           <TabsTrigger value="team" className="shrink-0 whitespace-nowrap gap-1.5">
             <UserCog className="h-3.5 w-3.5" />
             Team Access
@@ -541,10 +540,9 @@ function AdminPage() {
           <StaffOperationsTab />
         </TabsContent>
         <TabsContent value="accounts" className="space-y-4">
-          \n <AccountManagementTab />
-          \n{" "}
+          <AccountManagementTab />
         </TabsContent>
-        \n\n {/* OVERVIEW */}
+        {/* OVERVIEW */}
         <TabsContent value="overview" className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat
