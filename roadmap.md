@@ -1,5 +1,11 @@
 # MiniPort roadmap
 
+## Admin HR recording repair — 17 December 2026
+
+- [x] Replace missing staff-storage errors with explicit unavailable states in team access, HR operations and employee self-service; hide unusable actions and preserve retry.
+- [x] Isolated 360px browser check verifies all three notices, normal controls after retry, permission-error handling and no overflow; zero live writes. Regression suite and changed-file lint pass.
+- [ ] Enable actual HR/team workflows — waits for explicit approval to install reviewed staff storage and permissions on the shared live backend.
+
 ## Shortcut booking contact repair — 14 December 2026
 
 - [x] Confirmed repeat, voice and historical saved-address pickups omit required sender mobiles.
