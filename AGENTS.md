@@ -50,3 +50,4 @@
 
 - Wallet balances and booking wallet/payable amounts: DB routines only, bound to `auth.uid()`; no client writes.
 - No self-service admin bootstrap; WhatsApp senders map only via `indianMobileFromWhatsApp` (full +91).
+- Team accounts are refused on customer/driver sign-in via server `accountAudience`.

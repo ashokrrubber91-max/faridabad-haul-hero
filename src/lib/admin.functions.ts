@@ -50,6 +50,20 @@ export const getAdminSetupState = createServerFn({ method: "GET" })
     return { adminExists: Boolean(data), isAdmin: Boolean(isAdmin) };
   });
 
+/**
+ * Tells the signed-in account which sign-in door it belongs to (team or
+ * customer/driver). Decided from stored roles on the server, never the browser.
+ */
+export const getSignInAudience = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { accountAudience } = await import("@/lib/phone-auth.server");
+    const audience = await accountAudience(supabaseAdmin, context.userId);
+    if (audience === "unknown") throw new Error("Could not confirm this account");
+    return { audience };
+  });
+
 const DUPLICATE_PHONE_MESSAGE =
   "An account with this mobile number already exists. Find it in the list below instead.";
 

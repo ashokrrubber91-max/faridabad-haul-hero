@@ -2,7 +2,10 @@ import type { SupabaseClient as UntypedClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
+import { CUSTOMER_LOGIN_REFUSED } from "@/lib/login-separation";
 import { personNameSchema } from "@/lib/validation";
+
+const AUDIENCE_CHECK_FAILED = "We could not sign you in right now. Please try again in a moment.";
 
 /**
  * Phone verification for MiniPort sign-up and sign-in.
@@ -48,9 +51,20 @@ export const startPhoneOtp = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { throttleSend, findUserByEmail } = await import("@/lib/phone-auth.server");
+    const { throttleSend, findUserByEmail, accountAudience } =
+      await import("@/lib/phone-auth.server");
 
     const existing = await findUserByEmail(supabaseAdmin, loginEmail(phone));
+    // Team numbers never receive a customer/driver code, in test mode too.
+    if (existing) {
+      const audience = await accountAudience(supabaseAdmin, existing.id);
+      if (audience !== "public") {
+        return {
+          ok: false as const,
+          message: audience === "unknown" ? AUDIENCE_CHECK_FAILED : CUSTOMER_LOGIN_REFUSED,
+        };
+      }
+    }
     if (data.intent === "signup" && existing) {
       return {
         ok: false as const,
@@ -138,8 +152,21 @@ export const verifyPhoneOtp = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { registerCheck, clearAttempts, findUserByEmail, issueSessionToken } =
+    const { registerCheck, clearAttempts, findUserByEmail, issueSessionToken, accountAudience } =
       await import("@/lib/phone-auth.server");
+
+    // Checked before the code, so a team number can never be turned into a
+    // customer/driver session here, whatever code is entered.
+    const teamCheck = await findUserByEmail(supabaseAdmin, loginEmail(phone));
+    if (teamCheck) {
+      const audience = await accountAudience(supabaseAdmin, teamCheck.id);
+      if (audience !== "public") {
+        return {
+          ok: false as const,
+          message: audience === "unknown" ? AUDIENCE_CHECK_FAILED : CUSTOMER_LOGIN_REFUSED,
+        };
+      }
+    }
 
     if (MINIPORT_TEST_MODE) {
       if (data.code.replace(/\D/g, "") !== TEST_OTP) {

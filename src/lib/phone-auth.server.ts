@@ -9,6 +9,14 @@
  *    customer) — nothing the client sends can grant driver or admin.
  */
 
+import type { SupabaseClient as UntypedClient } from "@supabase/supabase-js";
+import { isBackendFeatureMissing } from "@/lib/backend-availability";
+import {
+  classifySignInAudience,
+  type SignInAudience,
+  type StaffAccessRow,
+} from "@/lib/login-separation";
+
 export const RESEND_COOLDOWN_SECONDS = 45;
 const SEND_WINDOW_MINUTES = 60;
 const MAX_SENDS_PER_WINDOW = 5;
@@ -111,4 +119,30 @@ export async function issueSessionToken(admin: Admin, email: string): Promise<st
     return null;
   }
   return data?.properties?.hashed_token ?? null;
+}
+
+/**
+ * Which sign-in door an account belongs to, read from stored roles with the
+ * service client. "unknown" means the check itself failed, and callers must
+ * refuse rather than guess.
+ */
+export async function accountAudience(
+  admin: Admin,
+  userId: string,
+): Promise<SignInAudience | "unknown"> {
+  const { data: roleRows, error } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId);
+  if (error) return "unknown";
+  const roles = (roleRows ?? []).map((row) => String(row.role));
+
+  // Employee access storage may not be installed yet; only that case is ignored.
+  const staff = await (admin as unknown as UntypedClient)
+    .from("admin_staff_access")
+    .select("active, expires_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (staff.error && !isBackendFeatureMissing(staff.error)) return "unknown";
+  return classifySignInAudience(roles, (staff.data as StaffAccessRow) ?? null);
 }

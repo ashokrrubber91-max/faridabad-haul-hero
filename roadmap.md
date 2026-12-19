@@ -197,3 +197,9 @@
 - [ ] Re-run the deep security review to confirm, and decide on the 9 remaining warnings (OTP guessing, stale-booking closure, push-token takeover, role lookups, phone-number lookup, task statuses).
 - [ ] Not exercised with real signed-in accounts (shared live backend): wallet payment on a booking, driver withdrawal request.
 - [ ] Pre-existing, unchanged: the admin "settle daily incentives" routine cannot credit driver wallets (it runs with the admin's own permissions); needs a server-owned version before incentives are used.
+
+## Separate team sign-in — 19 December 2026
+
+- [x] Team numbers refused on customer/driver OTP and password sign-in; employees sign in at the admin sign-in.
+
+- [ ] Real signed-in check with an admin password on the customer sign-in, and an employee sign-in, wait for a safe test account and installed team storage.

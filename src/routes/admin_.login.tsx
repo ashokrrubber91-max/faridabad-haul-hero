@@ -9,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { phoneToEmail, useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
-import { getAdminSetupState } from "@/lib/admin.functions";
+import { getSignInAudience } from "@/lib/admin.functions";
+import { teamDestination } from "@/lib/login-separation";
 
 export const Route = createFileRoute("/admin_/login")({
   head: () => ({
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/admin_/login")({
 function AdminLoginPage() {
   const navigate = useNavigate();
   const { user, roles, loading } = useAuth();
-  const checkAccess = useServerFn(getAdminSetupState);
+  const checkAccess = useServerFn(getSignInAudience);
   const qc = useQueryClient();
   const search = Route.useSearch();
   const [email, setEmail] = useState("");
@@ -57,7 +58,7 @@ function AdminLoginPage() {
     // Team accounts created by phone sign in with their 10-digit number too.
     const loginEmail = /^[\d\s+-]+$/.test(id) ? phoneToEmail(id) : id.toLowerCase();
     if (!loginEmail.includes("@")) {
-      toast.error("Enter your team email address");
+      toast.error("Enter your team email address or mobile number");
       return;
     }
     setBusy(true);
@@ -88,25 +89,28 @@ function AdminLoginPage() {
           ? "Sign-in timed out. Check your connection and try again."
           : error.message === "AUTH_REQUEST_FAILED"
             ? "Could not sign in right now. Please check your connection and try again."
-            : error.message,
+            : "Incorrect email, mobile number or password.",
       );
       return;
     }
     // The role is confirmed by the server, never by anything the browser holds.
     try {
-      const state = await checkAccess({});
+      const { audience } = await checkAccess({});
       setBusy(false);
-      if (state.isAdmin || !state.adminExists) {
-        navigate({ to: "/admin", replace: true });
+      // Admins open the control room, employees their team workspace.
+      const destination = teamDestination(audience);
+      if (destination) {
+        navigate({ to: destination, replace: true });
         return;
       }
-      // Non-admins never keep a session from the admin entry point.
+      // Customers and drivers never keep a session from the admin entry point.
       setDenied(true);
       await qc.cancelQueries();
       qc.clear();
       await supabase.auth.signOut();
     } catch {
       setBusy(false);
+      await supabase.auth.signOut();
       toast.error("Could not confirm your access. Try again.");
     }
   };
@@ -130,21 +134,23 @@ function AdminLoginPage() {
           <h1 className="mt-2 font-display text-2xl tracking-wide text-secondary sm:text-3xl">
             Admin / Team sign in
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">For MiniPort operations staff only.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            For MiniPort admins and employees only.
+          </p>
 
           {denied ? (
             <div className="mt-5 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
               <p className="font-semibold text-secondary">Access denied</p>
               <p className="mt-1 text-muted-foreground">
-                You are signed in, but this account is not a MiniPort team account. Ask an existing
-                admin to grant you access.
+                This account is not a MiniPort team account, so it has been signed out. Customers
+                and drivers sign in from the MiniPort app instead.
               </p>
             </div>
           ) : null}
 
           <form onSubmit={submit} className="mt-5 space-y-4">
             <div>
-              <Label htmlFor="admin-email">Email</Label>
+              <Label htmlFor="admin-email">Email or mobile number</Label>
               <Input
                 id="admin-email"
                 type="text"

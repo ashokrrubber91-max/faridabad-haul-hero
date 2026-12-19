@@ -10,12 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
-import { staffSupabase } from "@/lib/staff-client";
 import { lovable } from "@/integrations/lovable/index";
 import { isValidIndianMobile, normalisePhone, phoneToEmail, useAuth } from "@/hooks/useAuth";
 import { recordConsent } from "@/lib/legal";
 import { checkReferralCode, startPhoneOtp, verifyPhoneOtp } from "@/lib/phone-auth.functions";
 import { MINIPORT_TEST_MODE, TEST_OTP } from "@/lib/testing";
+import { getSignInAudience } from "@/lib/admin.functions";
+import { CUSTOMER_LOGIN_REFUSED } from "@/lib/login-separation";
 
 /** Kept in step with the server-side cooldown; only used for the countdown UI. */
 const RESEND_COOLDOWN_SECONDS = 45;
@@ -23,9 +24,6 @@ const RESEND_COOLDOWN_SECONDS = 45;
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
   as: z.enum(["customer", "driver"]).optional(),
-  // Only a known in-app destination is accepted, so this can never be used to
-  // bounce someone to an external site after signing in.
-  next: z.enum(["/admin", "/team"]).optional(),
   ref: z
     .string()
     .trim()
@@ -66,61 +64,15 @@ function AuthPage() {
 
     // Terms acceptance and device permissions run once in the signed-in
     // onboarding dialog, so sign-in only routes the user.
-    // Admin accounts may only sign in through the separate admin login page.
+    // Team accounts (admin and employees) only ever use the admin sign-in.
+    // A team session that reaches this page is closed, with a neutral message.
     if (role === "admin") {
       void supabase.auth.signOut();
-      toast.error("Admin accounts cannot sign in here. Please use the admin login page.");
+      toast.error(CUSTOMER_LOGIN_REFUSED, { id: "login-refused" });
       return;
     }
-    if (search.next === "/admin") {
-      navigate({ to: "/admin", replace: true });
-      return;
-    }
-    let cancelled = false;
-    const routeSignedInUser = async () => {
-      const permissions = [
-        "dashboard.view",
-        "bookings.view",
-        "bookings.manage",
-        "drivers.view",
-        "drivers.manage",
-        "customers.view",
-        "customers.manage",
-        "kyc.review",
-        "legal.manage",
-        "business.manage",
-        "finance.view",
-        "payouts.manage",
-        "fares.manage",
-        "incentives.manage",
-        "coupons.manage",
-        "broadcast.send",
-        "support.manage",
-        "sms.view",
-        "disputes.manage",
-        "audit.view",
-        "hr.view",
-        "hr.manage",
-      ];
-      const results = await Promise.all(
-        permissions.map((permission) =>
-          staffSupabase.rpc("has_admin_permission", { _permission: permission }),
-        ),
-      );
-      if (cancelled) return;
-      if (results.some((result) => result.data === true) || search.next === "/team") {
-        navigate({ to: "/team", replace: true });
-      } else if (role === "driver") {
-        navigate({ to: "/driver", replace: true });
-      } else {
-        navigate({ to: "/customer", replace: true });
-      }
-    };
-    void routeSignedInUser();
-    return () => {
-      cancelled = true;
-    };
-  }, [user, role, loading, navigate, search.next]);
+    navigate({ to: role === "driver" ? "/driver" : "/customer", replace: true });
+  }, [user, role, loading, navigate]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -367,6 +319,7 @@ function OtpSignInForm() {
 }
 
 function SignInForm() {
+  const checkAudience = useServerFn(getSignInAudience);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -374,9 +327,10 @@ function SignInForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = identifier.trim();
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-    if (!isEmail && !isValidIndianMobile(value)) {
-      toast.error("Enter a valid 10-digit mobile number or work email address.");
+    // Customers and drivers sign in with their mobile number only; team
+    // email accounts belong to the separate admin sign-in.
+    if (!isValidIndianMobile(value)) {
+      toast.error("Enter a valid 10-digit mobile number.");
       return;
     }
     if (password.length < 8) {
@@ -385,7 +339,7 @@ function SignInForm() {
     }
 
     setBusy(true);
-    const email = isEmail ? value.toLowerCase() : phoneToEmail(value);
+    const email = phoneToEmail(value);
 
     try {
       let result: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>> | null = null;
@@ -418,22 +372,34 @@ function SignInForm() {
       }
 
       if (!result) {
-        const message = lastThrown instanceof Error ? lastThrown.message : "Network request failed";
-        toast.error(
-          message === "AUTH_TIMEOUT"
-            ? "Sign-in timed out. Please check your internet connection and try again."
-            : `Unable to reach MiniPort authentication right now (${message}). Please retry.`,
-        );
+        toast.error("Could not reach MiniPort right now. Please check your connection and retry.");
         return;
       }
 
       if (result.error) {
-        const message = result.error.message ?? "Sign-in failed";
         toast.error(
-          message === "AUTH_TIMEOUT"
+          result.error.message === "AUTH_TIMEOUT"
             ? "Sign-in timed out. Please check your internet connection and try again."
-            : message,
+            : "Incorrect mobile number or password.",
         );
+        return;
+      }
+
+      // The server decides whether this is a team account; those are signed
+      // straight back out and never reach the customer or driver screens.
+      try {
+        const { audience } = await checkAudience({});
+        if (audience !== "public") {
+          await supabase.auth.signOut();
+          toast.error(CUSTOMER_LOGIN_REFUSED, { id: "login-refused" });
+          return;
+        }
+      } catch {
+        const { data: current } = await supabase.auth.getSession();
+        if (current.session) {
+          await supabase.auth.signOut();
+          toast.error("Could not confirm your account. Please try again.");
+        }
         return;
       }
 
@@ -446,22 +412,21 @@ function SignInForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <Label htmlFor="signin-identifier">Mobile number or work email</Label>
+        <Label htmlFor="signin-identifier">Mobile number</Label>
         <Input
           id="signin-identifier"
-          placeholder="98xxxxxxxx or employee@company.com"
+          placeholder="98xxxxxxxx"
+          inputMode="tel"
           value={identifier}
-          onChange={(e) => setIdentifier(e.target.value.slice(0, 254))}
+          onChange={(e) => setIdentifier(e.target.value.slice(0, 16))}
           autoComplete="username"
           required
         />
-        {identifier.length > 0 &&
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim()) &&
-          !isValidIndianMobile(identifier) && (
-            <p className="mt-1 text-xs text-destructive">
-              Enter a valid 10-digit Indian mobile number or work email address.
-            </p>
-          )}
+        {identifier.length > 0 && !isValidIndianMobile(identifier) && (
+          <p className="mt-1 text-xs text-destructive">
+            Enter a valid 10-digit Indian mobile number.
+          </p>
+        )}
       </div>
       <div>
         <Label htmlFor="signin-pw">Password</Label>
