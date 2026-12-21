@@ -18,13 +18,13 @@ describe("separate team and customer/driver sign-in", () => {
     ).toBe("staff");
   });
 
-  test("switched-off or expired employee access is not a team account", () => {
+  test("switched-off or expired employees cannot use either sign-in", () => {
     expect(classifySignInAudience(["customer"], { active: false, expires_at: null }, NOW)).toBe(
-      "public",
+      "blocked",
     );
     expect(
       classifySignInAudience(["driver"], { active: true, expires_at: "2026-12-01T00:00:00Z" }, NOW),
-    ).toBe("public");
+    ).toBe("blocked");
   });
 
   test("customers and drivers stay on their own sign-in", () => {
@@ -36,5 +36,6 @@ describe("separate team and customer/driver sign-in", () => {
     expect(teamDestination("admin")).toBe("/admin");
     expect(teamDestination("staff")).toBe("/team");
     expect(teamDestination("public")).toBeNull();
+    expect(teamDestination("blocked")).toBeNull();
   });
 });

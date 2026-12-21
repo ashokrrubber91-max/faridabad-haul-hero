@@ -3,7 +3,7 @@
  * employees) use the admin sign-in only, everyone else uses the customer and
  * driver sign-in only. The decision is made on the server from stored roles.
  */
-export type SignInAudience = "admin" | "staff" | "public";
+export type SignInAudience = "admin" | "staff" | "blocked" | "public";
 
 export type StaffAccessRow = { active: boolean; expires_at: string | null } | null;
 
@@ -22,6 +22,8 @@ export function classifySignInAudience(
   ) {
     return "staff";
   }
+  // Expired/revoked employees must not turn into public accounts.
+  if (staffAccess) return "blocked";
   return "public";
 }
 

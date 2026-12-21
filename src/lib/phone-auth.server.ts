@@ -136,6 +136,7 @@ export async function accountAudience(
     .eq("user_id", userId);
   if (error) return "unknown";
   const roles = (roleRows ?? []).map((row) => String(row.role));
+  if (roles.includes("admin")) return "admin";
 
   // Employee access storage may not be installed yet; only that case is ignored.
   const staff = await (admin as unknown as UntypedClient)

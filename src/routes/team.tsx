@@ -14,6 +14,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { StaffOperationsTab, StaffSelfServiceTab } from "@/components/admin/StaffOperationsTab";
 import { SupportGrievanceTab } from "@/components/admin/SupportGrievanceTab";
 import { LegalDocumentsTab } from "@/components/admin/LegalDocumentsTab";
+import { useQueryClient } from "@tanstack/react-query";
+import { signOutEverywhere } from "@/lib/session";
 import { StaffModulesTab } from "@/components/admin/StaffModulesTab";
 
 const permissionLabels: Record<string, string> = {
@@ -60,7 +62,7 @@ export const Route = createFileRoute("/team")({
       ),
     );
     if (!checks.some((check) => check.data === true)) {
-      throw redirect({ to: "/", replace: true });
+      throw redirect({ to: "/admin/login", search: { denied: true }, replace: true });
     }
   },
   component: TeamWorkspace,
@@ -79,6 +81,7 @@ type DirectoryProfile = {
 
 function TeamWorkspace() {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const [profile, setProfile] = useState<DirectoryProfile | null>(null);
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,8 +129,7 @@ function TeamWorkspace() {
 
   const can = (permission: string) => permissions.includes(permission);
   const signOut = async () => {
-    await supabase.auth.signOut();
-    window.location.assign("/");
+    await signOutEverywhere(qc, "/admin/login");
   };
 
   const updatePassword = async (event: React.FormEvent) => {

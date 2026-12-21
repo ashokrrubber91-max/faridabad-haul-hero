@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -58,21 +59,38 @@ function AuthPage() {
   const navigate = useNavigate();
   const { user, role, loading } = useAuth();
   const [tab, setTab] = useState<"signin" | "otp" | "signup">(search.mode ?? "signin");
+  const checkAudience = useServerFn(getSignInAudience);
+  const qc = useQueryClient();
 
   useEffect(() => {
     if (loading || !user) return;
 
-    // Terms acceptance and device permissions run once in the signed-in
-    // onboarding dialog, so sign-in only routes the user.
-    // Team accounts (admin and employees) only ever use the admin sign-in.
-    // A team session that reaches this page is closed, with a neutral message.
-    if (role === "admin") {
-      void supabase.auth.signOut();
-      toast.error(CUSTOMER_LOGIN_REFUSED, { id: "login-refused" });
-      return;
-    }
-    navigate({ to: role === "driver" ? "/driver" : "/customer", replace: true });
-  }, [user, role, loading, navigate]);
+    let cancelled = false;
+    const routeAccount = async () => {
+      try {
+        const { audience } = await checkAudience({});
+        if (cancelled) return;
+        if (audience !== "public") {
+          await qc.cancelQueries();
+          qc.clear();
+          await supabase.auth.signOut();
+          toast.error(CUSTOMER_LOGIN_REFUSED, { id: "login-refused" });
+          return;
+        }
+        navigate({ to: role === "driver" ? "/driver" : "/customer", replace: true });
+      } catch {
+        if (cancelled) return;
+        await qc.cancelQueries();
+        qc.clear();
+        await supabase.auth.signOut();
+        toast.error("Could not confirm your account. Please try again.");
+      }
+    };
+    void routeAccount();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, role, loading, navigate, checkAudience, qc]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -319,7 +337,6 @@ function OtpSignInForm() {
 }
 
 function SignInForm() {
-  const checkAudience = useServerFn(getSignInAudience);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -343,7 +360,6 @@ function SignInForm() {
 
     try {
       let result: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>> | null = null;
-      let lastThrown: unknown = null;
 
       // Auth can briefly fail at the network layer on a mobile preview.
       // Retry once before showing an error; normal Supabase auth errors are
@@ -363,10 +379,8 @@ function SignInForm() {
               ),
             ),
           ]);
-          lastThrown = null;
           break;
-        } catch (error) {
-          lastThrown = error;
+        } catch {
           if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 800));
         }
       }
@@ -385,25 +399,8 @@ function SignInForm() {
         return;
       }
 
-      // The server decides whether this is a team account; those are signed
-      // straight back out and never reach the customer or driver screens.
-      try {
-        const { audience } = await checkAudience({});
-        if (audience !== "public") {
-          await supabase.auth.signOut();
-          toast.error(CUSTOMER_LOGIN_REFUSED, { id: "login-refused" });
-          return;
-        }
-      } catch {
-        const { data: current } = await supabase.auth.getSession();
-        if (current.session) {
-          await supabase.auth.signOut();
-          toast.error("Could not confirm your account. Please try again.");
-        }
-        return;
-      }
-
-      toast.success("Signed in");
+      // AuthPage verifies the audience before routing, for password and
+      // social sessions alike. Do not report success before that check.
     } finally {
       setBusy(false);
     }

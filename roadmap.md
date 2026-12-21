@@ -203,3 +203,9 @@
 - [x] Team numbers refused on customer/driver OTP and password sign-in; employees sign in at the admin sign-in.
 
 - [ ] Real signed-in check with an admin password on the customer sign-in, and an employee sign-in, wait for a safe test account and installed team storage.
+
+## Approved safe Team Access and HR installation — 21 December 2026
+
+- [ ] Build and isolate-test staff access, expiry/revocation, atomic seat limits and HR ownership.
+- [ ] Install reviewed Team Access and HR only; leave bookings, finance, support and legal access unchanged.
+- [ ] Verify installed schema, permissions and preview screens; document real-account/email checks still unavailable.
