@@ -10,7 +10,6 @@ import { staffSupabase } from "@/lib/staff-client";
 import { isBackendFeatureMissing } from "@/lib/backend-availability";
 import { toastError } from "@/lib/errors";
 import { useAuth } from "@/hooks/useAuth";
-import { EmployeeInvitePanel } from "@/components/admin/EmployeeInvitePanel";
 
 type StaffAccess = {
   id: string;
@@ -43,67 +42,15 @@ type AccessAudit = {
 type Permission = { key: string; label: string; group: string };
 
 const permissions: Permission[] = [
-  { key: "dashboard.view", label: "View business dashboard", group: "Overview" },
-  { key: "bookings.view", label: "View bookings and trip details", group: "Bookings" },
-  { key: "bookings.manage", label: "Manage bookings and trip assignment", group: "Bookings" },
-  { key: "drivers.view", label: "View driver profiles", group: "People" },
-  { key: "drivers.manage", label: "Manage driver status and profiles", group: "People" },
-  { key: "customers.view", label: "View customer profiles", group: "People" },
-  {
-    key: "customers.manage",
-    label: "Customer account actions (restricted pending safe workflow)",
-    group: "People",
-  },
-  { key: "kyc.review", label: "Review driver KYC documents", group: "Compliance" },
-  { key: "legal.manage", label: "Edit and publish legal documents", group: "Compliance" },
-  { key: "business.manage", label: "Manage business and tax settings", group: "Compliance" },
-  { key: "finance.view", label: "View financial reports", group: "Finance" },
-  { key: "payouts.manage", label: "Review and process payouts", group: "Finance" },
-  { key: "fares.manage", label: "Manage vehicle fare rates", group: "Growth" },
-  { key: "incentives.manage", label: "Enable or disable incentive tiers", group: "Growth" },
-  { key: "coupons.manage", label: "Enable or disable coupon codes", group: "Growth" },
-  { key: "broadcast.send", label: "Send customer and driver broadcasts", group: "Communications" },
-  { key: "support.manage", label: "Manage support and grievance cases", group: "Communications" },
-  { key: "sms.view", label: "View SMS delivery logs", group: "Communications" },
-  { key: "disputes.manage", label: "Manage disputes and trip issues", group: "Operations" },
-  {
-    key: "audit.view",
-    label: "View employee access and configuration audit trail",
-    group: "Security",
-  },
-  { key: "hr.view", label: "View employee operations records", group: "People & HR" },
-  { key: "hr.manage", label: "Manage shifts, attendance, leave and reviews", group: "People & HR" },
+  { key: "staff.self", label: "Employee self-service", group: "People & HR" },
+  { key: "hr.view", label: "View employee records", group: "People & HR" },
+  { key: "hr.manage", label: "Manage shifts, leave and reviews", group: "People & HR" },
+  { key: "audit.view", label: "View employee access audit", group: "Security" },
 ];
-
 const presets: Record<string, string[]> = {
-  operations: [
-    "dashboard.view",
-    "bookings.view",
-    "bookings.manage",
-    "drivers.view",
-    "drivers.manage",
-    "disputes.manage",
-  ],
-  support: [
-    "dashboard.view",
-    "bookings.view",
-    "customers.view",
-    "drivers.view",
-    "support.manage",
-    "disputes.manage",
-  ],
-  finance: ["dashboard.view", "finance.view", "payouts.manage"],
-  compliance: ["dashboard.view", "kyc.review", "legal.manage"],
-  business: ["dashboard.view", "business.manage", "legal.manage"],
-  marketing: [
-    "dashboard.view",
-    "fares.manage",
-    "incentives.manage",
-    "coupons.manage",
-    "broadcast.send",
-  ],
-  viewer: ["dashboard.view", "bookings.view", "drivers.view", "customers.view", "finance.view"],
-  hr: ["dashboard.view", "hr.view", "hr.manage"],
+  employee: ["staff.self"],
+  hr: ["staff.self", "hr.view", "hr.manage"],
+  viewer: ["staff.self", "hr.view"],
 };
 
 export function StaffAccessTab() {
@@ -113,8 +60,8 @@ export function StaffAccessTab() {
   const [directory, setDirectory] = useState<StaffDirectoryEntry[]>([]);
   const [audit, setAudit] = useState<AccessAudit[]>([]);
   const [selectedUser, setSelectedUser] = useState("");
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>(presets.support);
-  const [preset, setPreset] = useState("support");
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>(presets.employee);
+  const [preset, setPreset] = useState("employee");
   const [expiresAt, setExpiresAt] = useState("");
   const [notes, setNotes] = useState("");
   const [maxSeats, setMaxSeats] = useState("10");
@@ -201,8 +148,8 @@ export function StaffAccessTab() {
   const resetEditor = () => {
     setEditingId(null);
     setSelectedUser("");
-    setSelectedPermissions(presets.support);
-    setPreset("support");
+    setSelectedPermissions(presets.employee);
+    setPreset("employee");
     setExpiresAt("");
     setNotes("");
   };
@@ -253,7 +200,7 @@ export function StaffAccessTab() {
       p_user_id: selectedUser,
       p_permission_keys: selectedPermissions,
       p_active: true,
-      p_expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+      ...(expiresAt ? { p_expires_at: new Date(expiresAt).toISOString() } : {}),
       p_notes: notes.trim(),
     });
     setBusy(false);
@@ -269,7 +216,7 @@ export function StaffAccessTab() {
           p_user_id: item.user_id,
           p_permission_keys: item.permission_keys,
           p_active: true,
-          p_expires_at: item.expires_at,
+          ...(item.expires_at ? { p_expires_at: item.expires_at } : {}),
           p_notes: item.notes,
         })
       : await staffSupabase.rpc("revoke_admin_staff_access", {
@@ -278,19 +225,6 @@ export function StaffAccessTab() {
         });
     if (error)
       return handleWriteError(error, "Could not change employee access. Please try again.");
-    const directoryEntry = directory.find((entry) => entry.user_id === item.user_id);
-    const nextStatus = active ? (directoryEntry?.accepted_at ? "accepted" : "invited") : "revoked";
-    const { error: directoryError } = await staffSupabase
-      .from("admin_staff_directory")
-      .update({ invitation_status: nextStatus })
-      .eq("user_id", item.user_id);
-    if (directoryError) {
-      if (isBackendFeatureMissing(directoryError)) {
-        setUnavailable(true);
-        return;
-      }
-      toastError(directoryError, "Access changed, but the directory status did not update.");
-    }
     toast.success(active ? "Employee access restored" : "Employee access revoked");
     await load();
   };
@@ -303,17 +237,6 @@ export function StaffAccessTab() {
     });
     if (error)
       return handleWriteError(error, "Could not remove employee access. Please try again.");
-    const { error: directoryError } = await staffSupabase
-      .from("admin_staff_directory")
-      .update({ invitation_status: "revoked" })
-      .eq("user_id", item.user_id);
-    if (directoryError) {
-      if (isBackendFeatureMissing(directoryError)) {
-        setUnavailable(true);
-        return;
-      }
-      toastError(directoryError, "Access removed, but the directory status did not update.");
-    }
     toast.success("Employee access removed");
     if (editingId === item.id) resetEditor();
     await load();
@@ -325,11 +248,7 @@ export function StaffAccessTab() {
       return toast.error("Seat limit must be between 1 and 500");
     if (count < activeCount)
       return toast.error("Seat limit cannot be below the current active employee count");
-    const { error } = await staffSupabase.from("admin_workspace_settings").upsert({
-      id: true,
-      max_active_staff: count,
-      updated_by: user?.id ?? null,
-    });
+    const { error } = await staffSupabase.rpc("set_staff_seat_limit", { p_limit: count });
     if (error) return handleWriteError(error, "Could not save the seat limit. Please try again.");
     toast.success("Employee seat limit saved");
   };
@@ -385,7 +304,10 @@ export function StaffAccessTab() {
         </div>
       </section>
 
-      <EmployeeInvitePanel onInvited={() => void load()} />
+      <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+        Grant access to an existing registered employee below. Email invitations are not enabled; no
+        invitation will be sent before account and access setup is complete.
+      </div>
 
       <section className="surface-card space-y-4 p-4">
         <div className="flex items-center justify-between gap-2">
@@ -432,13 +354,8 @@ export function StaffAccessTab() {
               onChange={(e) => choosePreset(e.target.value)}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
-              <option value="operations">Operations manager</option>
-              <option value="support">Customer support</option>
-              <option value="finance">Finance & payouts</option>
-              <option value="compliance">KYC & compliance</option>
-              <option value="business">Business & tax administrator</option>
-              <option value="marketing">Marketing & growth</option>
-              <option value="viewer">Read-only viewer</option>
+              <option value="employee">Employee self-service</option>
+              <option value="viewer">HR read-only viewer</option>
               <option value="hr">HR & employee manager</option>
               <option value="custom">Custom permissions</option>
             </select>

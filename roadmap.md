@@ -4,7 +4,7 @@
 
 - [x] Replace missing staff-storage errors with explicit unavailable states in team access, HR operations and employee self-service; hide unusable actions and preserve retry.
 - [x] Isolated 360px browser check verifies all three notices, normal controls after retry, permission-error handling and no overflow; zero live writes. Regression suite and changed-file lint pass.
-- [ ] Enable actual HR/team workflows — waits for explicit approval to install reviewed staff storage and permissions on the shared live backend.
+- [x] Reviewed Team Access/HR storage installed after explicit approval; real employee login/HR exercise remains blocked by no safe account.
 
 ## Shortcut booking contact repair — 14 December 2026
 
@@ -202,10 +202,10 @@
 
 - [x] Team numbers refused on customer/driver OTP and password sign-in; employees sign in at the admin sign-in.
 
-- [ ] Real signed-in check with an admin password on the customer sign-in, and an employee sign-in, wait for a safe test account and installed team storage.
+- [ ] Real signed-in check with an admin password on the customer sign-in, and an employee sign-in, wait for a safe test account; team storage is now installed.
 
 ## Approved safe Team Access and HR installation — 21 December 2026
 
-- [ ] Build and isolate-test staff access, expiry/revocation, atomic seat limits and HR ownership.
-- [ ] Install reviewed Team Access and HR only; leave bookings, finance, support and legal access unchanged.
-- [ ] Verify installed schema, permissions and preview screens; document real-account/email checks still unavailable.
+- [x] Build and isolate-test staff access, expiry/revocation, atomic seat limits and HR ownership.
+- [x] Install reviewed Team Access and HR only; leave bookings, finance, support and legal access unchanged.
+- [x] Verify installed schema, permissions and isolated preview screens; no synthetic live staff/HR records. Real accounts/email checks documented as unverified.

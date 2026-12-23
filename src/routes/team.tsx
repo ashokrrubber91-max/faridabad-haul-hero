@@ -19,6 +19,7 @@ import { signOutEverywhere } from "@/lib/session";
 import { StaffModulesTab } from "@/components/admin/StaffModulesTab";
 
 const permissionLabels: Record<string, string> = {
+  "staff.self": "Employee self-service",
   "dashboard.view": "Business dashboard",
   "bookings.view": "View bookings",
   "bookings.manage": "Manage bookings",

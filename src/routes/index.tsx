@@ -42,6 +42,7 @@ function Index() {
     let cancelled = false;
     const routeUser = async () => {
       const permissions = [
+        "staff.self",
         "dashboard.view",
         "bookings.view",
         "bookings.manage",

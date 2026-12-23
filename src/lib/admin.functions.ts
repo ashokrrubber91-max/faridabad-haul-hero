@@ -155,21 +155,33 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
       .eq("id", uid);
     if (profileError) return fail(profileError.message);
 
-    // Add the chosen role first, then drop any other role (e.g. the automatic
-    // customer role) so the account is never left without a role.
-    const { error: roleError } = await supabaseAdmin
-      .from("user_roles")
-      .upsert(
-        { user_id: uid, role: data.role as never },
-        { onConflict: "user_id,role", ignoreDuplicates: true },
-      );
-    if (roleError) return fail(roleError.message);
-    const { error: roleDeleteError } = await supabaseAdmin
-      .from("user_roles")
-      .delete()
-      .eq("user_id", uid)
-      .neq("role", data.role as never);
-    if (roleDeleteError) return fail(roleDeleteError.message);
+    if (data.role === "staff") {
+      // Staff is protected access, not an enum role or a customer login.
+      const { error: accessError } = await context.supabase.rpc("grant_admin_staff_access", {
+        p_user_id: uid,
+        p_permission_keys: ["staff.self"],
+        p_active: true,
+        p_notes: "Employee account created by admin",
+      });
+      if (accessError)
+        return fail("Could not assign employee access. Check the seat limit and try again.");
+    } else {
+      // Add the chosen role first, then drop any other role (e.g. the automatic
+      // customer role) so the account is never left without a role.
+      const { error: roleError } = await supabaseAdmin
+        .from("user_roles")
+        .upsert(
+          { user_id: uid, role: data.role as never },
+          { onConflict: "user_id,role", ignoreDuplicates: true },
+        );
+      if (roleError) return fail(roleError.message);
+      const { error: roleDeleteError } = await supabaseAdmin
+        .from("user_roles")
+        .delete()
+        .eq("user_id", uid)
+        .neq("role", data.role as never);
+      if (roleDeleteError) return fail(roleDeleteError.message);
+    }
 
     if (data.role === "driver") {
       const { error: dpErr } = await supabaseAdmin

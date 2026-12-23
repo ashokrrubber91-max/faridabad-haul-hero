@@ -148,6 +148,13 @@
       "when": 1797437264522,
       "tag": "0020_fix_critical_wallet_admin_security",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798050726424,
+      "tag": "0021_safe_team_access_and_hr",
+      "breakpoints": true
     }
   ]
 }

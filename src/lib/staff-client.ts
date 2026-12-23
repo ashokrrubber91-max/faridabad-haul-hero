@@ -161,7 +161,7 @@ type StaffFunctions = {
       p_user_id: string;
       p_permission_keys: string[];
       p_active: boolean;
-      p_expires_at: string | null;
+      p_expires_at?: string;
       p_notes: string;
     };
     Returns: string;

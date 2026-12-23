@@ -67,6 +67,192 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_staff_access: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          notes: string
+          permission_keys: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          notes?: string
+          permission_keys?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          notes?: string
+          permission_keys?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_staff_access_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_staff_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_staff_access_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          staff_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          staff_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          staff_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_staff_access_audit_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_staff_access_audit_staff_user_id_fkey"
+            columns: ["staff_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_staff_directory: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          department: string
+          full_name: string
+          invitation_status: string
+          invited_at: string
+          invited_by: string
+          job_title: string
+          role_key: string
+          updated_at: string
+          user_id: string
+          work_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          department?: string
+          full_name: string
+          invitation_status?: string
+          invited_at?: string
+          invited_by: string
+          job_title?: string
+          role_key?: string
+          updated_at?: string
+          user_id: string
+          work_email: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          department?: string
+          full_name?: string
+          invitation_status?: string
+          invited_at?: string
+          invited_by?: string
+          job_title?: string
+          role_key?: string
+          updated_at?: string
+          user_id?: string
+          work_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_staff_directory_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_staff_directory_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_workspace_settings: {
+        Row: {
+          id: boolean
+          max_active_staff: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          max_active_staff?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          max_active_staff?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_workspace_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1631,6 +1817,216 @@ export type Database = {
           },
         ]
       }
+      staff_attendance: {
+        Row: {
+          clock_in: string
+          clock_out: string | null
+          created_at: string
+          id: string
+          note: string
+          staff_user_id: string
+          status: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          clock_in?: string
+          clock_out?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          staff_user_id: string
+          status?: string
+          work_date?: string
+        }
+        Update: {
+          clock_in?: string
+          clock_out?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          staff_user_id?: string
+          status?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_staff_user_id_fkey"
+            columns: ["staff_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_leave_requests: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          leave_type: string
+          reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_note: string
+          staff_user_id: string
+          start_date: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_date: string
+          id?: string
+          leave_type: string
+          reason: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_note?: string
+          staff_user_id: string
+          start_date: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string
+          id?: string
+          leave_type?: string
+          reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_note?: string
+          staff_user_id?: string
+          start_date?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_leave_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_leave_requests_staff_user_id_fkey"
+            columns: ["staff_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_performance_reviews: {
+        Row: {
+          created_at: string
+          created_by: string
+          goals_met: string
+          id: string
+          notes: string
+          period_end: string
+          period_start: string
+          rating: number
+          staff_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          goals_met?: string
+          id?: string
+          notes?: string
+          period_end: string
+          period_start: string
+          rating: number
+          staff_user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          goals_met?: string
+          id?: string
+          notes?: string
+          period_end?: string
+          period_start?: string
+          rating?: number
+          staff_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_performance_reviews_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_performance_reviews_staff_user_id_fkey"
+            columns: ["staff_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_shifts: {
+        Row: {
+          break_minutes: number
+          created_at: string
+          created_by: string
+          id: string
+          notes: string
+          shift_end: string
+          shift_start: string
+          staff_user_id: string
+          status: string
+          updated_at: string
+          work_location: string
+        }
+        ComputedFields: never
+        Insert: {
+          break_minutes?: number
+          created_at?: string
+          created_by: string
+          id?: string
+          notes?: string
+          shift_end: string
+          shift_start: string
+          staff_user_id: string
+          status?: string
+          updated_at?: string
+          work_location?: string
+        }
+        Update: {
+          break_minutes?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string
+          shift_end?: string
+          shift_start?: string
+          staff_user_id?: string
+          status?: string
+          updated_at?: string
+          work_location?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_shifts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_shifts_staff_user_id_fkey"
+            columns: ["staff_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_callback_requests: {
         Row: {
           conversation_id: string
@@ -3146,6 +3542,17 @@ export type Database = {
           tax_profile_verified: boolean
         }[]
       }
+      grant_admin_staff_access: {
+        Args: {
+          p_active?: boolean
+          p_expires_at?: string
+          p_notes?: string
+          p_permission_keys: string[]
+          p_user_id: string
+        }
+        Returns: string
+      }
+      has_admin_permission: { Args: { _permission: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3157,6 +3564,7 @@ export type Database = {
         Args: { _lat1: number; _lat2: number; _lng1: number; _lng2: number }
         Returns: number
       }
+      is_active_staff: { Args: { _user_id: string }; Returns: boolean }
       is_kyc_approved: { Args: { _user_id: string }; Returns: boolean }
       is_trusted_booking_write: {
         Args: Record<PropertyKey, never>
@@ -3271,6 +3679,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      revoke_admin_staff_access: {
+        Args: { p_permanently?: boolean; p_user_id: string }
+        Returns: boolean
       }
       revoke_booking_share_links: {
         Args: { _booking_id: string }
@@ -3457,6 +3869,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_staff_seat_limit: { Args: { p_limit: number }; Returns: boolean }
       settle_daily_incentives: {
         Args: { _day?: string }
         Returns: {
@@ -3470,6 +3883,8 @@ export type Database = {
         Args: { _a: string; _b: string }
         Returns: boolean
       }
+      staff_clock_in: { Args: Record<PropertyKey, never>; Returns: string }
+      staff_clock_out: { Args: Record<PropertyKey, never>; Returns: boolean }
       submit_driver_kyc: {
         Args: {
           _city: string
